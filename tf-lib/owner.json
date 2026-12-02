@@ -1,0 +1,16 @@
+{
+  "id": "tf-lib",
+  "releases": [
+    {
+      "version": "5.0.8",
+      "url": "https://github.com/itsnotyoutoday/waypointmu-libs/releases/download/tf-lib-v5.0.8/tf-lib-5.0.8.wpk",
+      "sha256": "745f42452b4b587ec34260574038f40ffc1eeeefc517baa6dd54f3555ae064fe",
+      "size": 183266,
+      "licence": "GPL (TinyFugue)",
+      "source": {
+        "repo": "https://github.com/itsnotyoutoday/waypointmu-libs",
+        "commit": "5e6737f9ece411b2e69f49b802e85a0ebff06be3"
+      }
+    }
+  ]
+}
