@@ -1,0 +1,24 @@
+# waypointmu-libs
+
+Script libraries for WaypointMU clients, published as signed `.wpk` releases (ruling R6:
+no script library is compiled into a binary). Each library has a folder with its files,
+a README stating its source, version and licence, and an `owner.json` listing its releases,
+signed with the WaypointMU registry key. The registry
+([waypointmu-packages](https://github.com/itsnotyoutoday/waypointmu-packages)) lists each
+library with `kind: "library"` and points at its `owner.json`.
+
+| Library | Contents | Licence |
+|---|---|---|
+| `tf-lib` | TinyFugue's standard library, unmodified | GPL (TinyFugue) |
+| `mudlet-lua` | Mudlet's Lua library, unmodified (planned) | GPL-2.0-or-later, plus MIT third-party files |
+| `cmcp-0.2` | the CMCP 0.2 interpreter (planned) | GPL-3.0-or-later |
+
+## Releasing a library version
+
+```
+make release LIB=tf-lib VERSION=5.0.8 KEY=~/.config/waypointmu/keys/registry-2026.key
+```
+
+packs `LIB/files` into `LIB-VERSION.wpk` with `wpmupkg pack`, creates the GitHub release
+`LIB-vVERSION` with it, adds the release to `LIB/owner.json` and signs it with `wpmupkg sign`.
+Releases are never edited: a fix is a new version. Needs `wpmupkg` (from waypointmu) and `gh`.
