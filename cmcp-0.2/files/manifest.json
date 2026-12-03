@@ -1,0 +1,13 @@
+{
+  "id": "cmcp-0.2",
+  "version": "0.2.0",
+  "kind": "extension",
+  "delivery": "library",
+  "lang": "js",
+  "entry": "cmcp-0.2.js",
+  "title": "CMCP 0.2 interpreter",
+  "summary": "Runs CMCP 0.2 game interfaces (definitions, layout packs, merge-patched data) in QuickJS",
+  "needs": { "api": 3, "features": ["gmcp", "ui.bind", "fetch"] },
+  "permissions": ["gmcp:Cobra", "gmcp:Sound", "gmcp:supports", "fetch:game-packs", "ui:world", "media"],
+  "licence": "GPL-3.0-or-later"
+}

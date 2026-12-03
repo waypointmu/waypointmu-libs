@@ -22,3 +22,8 @@ release: pack
 .PHONY: ui
 ui:
 	GOWORK=off go run ./tools/buildui
+
+# Build the CMCP 0.2 client extension (cmcp-0.2/src -> cmcp-0.2/files/cmcp-0.2.js).
+.PHONY: cmcp-0.2
+cmcp-0.2:
+	GOWORK=off go run ./tools/buildui cmcp-0.2
