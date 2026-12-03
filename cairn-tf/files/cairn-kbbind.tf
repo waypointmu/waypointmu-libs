@@ -8,14 +8,18 @@
 ;;;; Loaded by cairn-tf after tf-lib's stdlib.tf (TF's own kbbind.tf) and before the user's
 ;;;; startup files, so it takes only keys TF leaves free and the user's files win.
 ;;;;
-;;;; TinyFugue's optional kb-emacs.tf binds ^X1 and ^X2 to /visual off and on. If you /load it
-;;;; after this file, its bindings win; ^X? and the digit still reach every panel.
+;;;; Overlaps with TinyFugue's optional keymaps (neither is loaded by default; if you /load one
+;;;; after this file, its bindings win):
+;;;;   kb-emacs.tf binds ^X1 and ^X2 (/visual off and on): ^X? and then the digit still reach
+;;;;     every panel.
+;;;;   kbregion.tf binds ^X^X (exchange point and mark): ^Xw goes to the world's input as well.
 
 /def -b'^O'      = /winnav next
 /def -b'^Xo'     = /winnav next
 /def -b'^XO'     = /winnav prev
 /def -b'^X0'     = /winnav close
 /def -b'^X^X'    = /winnav world
+/def -i -b'^Xw' = /winnav world
 /def -b'^X?'     = /winnav hints
 /def -b'^Xf'     = /winnav focus toggle
 /def -b'^Xz'     = /winnav zoom
