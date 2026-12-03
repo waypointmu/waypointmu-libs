@@ -10,7 +10,7 @@
 
 import { Core } from "./core";
 import { Entry } from "./model";
-import { Pack, PackAction, fallbackScreen, screenRoot, translate } from "./layout";
+import { CORE_WIDGETS, OPTIONAL_WIDGETS, Pack, PackAction, fallbackScreen, screenRoot, translate } from "./layout";
 import { suggestTheme } from "./themes";
 
 const SCREEN = "cmcp";
@@ -164,7 +164,7 @@ export class View {
     let actions = new Map<string, Record<string, PackAction[]>>();
     let layout = name;
     if (r.root) {
-      const t = translate(r.root, prefix, dataKey, this.cb(), new Set());
+      const t = translate(r.root, prefix, dataKey, this.cb(), (w) => CORE_WIDGETS.has(w) || w in OPTIONAL_WIDGETS);
       root = t.root;
       actions = t.actions;
     } else {
@@ -223,21 +223,23 @@ export class View {
     if (alert) top.push(alert);
     top.push("TAB: SCREEN KEYS"); // Tab from an empty input line enters the screen's keys
     if (this.noticeText) top.push(this.noticeText);
+    // the screen menu as the Go SDK builds it (session screenOptions2): the layouts the context
+    // allows (its own list, else its type's, else its own layout), titled from the pack's screens
     const nav: { label: string; show: string }[] = [];
-    const r = this.resolve(a, this.layoutName(a));
-    const console = String(a.source.id ?? "");
-    if (r.pack && r.packId && console) {
-      for (const [id, sc] of Object.entries(r.pack.screens ?? {})) {
-        if (sc.console === console) nav.push({ label: String(sc.title ?? id).toUpperCase(), show: r.packId + "/" + id });
-      }
+    const t = this.core.model.types()[a.type];
+    let allowed = (Array.isArray(a.source.layouts) ? (a.source.layouts as string[]) : (t?.layouts as string[] | undefined)) ?? [];
+    if (!allowed.length && a.layout && !a.layout.startsWith("by:")) allowed = [a.layout];
+    for (const id of [...new Set(allowed)]) {
+      if (!id || id.startsWith("by:")) continue;
+      const r = this.resolve(a, id);
+      nav.push({ label: String(r.root ? r.title : id.slice(id.indexOf("/") + 1)).toUpperCase(), show: id });
     }
     return { top, bottom: this.statusStrip(alert), nav, current: s.layout };
   }
 
   private alertText(): string {
-    let level = this.alert;
-    const st = this.core.model.data.get("Space.Ship.Status") as Record<string, unknown> | undefined;
-    if (!level && typeof st?.alert === "string") level = st.alert;
+    // the ship's alert as the Go SDK keeps it: from the status documents (Core.alert)
+    const level = this.core.alert;
     return level && level !== "green" && level !== "normal" ? level.toUpperCase() + " ALERT" : "";
   }
 

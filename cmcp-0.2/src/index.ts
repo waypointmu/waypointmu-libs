@@ -8,15 +8,18 @@ import { ClientInfo, Core } from "./core";
 import { OPTIONAL_WIDGETS } from "./layout";
 import { registerThemes } from "./themes";
 import { View } from "./view";
+import { HostView } from "./host";
 
 export { Model, chooseSurface, effectiveLevel, mergePatch, negotiate } from "./model";
 export { Core, fillTemplate } from "./core";
 export { checkPack, translate } from "./layout";
 
-export const VERSION = "0.2.0";
+export const VERSION = "0.3.0";
 
 let core: Core | null = null;
 let view: View | null = null;
+let host: HostView | null = null;
+let hostCells = false; // the host draws the screen itself (wpmu): cmcp.host
 const claims: number[] = [];
 const subs: number[] = []; // events.on handles
 
@@ -66,19 +69,34 @@ export function start(): void {
   // claimData is set below; a definition that arrives by download (not in a Cobra.Defs message)
   // must also lead to its data packages being claimed, so every change re-checks them.
   let claimData: () => void = () => {};
+  const hostChanged = (acts: string[]): void => {
+    const h = host!;
+    h.actions(acts);
+    h.publishData(); // a context that left may have taken its packages' data with it
+    const a = c.model.active();
+    if (a) c.refreshWanted(h.activeLayout());
+    h.syncCtx();
+    h.publish();
+  };
   const c = new Core(clientInfo(wpmu.display()), {
-    changed: () => {
+    changed: (acts) => {
       claimData();
-      view!.render();
+      if (hostCells) hostChanged(acts);
+      else view!.render();
     },
-    data: () => view!.publishData(),
-    notice: (t) => {
+    data: () => {
+      if (hostCells) {
+        host!.publishData();
+        host!.publish();
+      } else view!.publishData();
+    },
+    notice: (t, n) => {
       wpmu.log.info("cmcp: " + t); // the host shows it (wpmu: a % line)
-      view?.notice(t); // and the frame's title band, for a few seconds
-      wpmu.events.raise("cmcp.notice", t);
+      if (!hostCells) view?.notice(t); // and the frame's title band, for a few seconds
+      wpmu.events.raise("cmcp.notice", n ?? { id: "", kind: "info", text: t });
     },
     event: (e) => {
-      if (e.type === "alert" && typeof e.level === "string") {
+      if (!hostCells && e.type === "alert" && typeof e.level === "string") {
         view!.alert = e.level;
         view!.syncState();
         view!.render();
@@ -87,10 +105,14 @@ export function start(): void {
     },
     sound: (pkg, m) => wpmu.events.raise("cmcp.sound", pkg, m),
     echo: (t) => wpmu.events.raise("cmcp.echo", t),
-    packReady: () => view!.packReady(),
+    packReady: () => {
+      if (hostCells) hostChanged([]);
+      else view!.packReady();
+    },
   });
   core = c;
   view = new View(c);
+  host = new HostView(c);
   claims.push(wpmu.gmcp.claim("Cobra", (pkg, data) => c.handle(pkg, data as Record<string, unknown>)));
   claims.push(wpmu.gmcp.claim("Sound", (pkg, data) => c.handle(pkg, data as Record<string, unknown>)));
   // Data packages are claimed as their names appear in the definition (namespaces that do not
@@ -136,13 +158,44 @@ export function start(): void {
   const handle = c.handle.bind(c);
   c.handle = (pkg, m) => {
     // the ship's record (name, class, suggested theme) for the frame, before the change redraws
-    if (pkg === "Cobra.Scope" && typeof m?.scope === "string") view!.scopes.set(m.scope, (m.owner as Record<string, unknown>) ?? null);
+    if (pkg === "Cobra.Scope" && typeof m?.scope === "string") {
+      view!.scopes.set(m.scope, (m.owner as Record<string, unknown>) ?? null);
+      host!.scopes.set(m.scope, (m.owner as Record<string, unknown>) ?? null);
+    }
+    host!.noteBefore();
     handle(pkg, m);
     if (pkg.startsWith("Cobra.Defs") || pkg === "Cobra.Welcome" || pkg === "Cobra.Server") claimData();
   };
   registerThemes();
   // /cmcp screen <id> in the host (or any script): show a screen of the active console locally.
   subs.push(wpmu.events.on("cmcp.show", (name: unknown) => view?.show(typeof name === "string" ? name : "")));
+  // A host that draws the screen with its own cell renderer (wpmu) says so; it then asks for the
+  // screen to mount and gets the interpreted state as events (host.ts).
+  subs.push(
+    wpmu.events.on("cmcp.host", (cfg: unknown) => {
+      hostCells = true;
+      const o = (cfg ?? {}) as { level_cap?: unknown };
+      host!.levelCap = typeof o.level_cap === "number" ? o.level_cap : 0;
+      host!.publish();
+    }),
+  );
+  subs.push(
+    wpmu.events.on("cmcp.cmd", (name: unknown, args: unknown) => {
+      if (typeof name === "string") void c.command(name, (args ?? {}) as Record<string, unknown>);
+    }),
+  );
+  subs.push(wpmu.events.on("cmcp.close", (reason: unknown) => void c.close(typeof reason === "string" ? reason : "user")));
+  subs.push(wpmu.events.on("cmcp.mount", (req: unknown) => host?.mount((req ?? {}) as Record<string, unknown>)));
+  subs.push(
+    wpmu.events.on("cmcp.local", (id: unknown) => {
+      if (host && typeof id === "string" && host.showLocal(id)) hostChanged([]);
+    }),
+  );
+  subs.push(
+    wpmu.events.on("cmcp.uiset", (id: unknown, key: unknown, value: unknown) => {
+      if (host && typeof id === "string" && typeof key === "string") host.setUI(id, key, value);
+    }),
+  );
   wpmu.gmcp.supports.add("Cobra 2"); // the gate, while this extension is enabled for the world
   c.declare();
 }
@@ -155,8 +208,11 @@ export function stop(): void {
   } catch {
     // the session is gone
   }
+  host?.unmount();
   core = null;
   view = null;
+  host = null;
+  hostCells = false;
 }
 
 /** For tests and diagnostics: the running core. */

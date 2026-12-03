@@ -52,11 +52,25 @@ export interface Reply {
 export interface Hooks {
   changed(acts: Actions): void; // control or data changed: redraw
   data(pkg: string): void; // one package's document changed
-  notice(text: string): void; // the notice line (06 6.16)
+  notice(text: string, n?: NoticeInfo): void; // the notice line (06 6.16)
   event(e: Record<string, unknown>): void; // Cobra.Event
   sound(pkg: string, m: Record<string, unknown>): void; // Sound.*
   echo(text: string): void; // a mutating command's typed form (8.4)
   packReady(p: Pack): void;
+}
+
+/**
+ * A notice as the CMCP Go SDK's notice package holds it: an id (a newer notice with the same id
+ * replaces it in place), its kind and state, and the text. A host with a notice queue of its own
+ * (wpmu) shows them with the SDK's timing.
+ */
+export interface NoticeInfo {
+  id: string;
+  kind: "info" | "download" | "accepted" | "using" | "warning" | "error";
+  state?: "active" | "done" | "failed";
+  text: string;
+  done?: number;
+  total?: number;
 }
 
 export interface ClientInfo {
@@ -96,11 +110,14 @@ export class Core {
   model: Model;
   welcome: Record<string, unknown> = {};
   catalogue = new Map<string, Verb>();
-  commandsComplete = true;
+  commandsComplete = false; // no verb is offered before the Welcome's catalogue is whole (session catalogComplete)
   private commandParts = new Map<number, Verb[]>();
   private commandPartsTotal = 1;
   packs = new Map<string, PackEntry>(); // id -> entry (latest announced)
   packData = new Map<string, Pack>(); // sha256 -> verified pack
+  packText = new Map<string, string>(); // sha256 -> the verified pack's text
+  /** The ship's alert as the Go SDK keeps it: the alert member of the latest document of a scope with always-held packages. */
+  alert = "";
   private packWanted = new Set<string>(); // sha256 being fetched
   private chunks = new Map<string, Chunks>(); // "defs:" or "pack:" + sha256
   private nextId = 0;
@@ -118,6 +135,35 @@ export class Core {
     this.model = new Model(info.surfaces);
     this.now = now;
     this.model.onResync = (pkg, have) => this.resync(pkg, have);
+  }
+
+  /** session.scopeHasAlert: a scope whose always-held packages carry the ship's status (the ship scope of a space game). */
+  scopeHasAlert(scope: string): boolean {
+    return Object.values(this.model.defs?.packages ?? {}).some((p) => p.scope === scope && p.always === true);
+  }
+
+  /** The verbs of the catalogue in the order the game sent them (session catalogOrder). */
+  catalogueOrder(): string[] {
+    const out: string[] = [];
+    for (const part of [...this.commandParts.keys()].sort((a, b) => a - b)) for (const v of this.commandParts.get(part) ?? []) if (!out.includes(v.name)) out.push(v.name);
+    return out;
+  }
+
+  /** A layout pack held and verified (session PackAvailable). */
+  packAvailable(id: string): boolean {
+    return [...this.packData.values()].some((p) => p.id === id);
+  }
+
+  /** The held pack with this id (the latest verified), without fetching it. */
+  heldPack(id: string): Pack | undefined {
+    const e = this.packs.get(id);
+    if (e) {
+      const p = this.packData.get(e.sha256);
+      if (p) return p;
+    }
+    let out: Pack | undefined;
+    for (const p of this.packData.values()) if (p.id === id) out = p;
+    return out;
   }
 
   /** The client kind this core announces (gui, tty, headless). */
@@ -175,8 +221,12 @@ export class Core {
         this.packWanted.delete(String(m.sha256 ?? ""));
         this.hooks.notice("Could not download pack " + (m.id ?? "") + ": " + (m.err ?? "failed") + ", using built-in");
         return [];
-      case "Cobra.Scope":
-        return this.model.onScope(m as never);
+      case "Cobra.Scope": {
+        const acts = this.model.onScope(m as never);
+        for (const a of acts) if (a.startsWith("reset_scope:") && this.scopeHasAlert(a.slice(12))) this.alert = "";
+        if (acts.length && !acts[0].startsWith("ignore_")) this.wantOwnerPack(m);
+        return acts;
+      }
       case "Cobra.Context":
         return this.model.onContext(m);
       case "Cobra.Layout":
@@ -197,7 +247,15 @@ export class Core {
     }
     if (pkg.startsWith("Cobra.")) return [];
     const acts = this.model.onData(pkg, m);
-    if (acts[0] === "apply_full" || acts[0] === "apply_delta") this.hooks.data(pkg);
+    if (acts[0] === "apply_full" || acts[0] === "apply_delta") {
+      const sc = this.model.scopeOfPkg(pkg);
+      if (sc !== undefined && this.scopeHasAlert(sc)) {
+        const doc = this.model.data.get(pkg) as Record<string, unknown> | undefined;
+        const al = typeof doc?.alert === "string" ? doc.alert : "";
+        if (al !== "" && al !== this.alert) this.alert = al;
+      }
+      this.hooks.data(pkg);
+    }
     return [];
   }
 
@@ -359,6 +417,41 @@ export class Core {
   }
 
   // -- packs (10)
+  /**
+   * Gets a pack the client needs now, once (session maybeWant): a held one (by sha256) or one
+   * already on its way is not asked again. An inline pack is asked for with Cobra.Pack.Get, any
+   * other is downloaded from its url (session wpmu's packFetch order).
+   */
+  want(p: PackEntry): void {
+    if (!p?.sha256 || this.packData.has(p.sha256) || this.packWanted.has(p.sha256)) return;
+    this.packWanted.add(p.sha256);
+    if (!this.packs.has(p.id) || this.packs.get(p.id)!.sha256 !== p.sha256) this.packs.set(p.id, p);
+    if (p.inline || !p.url) {
+      this.progress(p);
+      this.send("Cobra.Pack.Get", { id: p.id, version: p.version, sha256: p.sha256 });
+      return;
+    }
+    this.fetchPack(p);
+  }
+
+  /** The packs needed now (session refreshWanted2): the layout pack of the active context's layout, from the Welcome or the definition. */
+  refreshWanted(activeLayout: string): void {
+    if (this.state !== "ready") return;
+    const i = activeLayout.indexOf("/");
+    if (i <= 0) return;
+    const id = activeLayout.slice(0, i);
+    const inWelcome = ((this.welcome.packs as PackEntry[]) ?? []).filter((p) => p.id === id);
+    for (const p of inWelcome) if (p.kind !== "theme" && p.kind !== "sounds") this.want(p);
+    if (!inWelcome.length) for (const l of this.model.defs?.layouts ?? []) if (l.id === id && l.sha256) this.want({ id: l.id, kind: "layout", version: l.version, sha256: l.sha256 });
+  }
+
+  /** A new scope owner names its own layout pack (session wantOwnerPack): it is wanted at once. */
+  wantOwnerPack(m: Record<string, unknown>): void {
+    const o = m.owner as { pack?: { sha256?: string }; packs?: PackEntry[] } | null | undefined;
+    if (!o?.pack?.sha256) return;
+    for (const p of o.packs ?? []) if (p.sha256 === o.pack.sha256) this.want(p);
+  }
+
   /** Makes sure the pack with this id is held; fetches it lazily. Returns it when present. */
   pack(id: string): Pack | undefined {
     const e = this.packs.get(id);
@@ -367,21 +460,41 @@ export class Core {
     if (have) return have;
     if (this.packWanted.has(e.sha256)) return undefined;
     this.packWanted.add(e.sha256);
-    if (e.url) this.fetchPack(e);
-    else this.send("Cobra.Pack.Get", { id: e.id, version: e.version, sha256: e.sha256 });
+    if (e.url && !e.inline) this.fetchPack(e);
+    else {
+      this.progress(e);
+      this.send("Cobra.Pack.Get", { id: e.id, version: e.version, sha256: e.sha256 });
+    }
     return undefined;
   }
 
   private fetchPack(e: PackEntry): void {
     if (!e.url) return;
-    this.hooks.notice("Downloading " + e.id + " " + (e.kind || "layout") + " pack...");
+    this.progress(e);
     wpmu.fetch(e.url, { sha256: e.sha256, maxSize: e.size || 1 << 20 }).then(
       (r) => this.packArrived(e.sha256, r.text),
       (err: unknown) => {
         this.packWanted.delete(e.sha256);
-        this.hooks.notice("Could not download " + e.id + ": " + String(err) + ", using built-in");
+        this.packFailed(e, String(err));
       },
     );
+  }
+
+  /** The SDK's notice texts for a pack transfer (session PackProgress, PackDownloaded, PackFailed). */
+  private packNotice(e: { id: string; kind?: string }): { id: string; name: string } {
+    const kind = e.kind || "layout";
+    return { id: "pack:" + kind + ":" + e.id, name: e.id + " " + kind + " pack" };
+  }
+
+  private progress(e: PackEntry): void {
+    const n = this.packNotice(e);
+    this.hooks.notice("Downloading " + n.name, { id: n.id, kind: "download", state: "active", text: "Downloading " + n.name, done: 0, total: e.size ?? 0 });
+  }
+
+  private packFailed(e: PackEntry, why: string): void {
+    const n = this.packNotice(e);
+    const text = "Could not download " + n.name + ": " + why + ", using built-in";
+    this.hooks.notice(text, { id: n.id, kind: "download", state: "failed", text });
   }
 
   private packArrived(sha256: string, text: string): void {
@@ -399,9 +512,11 @@ export class Core {
       return;
     }
     this.packData.set(sha256, p);
+    this.packText.set(sha256, text);
     // the words wpmu's built-in client uses on its notice line
     const kind = [...this.packs.values()].find((x) => x.sha256 === sha256)?.kind || "layout";
-    this.hooks.notice("Downloaded " + p.id + " " + kind + " pack");
+    const n = this.packNotice({ id: p.id, kind });
+    this.hooks.notice("Downloaded " + n.name, { id: n.id, kind: "download", state: "done", text: "Downloaded " + n.name });
     this.hooks.packReady(p);
   }
 

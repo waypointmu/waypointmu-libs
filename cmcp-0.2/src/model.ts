@@ -104,6 +104,28 @@ function semverMajor(v: string): number {
   return parseInt(String(v).split(".")[0], 10);
 }
 
+/** Removes null object members recursively (not inside arrays): the Go SDK's data.StripNulls. */
+export function stripNulls(v: unknown): unknown {
+  if (v === null || typeof v !== "object" || Array.isArray(v)) return v;
+  const out: Record<string, unknown> = {};
+  for (const [k, e] of Object.entries(v as Record<string, unknown>)) if (e !== null) out[k] = stripNulls(e);
+  return out;
+}
+
+/** The per-object key cap of spec 10.3 (data.MaxKeys). */
+export const MAX_KEYS = 4096;
+
+/** data.Truncate: every object over MAX_KEYS cut to its first MAX_KEYS keys in sorted order (to depth 6). */
+export function truncateKeys(v: unknown, depth: number): unknown {
+  if (v === null || typeof v !== "object" || Array.isArray(v) || depth > 6) return v;
+  const m = v as Record<string, unknown>;
+  let keys = Object.keys(m);
+  if (keys.length > MAX_KEYS) keys = keys.sort().slice(0, MAX_KEYS);
+  const out: Record<string, unknown> = {};
+  for (const k of keys) out[k] = truncateKeys(m[k], depth + 1);
+  return out;
+}
+
 // RFC 7386 JSON Merge Patch: objects merge recursively, null deletes, anything else replaces.
 export function mergePatch(target: unknown, patch: unknown): unknown {
   if (patch === null || typeof patch !== "object" || Array.isArray(patch)) return patch;
@@ -355,6 +377,9 @@ export class Model {
     if (Number(m.rev) <= this.lastRev) return ["ignore_old_rev"];
     const op = m.op;
     const acts: Actions = [];
+    // the packages of the contexts that leave: dropped with their data unless something else
+    // still holds them (the Go SDK's ModelV2.OnContext and dropIfOrphan)
+    const orphans: string[] = [];
     if (op === "push") {
       const c = m.context as Record<string, unknown>;
       const same = this.stack.find((x) => x.key === c.key);
@@ -366,6 +391,7 @@ export class Model {
       const [e, why] = this.admit(c);
       if (e === null) return [why];
       this.lastRev = Number(m.rev);
+      if (same !== undefined) orphans.push(...same.subscribe);
       this.stack = [...this.stack.filter((x) => x.key !== c.key), e];
       this.override.delete(String(c.key));
       acts.push("push:" + c.key);
@@ -375,9 +401,11 @@ export class Model {
       this.lastRev = Number(m.rev);
       this.stack = this.stack.filter((x) => x.key !== m.key);
       this.override.delete(String(m.key));
+      orphans.push(...cur.subscribe);
       acts.push("pop:" + m.key);
     } else if (op === "set") {
       this.lastRev = Number(m.rev);
+      for (const x of this.stack) orphans.push(...x.subscribe);
       const nw: Entry[] = [];
       for (const c of (m.stack as Record<string, unknown>[]) ?? []) {
         const [e, why] = this.admit(c);
@@ -391,8 +419,17 @@ export class Model {
     } else if (op === "clear") {
       this.lastRev = Number(m.rev);
       const sc = m.scope as string | undefined;
+      for (const x of this.stack) if (!(sc !== undefined && sc !== null && x.scope !== sc)) orphans.push(...x.subscribe);
       this.stack = this.stack.filter((c) => sc !== undefined && sc !== null && c.scope !== sc);
       acts.push("clear:" + (sc || "all"));
+    }
+    const held = this.refcounts();
+    for (const p of orphans) {
+      if ((held[p] ?? 0) === 0) {
+        this.data.delete(p);
+        this.seq.delete(p);
+        this.desync.delete(p);
+      }
     }
     this.showChange(acts);
     return acts;
@@ -419,7 +456,9 @@ export class Model {
     if ((this.refcounts()[pkg] ?? 0) === 0) return ["ignore_unheld"];
     const seq = m.seq;
     if (m.full) {
-      this.data.set(pkg, m.d);
+      // a full snapshot is a merge into nothing (the Go SDK's data.Store): null members are dropped,
+      // and an object over the 4096-key cap is cut to its first 4096 keys in sorted order
+      this.data.set(pkg, truncateKeys(stripNulls(m.d), 0));
       if (seq !== undefined) this.seq.set(pkg, seq);
       this.desync.delete(pkg);
       return ["apply_full"];

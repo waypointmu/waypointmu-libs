@@ -19,10 +19,34 @@ manifest (docs/design/09); it stays outside `files/`, because a `.wpk` writes it
 | `model.ts` | negotiation, definitions, scopes, contexts, layouts, presentation, levels and live data (RFC 7386 merge, seq/resync): a port of the cmcp repository's `tools/cmcp_ref2.py` |
 | `core.ts` | the client state machine: Server/Hello/Welcome/Bye, definition and pack transfer (URL or inline base64 chunks, sha256-checked), the command catalogue, argument checks, rate limits, `Cobra.Cmd` and replies, `Context.Close`, events and sound |
 | `layout.ts` | layout packs to widget trees: `cmcp.*` widgets, fallbacks, boxes, bindings in the native `=cmcp:` dialect, pack validation |
+| `host.ts` | the host-drawn screen (wpmu): the interpreted state as the `cmcp.ui` snapshot (the CMCP Go SDK's `session.UI` fields, by its rules), the screens the host asks for (`cmcp.mount`) mounted with each node's layout metadata (`cmcp.screen`), verified packs handed over (`cmcp.pack`), the pack's actions run for the host's widget events |
 | `view.ts` | the active screen context becomes the `cmcp` screen, framed by the theme's chrome (title band, status strip, the console's screens as the nav column, notices); the game text goes where the screen's textport is; on a terminal only the main screen is drawn, elsewhere other contexts dock or float; pack actions (`cmd`, `set`, `sound`, `show`) |
 | `themes.ts` | the CMCP reference themes (tng, klingon, romulan, ferengi) as window-manager themes extending LCARS; the ship's suggested theme is shown unless the player chose one |
 | `index.ts` | `start`/`stop`: claims `Cobra`, `Sound` and the definition's data packages, declares the gate, registers the themes, follows the `cmcp.show` event (the host's `/cmcp screen`) |
 | `wpmu.d.ts` | the parts of the wpmu API used |
+
+## A host that draws the screen itself
+
+A host with a CMCP cell renderer of its own (wpmu draws with waypointmu `front/tui/cmcpcell`, the
+renderer of its built-in Go client) raises `cmcp.host` once the extension has loaded. The extension
+then only interprets: it publishes its state after every change as `cmcp.ui` (the snapshot: the
+fields of the CMCP Go SDK's `session.UI` a renderer reads, computed by the SDK's rules: the context
+stack with effective layouts, surfaces and ambience, the active context, the screen reference with its
+pack fallback, the screen menu from the context's `layouts`, the offered verbs, the scope owners, the
+alert from the status documents), keeps every document in its `cmcp` data root, hands each verified
+layout pack's text over once (`cmcp.pack`), and mounts the screen the host asks for (`cmcp.mount`
+with a layout id, and the tree for a screen the host holds itself such as a built-in `std.*` screen)
+as a window: `translate` makes every pack node a ui node as the SDK's `pack.BindNode` binds it (the
+widget by the fallback rule against the widgets `Cobra.Hello` announced, the `layout.cell` hint with
+its `order`, `order: 0` included, and `hidden`, children in the class order) and reports each node's
+path, widget, layout, order and actions (`cmcp.screen`). Widget events from the host run the pack's
+actions here (`cmd`, `set` of `ui.*` keys, `sound`; `show` goes back as `cmcp.override`). The host
+also sends `cmcp.local` (its screen menu), `cmcp.uiset`, `cmcp.cmd` and `cmcp.close`. wpmu's
+parity test compares this interpretation with its built-in client's field for field, and the drawn
+screens cell for cell, at every step of a recorded session.
+
+Without `cmcp.host` (a front end that draws through the window manager) the extension frames the
+screen itself (`view.ts`).
 
 ## Same bytes as wpmu's built-in client
 
