@@ -29,5 +29,8 @@ waypointmu's `lang/js` tests run a pinned copy of the bundle: every model check 
 reply (`TestCMCP02Session`). Copy `files/cmcp-0.2.js` to `waypointmu/lang/js/testdata/libs/cmcp-0.2/`
 after changing the source.
 
-Data packages are game-defined, so the extension needs a per-world `gmcp:<Package>` grant for each
-one its definition lists; without it that package is logged and skipped.
+Data packages are game-defined: for each one its definition lists, the extension asks with
+`wpmu.perm.request("gmcp:<Package>")`. The host grants a built-in extension the packages its game's
+definition declares automatically, for that world only and only while CMCP is on there (wpmu
+records them as automatic session grants and revokes them when CMCP is switched off); a package that
+is refused is logged and skipped.

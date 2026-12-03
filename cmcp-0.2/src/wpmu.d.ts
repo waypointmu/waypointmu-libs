@@ -26,6 +26,7 @@ declare const wpmu: {
     release(handle: number): void;
     supports: { add(entry: string): void; remove(entry: string): void };
   };
+  perm: { has(cap: string): boolean; request(cap: string, why?: string): Promise<boolean> };
   fetch(url: string, opts?: { sha256?: string; maxSize?: number }): Promise<FetchResult>;
   crypto: { sha256(input: string | { base64: string | string[] }): string };
   encoding: { base64ToText(b64: string | string[]): string };
