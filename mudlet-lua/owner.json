@@ -22,6 +22,17 @@
         "repo": "https://github.com/itsnotyoutoday/waypointmu-libs",
         "commit": "0733f4b2035283290e3be4f19a1d48ce01d51086"
       }
+    },
+    {
+      "version": "5.1.2",
+      "url": "https://github.com/itsnotyoutoday/waypointmu-libs/releases/download/mudlet-lua-v5.1.2/mudlet-lua-5.1.2.wpk",
+      "sha256": "2de8442e81f6c88231f1e86aab8c359c1bb55aa296770d72c07251d783175a53",
+      "size": 296616,
+      "licence": "GPL-2.0-or-later (Mudlet), MIT third-party files",
+      "source": {
+        "repo": "https://github.com/itsnotyoutoday/waypointmu-libs",
+        "commit": "fd930e2f7b6a7f95ccc722ea5730e2a9194730f7"
+      }
     }
   ]
 }
