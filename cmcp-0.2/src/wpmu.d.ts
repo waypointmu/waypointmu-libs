@@ -19,7 +19,7 @@ interface UIEventPayload {
 }
 
 declare const wpmu: {
-  display(): { Frontend?: string; [k: string]: unknown }; // display.Caps
+  display(): { Frontend?: string; Client?: { Name?: string; Version?: string }; [k: string]: unknown }; // display.Caps
   gmcp: {
     send(pkg: string, data?: unknown): void;
     claim(prefix: string, fn: (pkg: string, data: Json) => void): number;
@@ -30,7 +30,11 @@ declare const wpmu: {
   fetch(url: string, opts?: { sha256?: string; maxSize?: number }): Promise<FetchResult>;
   crypto: { sha256(input: string | { base64: string | string[] }): string };
   encoding: { base64ToText(b64: string | string[]): string };
-  events: { raise(name: string, ...args: unknown[]): void };
+  events: {
+    raise(name: string, ...args: unknown[]): void;
+    on(name: string, fn: (...args: unknown[]) => void): number;
+    off(handle: number): void;
+  };
   timer: { after(ms: number, fn: () => void): number; cancel(h: number): void };
   log: { info(t: string): void; warn(t: string): void; error(t: string): void };
   media: { play(...a: unknown[]): void };
@@ -49,7 +53,13 @@ declare const wpmu: {
         show(screen: string, head: string): void;
         patch(tree: string, ops: unknown[]): void;
         data: { set(path: string, value: unknown): void; get(path: string): unknown };
-        theme: { state(state: string): void };
+        frame(screen: string, root: UINode | null): string;
+        theme: {
+          state(state: string): void;
+          get(name: string): { name: string; current: string; player: string; state: string; [k: string]: unknown };
+          set(name: string): void;
+          extend(base: string, name: string, over: Record<string, unknown>): string;
+        };
       };
     };
   };
