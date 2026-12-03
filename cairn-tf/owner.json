@@ -11,6 +11,17 @@
         "repo": "https://github.com/itsnotyoutoday/waypointmu-libs",
         "commit": "6986110f75c42d8c2fb0f0ae457e945e1371613f"
       }
+    },
+    {
+      "version": "0.1.1",
+      "url": "https://github.com/itsnotyoutoday/waypointmu-libs/releases/download/cairn-tf-v0.1.1/cairn-tf-0.1.1.wpk",
+      "sha256": "cea6adcc095eeef470cfb94bbe878b54e4f5bcfc54fbda47bc9ece316bde7db1",
+      "size": 3308,
+      "licence": "GPL-3.0-or-later",
+      "source": {
+        "repo": "https://github.com/itsnotyoutoday/waypointmu-libs",
+        "commit": "07d6acf58614167a9906ecaa225545b46564fa23"
+      }
     }
   ]
 }
