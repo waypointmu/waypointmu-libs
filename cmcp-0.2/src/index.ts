@@ -6,6 +6,7 @@
 
 import { ClientInfo, Core } from "./core";
 import { OPTIONAL_WIDGETS } from "./layout";
+import { registerThemes } from "./themes";
 import { View } from "./view";
 
 export { Model, chooseSurface, effectiveLevel, mergePatch, negotiate } from "./model";
@@ -17,15 +18,48 @@ export const VERSION = "0.2.0";
 let core: Core | null = null;
 let view: View | null = null;
 const claims: number[] = [];
+const subs: number[] = []; // events.on handles
 
-/** What this display can present (Hello.client.kind, render.surfaces). */
-export function clientInfo(display: { Frontend?: string }): ClientInfo {
+/** The display record's parts this extension reads (waypointmu display.Caps). */
+export interface DisplayInfo {
+  Frontend?: string;
+  Client?: { Name?: string; Version?: string };
+}
+
+/**
+ * What this display can present (Hello.client, render, widgets). The client is the host
+ * application (its name and version from the display record), as the game sees one client
+ * whichever CMCP implementation runs inside it. A terminal announces what wpmu's built-in client
+ * announces, so a game sees the same Hello from either: four frames a second, no optional
+ * widgets (a pack's scope and joystick fall back to radar and helm-controls there).
+ */
+export function clientInfo(display: DisplayInfo): ClientInfo {
   const front = String(display.Frontend || "headless");
   const kind = front === "gui" ? "gui" : front === "tui" ? "tty" : "headless";
   const surfaces = front === "gui" ? ["screen", "panel", "dock", "float"] : front === "tui" ? ["screen", "panel"] : ["screen"];
-  const ci: ClientInfo = { name: "WaypointMU", version: VERSION, kind, surfaces, widgets: front === "headless" ? {} : { ...OPTIONAL_WIDGETS } };
-  if (front !== "headless") ci.render = { kind: front === "gui" ? "gpu" : "cell", fps: front === "gui" ? 60 : 10, surfaces };
+  const name = String(display.Client?.Name || "WaypointMU");
+  const version = String(display.Client?.Version || VERSION);
+  const ci: ClientInfo = { name, version, kind, surfaces, widgets: front === "gui" ? { ...OPTIONAL_WIDGETS } : {} };
+  if (front !== "headless") ci.render = { kind: front === "gui" ? "gpu" : "cell", fps: front === "gui" ? 60 : 4, surfaces };
+  if (front !== "headless") {
+    ci.themes = THEME_NAMES;
+    ci.theme = currentTheme;
+  }
   return ci;
+}
+
+/** The themes this extension draws: "plain" (the window manager's own) and the CMCP reference themes. */
+export const THEME_NAMES = ["plain", "tng", "klingon", "romulan", "ferengi"];
+
+/** The theme the player chose in the window manager when it is one of ours, else plain. */
+function currentTheme(): string {
+  try {
+    const t = wpmu.ui._raw.wm.theme.get("") as { player?: string };
+    if (t.player && THEME_NAMES.includes(t.player)) return t.player;
+  } catch {
+    // no window manager in this front end
+  }
+  return "plain";
 }
 
 export function start(): void {
@@ -40,15 +74,14 @@ export function start(): void {
     data: () => view!.publishData(),
     notice: (t) => {
       wpmu.log.info("cmcp: " + t); // the host shows it (wpmu: a % line)
+      view?.notice(t); // and the frame's title band, for a few seconds
       wpmu.events.raise("cmcp.notice", t);
     },
     event: (e) => {
       if (e.type === "alert" && typeof e.level === "string") {
-        try {
-          wpmu.ui._raw.wm.theme.state(e.level === "normal" || e.level === "green" ? "normal" : e.level);
-        } catch {
-          // no window manager in this front end
-        }
+        view!.alert = e.level;
+        view!.syncState();
+        view!.render();
       }
       wpmu.events.raise("cmcp.event", e);
     },
@@ -75,9 +108,13 @@ export function start(): void {
     }
   };
   claimData = (): void => {
-    for (const pkg of Object.keys(c.model.defs?.packages ?? {})) {
+    const pkgs = Object.keys(c.model.defs?.packages ?? {});
+    for (const pkg of pkgs) {
+      // a package under another of the definition's (Space.Power.Group under Space.Power) comes
+      // with that one's claim: claiming both would fail for whichever is granted second
+      const under = pkgs.some((p) => pkg.startsWith(p + "."));
       const top = [...claimed].some((p) => pkg === p || pkg.startsWith(p + "."));
-      if (top || pending.has(pkg)) continue;
+      if (under || top || pending.has(pkg)) continue;
       if (wpmu.perm.has("gmcp:" + pkg)) {
         claim(pkg);
         continue;
@@ -98,15 +135,21 @@ export function start(): void {
   };
   const handle = c.handle.bind(c);
   c.handle = (pkg, m) => {
+    // the ship's record (name, class, suggested theme) for the frame, before the change redraws
+    if (pkg === "Cobra.Scope" && typeof m?.scope === "string") view!.scopes.set(m.scope, (m.owner as Record<string, unknown>) ?? null);
     handle(pkg, m);
     if (pkg.startsWith("Cobra.Defs") || pkg === "Cobra.Welcome" || pkg === "Cobra.Server") claimData();
   };
+  registerThemes();
+  // /cmcp screen <id> in the host (or any script): show a screen of the active console locally.
+  subs.push(wpmu.events.on("cmcp.show", (name: unknown) => view?.show(typeof name === "string" ? name : "")));
   wpmu.gmcp.supports.add("Cobra 2"); // the gate, while this extension is enabled for the world
   c.declare();
 }
 
 export function stop(): void {
   for (const h of claims.splice(0)) wpmu.gmcp.release(h);
+  for (const h of subs.splice(0)) wpmu.events.off(h);
   try {
     wpmu.gmcp.supports.remove("Cobra 2");
   } catch {

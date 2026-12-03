@@ -66,7 +66,13 @@ export interface ClientInfo {
   surfaces: string[];
   render?: { kind: string; fps?: number; surfaces: string[] };
   widgets: Record<string, number>;
+  themes?: string[]; // Hello.themes: the themes this client draws
+  theme?: () => string; // Hello.theme: the player's choice when the Hello is sent
 }
+
+// Hello.max: the largest message this client accepts (the Welcome with a whole catalogue is about
+// 20 KiB); the same as wpmu's built-in client announces.
+const MAX_BODY = 65536;
 
 const CHUNK_TIMEOUT_MS = 30000;
 const REPLY_TIMEOUT_MS = 10000;
@@ -112,6 +118,11 @@ export class Core {
     this.model = new Model(info.surfaces);
     this.now = now;
     this.model.onResync = (pkg, have) => this.resync(pkg, have);
+  }
+
+  /** The client kind this core announces (gui, tty, headless). */
+  kind(): string {
+    return this.info.kind;
   }
 
   private send(pkg: string, data?: unknown): void {
@@ -206,23 +217,25 @@ export class Core {
     return [];
   }
 
+  /**
+   * Sends Cobra.Hello. The members go in the order of the CMCP Go SDK's msg.Hello (proto, client,
+   * max, render, widgets, themes, theme, audio, packs, ..., defs) and empty ones are left out as
+   * it leaves them out, so a game sees the same bytes from this extension as from wpmu's built-in
+   * client. No audio is claimed: wpmu.media.play is not implemented, so no Sound.* is wanted.
+   */
   sendHello(): void {
     const i = this.info;
-    const hello: Record<string, unknown> = {
-      proto: 2,
-      client: { name: i.name, version: i.version, kind: i.kind },
-      max: 262144,
-      widgets: i.widgets,
-      audio: { play: false },
-      packs: {
-        formats: [1],
-        inline: true,
-        https: true,
-        cache: [...this.packData.values()].slice(-16).map((p) => ({ id: p.id, version: p.version, sha256: this.shaOf(p) })),
-      },
-      defs: this.model.defs ? [{ id: this.model.defs.id, version: this.model.defs.version, sha256: this.model.defsSha }] : [],
-    };
-    if (i.render) hello.render = i.render;
+    const hello: Record<string, unknown> = { proto: 2, client: { name: i.name, version: i.version, kind: i.kind }, max: MAX_BODY };
+    if (i.render) hello.render = { kind: i.render.kind, fps: i.render.fps, surfaces: i.render.surfaces };
+    if (Object.keys(i.widgets).length) hello.widgets = canonical(i.widgets);
+    if (i.themes?.length) hello.themes = i.themes;
+    const theme = i.theme?.() ?? "";
+    if (theme) hello.theme = theme;
+    const packs: Record<string, unknown> = { formats: [1], inline: true, https: true };
+    const cache = [...this.packData.values()].slice(-16).map((p) => ({ id: p.id, version: p.version, sha256: this.shaOf(p) }));
+    if (cache.length) packs.cache = cache;
+    hello.packs = packs;
+    if (this.model.defs) hello.defs = [{ id: this.model.defs.id, version: this.model.defs.version, sha256: this.model.defsSha }];
     this.send("Cobra.Hello", hello);
     this.state = "hello_sent";
   }
@@ -361,7 +374,7 @@ export class Core {
 
   private fetchPack(e: PackEntry): void {
     if (!e.url) return;
-    this.hooks.notice("Downloading " + e.id + " pack...");
+    this.hooks.notice("Downloading " + e.id + " " + (e.kind || "layout") + " pack...");
     wpmu.fetch(e.url, { sha256: e.sha256, maxSize: e.size || 1 << 20 }).then(
       (r) => this.packArrived(e.sha256, r.text),
       (err: unknown) => {
@@ -386,7 +399,9 @@ export class Core {
       return;
     }
     this.packData.set(sha256, p);
-    this.hooks.notice("Downloaded " + p.id);
+    // the words wpmu's built-in client uses on its notice line
+    const kind = [...this.packs.values()].find((x) => x.sha256 === sha256)?.kind || "layout";
+    this.hooks.notice("Downloaded " + p.id + " " + kind + " pack");
     this.hooks.packReady(p);
   }
 
@@ -429,7 +444,9 @@ export class Core {
     if (!this.allowRate(cmd, v)) return Promise.resolve({ ok: false, err: "rate_limited" });
     if (v.mutating && v.text) this.hooks.echo(fillTemplate(v.text, args));
     const id = (this.nextId = (this.nextId % 4294967295) + 1);
-    const msg: Record<string, unknown> = { id, cmd, args };
+    // args with their members sorted, as the Go SDK encodes a map: the same bytes as wpmu's
+    // built-in client sends for the same command, whatever order a pack wrote them in.
+    const msg: Record<string, unknown> = { id, cmd, args: canonical(args) };
     if (text) msg.text = text;
     const scope = this.verbScope(cmd);
     const owner = scope ? this.model.owners.get(scope) : undefined;
@@ -497,6 +514,17 @@ export class Core {
     this.resyncAt.set(pkg, now);
     this.send("Cobra.Resync", { pkg, have });
   }
+}
+
+/** A copy of v with every object's members in sorted key order (Go's encoding of a map). */
+export function canonical(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(canonical);
+  if (v && typeof v === "object") {
+    const out: Record<string, unknown> = {};
+    for (const k of Object.keys(v as object).sort()) out[k] = canonical((v as Record<string, unknown>)[k]);
+    return out;
+  }
+  return v;
 }
 
 /** A verb's text template with {arg} filled in. */
