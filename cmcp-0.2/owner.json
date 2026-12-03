@@ -22,6 +22,17 @@
         "repo": "https://github.com/itsnotyoutoday/waypointmu-libs",
         "commit": "72d047bde8cccffcf87886aa7f2de6c2ef3188cb"
       }
+    },
+    {
+      "version": "0.4.0",
+      "url": "https://github.com/itsnotyoutoday/waypointmu-libs/releases/download/cmcp-0.2-v0.4.0/cmcp-0.2-0.4.0.wpk",
+      "sha256": "d4e675398486f551052ea5995d015242640af1eae2ab62719652b37ba0d902ca",
+      "size": 9476,
+      "licence": "GPL-3.0-or-later",
+      "source": {
+        "repo": "https://github.com/itsnotyoutoday/waypointmu-libs",
+        "commit": "5d5296ef14b83b33b7fd1c29a3ebc1656fdd5803"
+      }
     }
   ]
 }
