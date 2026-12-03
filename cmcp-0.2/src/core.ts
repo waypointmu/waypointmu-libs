@@ -260,10 +260,14 @@ export class Core {
   }
 
   // -- the definition (5.2)
+  private defsAsked = "";
+
   private announceDefs(ref: DefRef): Actions {
     const acts = this.model.onServerDef(ref);
     this.defsRef = ref;
     if (acts[0] === "need_defs") {
+      if (this.defsAsked === ref.sha256) return acts; // Server and Welcome both announce it: ask once
+      this.defsAsked = ref.sha256;
       this.send("Cobra.Defs.Get", { id: ref.id, version: ref.version, sha256: ref.sha256 });
     } else if (this.model.defsSha !== ref.sha256) {
       const doc = this.model.cached.get(ref.sha256) as Definition;

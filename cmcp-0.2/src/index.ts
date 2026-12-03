@@ -29,10 +29,19 @@ export function clientInfo(display: { Frontend?: string }): ClientInfo {
 }
 
 export function start(): void {
+  // claimData is set below; a definition that arrives by download (not in a Cobra.Defs message)
+  // must also lead to its data packages being claimed, so every change re-checks them.
+  let claimData: () => void = () => {};
   const c = new Core(clientInfo(wpmu.display()), {
-    changed: () => view!.render(),
+    changed: () => {
+      claimData();
+      view!.render();
+    },
     data: () => view!.publishData(),
-    notice: (t) => wpmu.events.raise("cmcp.notice", t),
+    notice: (t) => {
+      wpmu.log.info("cmcp: " + t); // the host shows it (wpmu: a % line)
+      wpmu.events.raise("cmcp.notice", t);
+    },
     event: (e) => {
       if (e.type === "alert" && typeof e.level === "string") {
         try {
@@ -65,7 +74,7 @@ export function start(): void {
       wpmu.log.warn("cmcp-0.2: cannot receive " + pkg + ": " + String(e));
     }
   };
-  const claimData = (): void => {
+  claimData = (): void => {
     for (const pkg of Object.keys(c.model.defs?.packages ?? {})) {
       const top = [...claimed].some((p) => pkg === p || pkg.startsWith(p + "."));
       if (top || pending.has(pkg)) continue;
