@@ -11,4 +11,4 @@ handles over the Go window manager (`waypointmu/ui/wm`) through `wpmu.ui._raw`; 
 - Licence: GPL-3.0-or-later.
 
 Status: built and tested in waypointmu (`lang/js/ui_api_test.go` runs it from a pinned copy).
-**No release yet**: the first signed `wpmu-ui` release and its registry entry are pending.
+Released: 0.1.0 (`owner.json`, signed with the registry key; registry entry in waypointmu-packages).

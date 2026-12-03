@@ -9,10 +9,10 @@ library with `kind: "library"` and points at its `owner.json`.
 
 | Library | Contents | Licence |
 |---|---|---|
-| `tf-lib` | TinyFugue's standard library, unmodified | GPL (TinyFugue) |
-| `wpmu-ui` | the object-oriented UI API (TypeScript, `make ui`); release pending | GPL-3.0-or-later |
-| `mudlet-lua` | Mudlet's Lua library (Mudlet-4.22.0), unmodified; release pending | GPL-2.0-or-later, plus MIT third-party files |
-| `cmcp-0.2` | the CMCP 0.2 interpreter (planned) | GPL-3.0-or-later |
+| `tf-lib` | TinyFugue's standard library, unmodified; 5.0.8 | GPL (TinyFugue) |
+| `wpmu-ui` | the object-oriented UI API (TypeScript, `make ui`); 0.1.0 | GPL-3.0-or-later |
+| `mudlet-lua` | Mudlet's Lua library (Mudlet-4.22.0), unmodified; 4.22.0 | GPL-2.0-or-later, plus MIT third-party files |
+| `cmcp-0.2` | the CMCP 0.2 client extension (TypeScript, `make cmcp-0.2`); 0.2.0 | GPL-3.0-or-later |
 
 ## Releasing a library version
 

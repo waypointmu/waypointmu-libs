@@ -1,0 +1,16 @@
+{
+  "id": "wpmu-ui",
+  "releases": [
+    {
+      "version": "0.1.0",
+      "url": "https://github.com/itsnotyoutoday/waypointmu-libs/releases/download/wpmu-ui-v0.1.0/wpmu-ui-0.1.0.wpk",
+      "sha256": "2a46fa857a115cbc09f82c2cda528de6e7f64ba581e3f8ca1f15ee2e16e9ef77",
+      "size": 8165,
+      "licence": "GPL-3.0-or-later",
+      "source": {
+        "repo": "https://github.com/itsnotyoutoday/waypointmu-libs",
+        "commit": "f38999e1b9346f172d209d7623523063475bea0a"
+      }
+    }
+  ]
+}

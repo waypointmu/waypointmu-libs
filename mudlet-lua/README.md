@@ -15,7 +15,7 @@ wrappers over its Go Client API (waypointmu `lang/lua/mudlet`).
 | Licence | GPL-2.0-or-later (`files/COPYING`), with MIT third-party files (`files/NOTICE.md`) |
 | Contents | `files/`: exactly what is packed into the `.wpk` (`lua/` is Mudlet's `src/mudlet-lua/lua/`) |
 | Entry point | `files/lua/LuaGlobal.lua`, run with `luaGlobalPath` set to `files/lua` |
-| Owner manifest | none yet: no release has been published |
+| Owner manifest | `owner.json` (4.22.0), signed with the registry key |
 
 Never edit anything under `files/`. Differences from Mudlet belong in waypointmu's overlay.
 
