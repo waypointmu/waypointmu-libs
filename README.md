@@ -10,6 +10,7 @@ library with `kind: "library"` and points at its `owner.json`.
 | Library | Contents | Licence |
 |---|---|---|
 | `tf-lib` | TinyFugue's standard library, unmodified | GPL (TinyFugue) |
+| `wpmu-ui` | the object-oriented UI API (TypeScript, `make ui`); release pending | GPL-3.0-or-later |
 | `mudlet-lua` | Mudlet's Lua library, unmodified (planned) | GPL-2.0-or-later, plus MIT third-party files |
 | `cmcp-0.2` | the CMCP 0.2 interpreter (planned) | GPL-3.0-or-later |
 

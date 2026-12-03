@@ -3,7 +3,7 @@ WPMUPKG ?= wpmupkg
 KEYID ?= registry-2026
 REPO := itsnotyoutoday/waypointmu-libs
 
-.PHONY: release pack
+.PHONY: release pack ui
 pack:
 	@test -n "$(LIB)" -a -n "$(VERSION)" || { echo "LIB and VERSION are required"; exit 2; }
 	@mkdir -p dist
@@ -17,3 +17,8 @@ release: pack
 	gh release create $(LIB)-v$(VERSION) dist/$(LIB)-$(VERSION).wpk -R $(REPO) --title "$(LIB) $(VERSION)" --notes "$(LIB) $(VERSION); see $(LIB)/README.md"
 	python3 scripts/add_release.py $(LIB) $(VERSION) dist/$(LIB)-$(VERSION).json $$(git rev-parse HEAD)
 	$(WPMUPKG) sign -key $(KEY) -id $(KEYID) $(LIB)/owner.json
+
+# Build wpmu-ui (TypeScript -> wpmu-ui/files/wpmu-ui.js) with esbuild's Go API; no Node needed.
+.PHONY: ui
+ui:
+	GOWORK=off go run ./tools/buildui
