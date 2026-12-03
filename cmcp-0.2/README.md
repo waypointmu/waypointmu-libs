@@ -8,7 +8,9 @@ next to the binary, never compiled into it; waypointmu starts it per world with
 (`gmcp.send` keeps the script's own JSON, `wm.theme.get` reports the player's theme; on an older
 host the Hello's members go out sorted).
 
-Status: built, not yet released (no `.wpk`).
+Status: released as signed `.wpk` libraries (`owner.json`). `extension.json` is the extension's
+manifest (docs/design/09); it stays outside `files/`, because a `.wpk` writes its own
+`manifest.json` first and may not carry a second one.
 
 ## Layout
 
