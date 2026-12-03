@@ -1,0 +1,25 @@
+# cairn-tf
+
+WaypointMU's own TF library, the TF member of the cairn family (`cairn` for Lua and JavaScript, `cairn-tf`
+for TF). It is the **boot layer** of both clients (waypointmu ruling R6a; `docs/design/08-tf-split.md`,
+"Startup: TF is the boot layer"). The program loads only the entry point for its front end; everything
+else about start-up is TF in these files, so it changes with a library release, not a client release.
+
+| File | Loaded by | Holds |
+|---|---|---|
+| `stdlib.wpmu-tui.tf` | wpmu | the terminal's entry point: the shared start-up, then `cairn-kbbind.tf` |
+| `stdlib.wpmu-gui.tf` | the WaypointMU Client | the window's entry point: the shared start-up (no key bindings: the window has its own menus and shortcuts) |
+| `stdlib.wpmu.tf` | both entry points, first | library checks and consent (`/lib offer`), tf-lib's `stdlib.tf`, the saved worlds, the startup files, activation, the daily update check |
+| `cairn-kbbind.tf` | `stdlib.wpmu-tui.tf` | the panel keys (`^Xn`/`^Xp`, `^O`, the `^X` family to `/winnav`, `^X e` to `/emoji pick`) |
+
+The commands these files use (`/lib`, `/wpask`, `/wpstate`, `/wpmu_boot`, `/ext`) and the `lib_*` functions
+are built into the clients (waypointmu `lang/tf/boot`). tf-lib's own files are never edited; the user's
+startup files load after this library and override it.
+
+- Licence: GPL-3.0-or-later.
+- Kept in step with waypointmu's tests: `lang/tf/boot/testdata/cairn-tf` holds a copy that the boot tests
+  run.
+- The TF compatibility gate (wpmu's `make compat`) never loads this library: its bindings take macro
+  numbers, which would renumber TF's own output against the baseline.
+
+Released: see `owner.json` (signed with the registry key; registry entry in waypointmu-packages).
