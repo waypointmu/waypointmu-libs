@@ -1,15 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The parts of the WaypointMU JS API (waypointmu lang/js, core.APIVersion 3) this extension uses.
-// Every call is a generic engine service; none of them knows CMCP.
+// The parts of the WaypointMU JS API (waypointmu lang/js, core.APIVersion 5) this extension uses.
+// The CMCP protocol is the engine's (wpmu.cmcp.*); everything else is a generic engine service.
 
 type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
-
-interface FetchResult {
-  text: string;
-  sha256: string;
-  fromCache: boolean;
-}
 
 interface UIEventPayload {
   tree: string;
@@ -18,18 +12,30 @@ interface UIEventPayload {
   value: unknown;
 }
 
+/** wpmu.cmcp.cmd's answer: the game's Cobra.Reply (or the 10 s timeout). */
+interface CmcpReply {
+  ok: boolean;
+  cmd: string;
+  id?: number;
+  err?: string;
+  hint?: string;
+  hint_cmd?: string;
+  result?: Record<string, unknown>;
+}
+
 declare const wpmu: {
   display(): { Frontend?: string; Client?: { Name?: string; Version?: string }; [k: string]: unknown }; // display.Caps
-  gmcp: {
-    send(pkg: string, data?: unknown): void;
-    claim(prefix: string, fn: (pkg: string, data: Json) => void): number;
-    release(handle: number): void;
-    supports: { add(entry: string): void; remove(entry: string): void };
+  cmcp: {
+    state(): unknown; // cmcp.View (state.ts CmcpState)
+    data(pkg?: string): unknown;
+    pack(id: string): { id: string; kind: string; text: string } | null;
+    commands(): unknown[];
+    on(event: "change" | "data" | "event" | "sound" | "ready" | "bye" | "notice" | "reply" | "echo", fn: (...args: unknown[]) => void): number;
+    off(handle: number): void;
+    cmd(verb: string, args?: Record<string, unknown>, opts?: { text?: string }): Promise<CmcpReply>;
+    close(reason?: string): void;
+    show(screen: string): void;
   };
-  perm: { has(cap: string): boolean; request(cap: string, why?: string): Promise<boolean> };
-  fetch(url: string, opts?: { sha256?: string; maxSize?: number }): Promise<FetchResult>;
-  crypto: { sha256(input: string | { base64: string | string[] }): string };
-  encoding: { base64ToText(b64: string | string[]): string };
   events: {
     raise(name: string, ...args: unknown[]): void;
     on(name: string, fn: (...args: unknown[]) => void): number;
@@ -37,11 +43,9 @@ declare const wpmu: {
   };
   timer: { after(ms: number, fn: () => void): number; cancel(h: number): void };
   log: { info(t: string): void; warn(t: string): void; error(t: string): void };
-  media: { play(...a: unknown[]): void };
   ui: {
     _raw: {
       callback(fn: (e: UIEventPayload) => void): string;
-      setData(root: string, value: unknown): void;
       cmcpEval(expr: string, locals: Record<string, unknown>): unknown;
       cmcpCheck(expr: string): string;
       wm: {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Draws the model through the window manager (waypointmu docs/design/13): the active screen
+// Draws the engine's CMCP state (wpmu.cmcp.*) through the window manager (waypointmu docs/design/13): the active screen
 // context is the "cmcp" screen, framed by the theme's chrome (LCARS elbows, a title band, a
 // status strip and a column of the console's screens, the look wpmu's built-in client draws);
 // the game text goes where the screen's textport is. Other contexts are docked or floating
@@ -8,8 +8,7 @@
 // screen as wpmu's built-in client does. Live data goes to the "cmcp" data root and every binding
 // is evaluated natively; JavaScript runs only for clicks, control changes and the frame's text.
 
-import { Core } from "./core";
-import { Entry } from "./model";
+import { Ctx, Source } from "./state";
 import { CORE_WIDGETS, OPTIONAL_WIDGETS, Pack, PackAction, fallbackScreen, screenRoot, translate } from "./layout";
 import { suggestTheme } from "./themes";
 
@@ -36,24 +35,20 @@ export class View {
   private ui = new Map<string, Record<string, unknown>>(); // per data key: the screen's $ui state
   private screenChoice = new Map<string, string>(); // per context key: a local "show" (06 6.9)
   private frameKey = ""; // the frame's props as last set (JSON), "" when there is none
-  /** The ship's state the frame shows: set by the extension from Cobra.Scope and Cobra.Event. */
-  scopes = new Map<string, Record<string, unknown> | null>();
+  /** The alert level the theme shows (the core's, from the status documents). */
   alert = "";
   private noticeText = ""; // the notice the frame shows (06 6.16), until noticeTimer clears it
   private noticeTimer = 0;
 
-  constructor(private core: Core) {}
+  constructor(private core: Source) {}
 
   private cb(): string {
     if (!this.callback) this.callback = raw().callback((e) => this.onEvent(e));
     return this.callback;
   }
 
-  /** Publishes every package document to the "cmcp" data root. */
+  /** Data changed: the bindings follow the engine's "cmcp" data root by themselves; the frame's status strip is redrawn. */
   publishData(): void {
-    const doc: Record<string, unknown> = {};
-    for (const [pkg, d] of this.core.model.data) doc[pkg] = d;
-    raw().setData("cmcp", doc);
     this.updateFrame();
   }
 
@@ -75,7 +70,7 @@ export class View {
 
   /** Shows a screen of the active context locally (the menu, /cmcp screen); "" returns to the game's choice. */
   show(name: string): void {
-    const a = this.core.model.active();
+    const a = this.core.active();
     if (!a) return;
     if (name) this.screenChoice.set(a.key, name);
     else this.screenChoice.delete(a.key);
@@ -84,20 +79,20 @@ export class View {
 
   /** Brings the screen in line with the model after a control change. */
   render(): void {
-    const m = this.core.model;
-    const active = m.active();
-    const tty = this.core.kind() === "tty";
-    const wanted = (e: Entry): boolean => this.isShownSurface(e) && (e.surface === "screen" ? e === active : !tty);
+    const stack = this.core.st.contexts;
+    const active = this.core.active();
+    const tty = this.core.st.kind === "cell";
+    const wanted = (e: Ctx): boolean => this.isShownSurface(e) && (e.surface === "screen" ? e.key === active?.key : !tty);
     for (const [key, s] of this.shown) {
-      const e = m.stack.find((x) => x.key === key);
+      const e = stack.find((x) => x.key === key);
       if (!e || e.ctx !== s.ctx || this.layoutName(e) !== s.layout || !wanted(e)) this.drop(key);
     }
-    for (const e of m.stack) {
-      if (wanted(e) && !this.shown.has(e.key)) this.open(e, e === active);
+    for (const e of stack) {
+      if (wanted(e) && !this.shown.has(e.key)) this.open(e, e.key === active?.key);
     }
     const info = raw().wm.info();
     if (active && this.shown.has(active.key)) {
-      if (suggestTheme(active.source.theme ?? this.ship()?.theme)) this.syncState();
+      if (suggestTheme(active.theme || this.ship()?.theme)) this.syncState();
       if (info.current !== SCREEN) {
         this.before = info.current;
         raw().wm.show(SCREEN, "");
@@ -118,23 +113,23 @@ export class View {
     }
   }
 
-  private isShownSurface(e: Entry): boolean {
+  private isShownSurface(e: Ctx): boolean {
     return e.surface !== "window";
   }
 
-  private layoutName(e: Entry): string {
-    return this.screenChoice.get(e.key) || this.core.model.layoutOf(e);
+  private layoutName(e: Ctx): string {
+    return this.screenChoice.get(e.key) || e.effective_layout;
   }
 
   /** The owner record of the active context's scope (the ship: name, class, theme), if any. */
   private ship(): Record<string, unknown> | undefined {
-    const a = this.core.model.active();
-    return (a && this.scopes.get(a.scope)) || undefined;
+    const a = this.core.active();
+    return (a && a.scope && this.core.st.scopes[a.scope]?.owner) || undefined;
   }
 
   /** Resolves a layout name to a pack screen: "pack/screen", "by:<field>" or a bare screen name. */
-  resolve(e: Entry, name: string): { pack?: Pack; packId?: string; root?: ReturnType<typeof screenRoot>; title: string } {
-    const src = e.source;
+  resolve(e: Ctx, name: string): { pack?: Pack; packId?: string; root?: ReturnType<typeof screenRoot>; title: string } {
+    const src = e as unknown as Record<string, unknown>;
     let want = name;
     if (want.startsWith("by:")) want = String(src[want.slice(3)] ?? "");
     const title = String(src.title ?? src.name ?? src.id ?? e.key);
@@ -144,9 +139,7 @@ export class View {
     // std.* are the built-in screens (the fallback here); a bare name is looked up in the layout
     // packs only (theme and sound packs hold no screens and are not fetched for it)
     if (!packId && (want === "" || want.startsWith("std."))) return { title };
-    const layouts = [...this.core.packs.values()].filter((p) => p.kind === "layout").map((p) => p.id);
-    const ids = [...new Set([...(this.core.model.defs?.layouts ?? []).map((l) => l.id), ...layouts])];
-    for (const id of packId ? [packId] : ids) {
+    for (const id of packId ? [packId] : this.core.layoutIds()) {
       const p = this.core.pack(id);
       const s = p?.screens?.[screen];
       if (p && s) return { pack: p, packId: id, root: screenRoot(s), title: String(s.title ?? title) };
@@ -154,12 +147,12 @@ export class View {
     return { title };
   }
 
-  private open(e: Entry, main: boolean): void {
+  private open(e: Ctx, main: boolean): void {
     const name = this.layoutName(e);
     const r = this.resolve(e, name);
     const prefix = `c${++this.seq}.`;
     const dataKey = `cmcp.v${this.seq}`;
-    raw().wm.data.set(dataKey, { ctx: { key: e.key, kind: e.type, id: e.source.id ?? null, name: e.source.name ?? null, title: e.source.title ?? null, data: e.source.data ?? {} }, ui: this.ui.get(e.key) ?? {} });
+    raw().wm.data.set(dataKey, { ctx: { key: e.key, kind: e.type, id: e.id ?? null, name: e.name ?? null, title: e.title ?? null, data: e.data ?? {} }, ui: this.ui.get(e.key) ?? {} });
     let root: UINode;
     let actions = new Map<string, Record<string, PackAction[]>>();
     let layout = name;
@@ -176,7 +169,7 @@ export class View {
       raw().wm.screen(SCREEN);
       spec = { id: "cmcp.main." + this.seq, title: r.title, surface: "tile" };
     } else {
-      const t = this.core.model.types()[e.type] ?? { scope: "" };
+      const t = this.core.types()[e.type] ?? { scope: "" };
       const surface = e.surface === "float" ? "float" : "dock";
       spec = { id: "cmcp." + e.key + "." + this.seq, title: r.title, surface, dock: String(t.dock ?? "right") };
     }
@@ -211,24 +204,26 @@ export class View {
    * console may show as the nav column, the shown one current.
    */
   frameProps(): Record<string, unknown> | null {
-    const a = this.core.model.active();
+    const a = this.core.active();
     const s = a ? this.shown.get(a.key) : undefined;
     if (!a || !s) return null;
     const alert = this.alertText();
     const ship = this.ship();
     const top = [s.title.toUpperCase()];
-    const shipName = String(ship?.name ?? a.source.ship ?? "");
+    const shipName = String(ship?.name ?? "");
     if (shipName) top.push(shipName.toUpperCase());
-    top.push(this.core.model.stack.length + (this.core.model.stack.length === 1 ? " CONTEXT" : " CONTEXTS"));
+    const n = this.core.st.contexts.length;
+    top.push(n + (n === 1 ? " CONTEXT" : " CONTEXTS"));
     if (alert) top.push(alert);
     top.push("TAB: SCREEN KEYS"); // Tab from an empty input line enters the screen's keys
     if (this.noticeText) top.push(this.noticeText);
     // the screen menu as the Go SDK builds it (session screenOptions2): the layouts the context
     // allows (its own list, else its type's, else its own layout), titled from the pack's screens
     const nav: { label: string; show: string }[] = [];
-    const t = this.core.model.types()[a.type];
-    let allowed = (Array.isArray(a.source.layouts) ? (a.source.layouts as string[]) : (t?.layouts as string[] | undefined)) ?? [];
-    if (!allowed.length && a.layout && !a.layout.startsWith("by:")) allowed = [a.layout];
+    const t = this.core.types()[a.type];
+    let allowed = (Array.isArray(a.layouts) ? a.layouts : t?.layouts) ?? [];
+    const own = a.effective_layout;
+    if (!allowed.length && own && !own.startsWith("by:")) allowed = [own];
     for (const id of [...new Set(allowed)]) {
       if (!id || id.startsWith("by:")) continue;
       const r = this.resolve(a, id);
@@ -239,12 +234,12 @@ export class View {
 
   private alertText(): string {
     // the ship's alert as the Go SDK keeps it: from the status documents (Core.alert)
-    const level = this.core.alert;
+    const level = this.core.st.alert;
     return level && level !== "green" && level !== "normal" ? level.toUpperCase() + " ALERT" : "";
   }
 
   private statusStrip(alert: string): string[] {
-    const d = (pkg: string): Record<string, unknown> | undefined => this.core.model.data.get(pkg) as Record<string, unknown> | undefined;
+    const d = (pkg: string): Record<string, unknown> | undefined => (this.core.data(pkg) ?? undefined) as Record<string, unknown> | undefined;
     const out: string[] = [];
     const hull = d("Space.Damage.Stat")?.hull as Record<string, unknown> | undefined;
     if (hull && typeof hull.cur === "number" && typeof hull.max === "number" && hull.max > 0) out.push(`HULL ${pct(hull.cur / hull.max * 100)}%`);
@@ -300,7 +295,7 @@ export class View {
     if ("cmd" in a) {
       const args: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(a.args ?? {})) args[k] = this.evalArg(v, locals);
-      void this.core.command(a.cmd, args, a.text);
+      this.core.command(a.cmd, args, a.text);
     } else if ("set" in a) {
       if (!a.set.startsWith("ui.")) return;
       const ui = { ...(this.ui.get(s.key) ?? {}) };
