@@ -11,11 +11,11 @@ wrappers over its Go Client API (waypointmu `lang/lua/mudlet`).
 |---|---|
 | Upstream | Mudlet, https://github.com/Mudlet/Mudlet |
 | Pinned release | `Mudlet-4.22.0`, commit `eff918604d141a75d19a3977d746195d70347dd3` |
-| Our version | `4.22.0` (the Mudlet release it is copied from) |
+| Our version | `4.22.1`: Mudlet 4.22.0's files plus its `translations/lua/mudlet-lua.json` (4.22.0 lacked it); the patch number counts our packagings of one Mudlet release |
 | Licence | GPL-2.0-or-later (`files/COPYING`), with MIT third-party files (`files/NOTICE.md`) |
-| Contents | `files/`: exactly what is packed into the `.wpk` (`lua/` is Mudlet's `src/mudlet-lua/lua/`) |
+| Contents | `files/`: exactly what is packed into the `.wpk` (`lua/` is Mudlet's `src/mudlet-lua/lua/`, `translations/lua/mudlet-lua.json` Mudlet's English Lua texts) |
 | Entry point | `files/lua/LuaGlobal.lua`, run with `luaGlobalPath` set to `files/lua` |
-| Owner manifest | `owner.json` (4.22.0), signed with the registry key |
+| Owner manifest | `owner.json` (4.22.0, 4.22.1), signed with the registry key |
 
 Never edit anything under `files/`. Differences from Mudlet belong in waypointmu's overlay.
 
