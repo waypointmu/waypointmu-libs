@@ -1,0 +1,16 @@
+{
+  "id": "help",
+  "releases": [
+    {
+      "version": "0.1.0",
+      "url": "https://github.com/itsnotyoutoday/waypointmu-libs/releases/download/help-v0.1.0/help-0.1.0.wpk",
+      "sha256": "37ac6ea7c1fcd0a15b6913bcdbe01cf81549ada4dd72e4ba5cfb17f60e1207f7",
+      "size": 230810,
+      "licence": "GPL-3.0-or-later",
+      "source": {
+        "repo": "https://github.com/itsnotyoutoday/waypointmu-libs",
+        "commit": "47ab94e16e1324a98b5bdc8f887e68e81b8a03d3"
+      }
+    }
+  ]
+}
