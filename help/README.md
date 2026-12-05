@@ -67,7 +67,9 @@ wpmu (`tui`) shows a topic as terminal pages of at most 20 lines, split where it
 headings between their parts (a page breaks before a heading when it can), and never split a topic into files by hand.
 
 - **A whole topic for one front end**: `only: tui` or `only: gui` in the front matter. wpmu's contents page (`help-main`) and its
-  `newbie` page are `tui` topics; a page about the desktop client's dialogs or menus would be `gui`.
+  `newbie` page are `tui` topics, and so is everything only wpmu has (installing it, its screen and keys, `/restart`, `/attach`,
+  the squatter, panels and canvases, its world form): wpmu compiles in no topics of its own and reads only this package. A page
+  about the desktop client's dialogs or menus would be `gui`.
 - **Part of a topic for one front end**: an HTML comment on a line of its own starts a block, and `<!-- end -->` ends it. A plain Markdown
   viewer hides the markers (and shows both versions); each client keeps only its own.
 
