@@ -10,11 +10,11 @@ if any(r["version"] == ver for r in om["releases"]):
     sys.exit(f"{lib} {ver} is already released; releases are never edited")
 om["releases"].append({
     "version": ver,
-    "url": f"https://github.com/itsnotyoutoday/waypointmu-libs/releases/download/{lib}-v{ver}/{lib}-{ver}.wpk",
+    "url": f"https://github.com/waypointmu/waypointmu-libs/releases/download/{lib}-v{ver}/{lib}-{ver}.wpk",
     "sha256": info["sha256"],
     "size": info["size"],
     "licence": open(os.path.join(lib, "LICENCE")).read().strip(),
-    "source": {"repo": "https://github.com/itsnotyoutoday/waypointmu-libs", "commit": commit},
+    "source": {"repo": "https://github.com/waypointmu/waypointmu-libs", "commit": commit},
 })
 with open(p, "w") as f:
     json.dump(om, f, indent=2)

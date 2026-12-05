@@ -3,34 +3,34 @@
   "releases": [
     {
       "version": "4.22.0",
-      "url": "https://github.com/itsnotyoutoday/waypointmu-libs/releases/download/mudlet-lua-v4.22.0/mudlet-lua-4.22.0.wpk",
+      "url": "https://github.com/waypointmu/waypointmu-libs/releases/download/mudlet-lua-v4.22.0/mudlet-lua-4.22.0.wpk",
       "sha256": "180cb9f9859792e2d1a7a99c17e5291598d540c6c8b33f1d5f53d5d9c0829df8",
       "size": 2201890,
       "licence": "GPL-2.0-or-later (Mudlet), MIT third-party files",
       "source": {
-        "repo": "https://github.com/itsnotyoutoday/waypointmu-libs",
+        "repo": "https://github.com/waypointmu/waypointmu-libs",
         "commit": "f38999e1b9346f172d209d7623523063475bea0a"
       }
     },
     {
       "version": "4.22.1",
-      "url": "https://github.com/itsnotyoutoday/waypointmu-libs/releases/download/mudlet-lua-v4.22.1/mudlet-lua-4.22.1.wpk",
+      "url": "https://github.com/waypointmu/waypointmu-libs/releases/download/mudlet-lua-v4.22.1/mudlet-lua-4.22.1.wpk",
       "sha256": "9dbdf70120651513b3379945db9227f6ccee0e9e9bfb856938bb88f6ab72ddf3",
       "size": 2202926,
       "licence": "GPL-2.0-or-later (Mudlet), MIT third-party files",
       "source": {
-        "repo": "https://github.com/itsnotyoutoday/waypointmu-libs",
+        "repo": "https://github.com/waypointmu/waypointmu-libs",
         "commit": "0733f4b2035283290e3be4f19a1d48ce01d51086"
       }
     },
     {
       "version": "5.1.2",
-      "url": "https://github.com/itsnotyoutoday/waypointmu-libs/releases/download/mudlet-lua-v5.1.2/mudlet-lua-5.1.2.wpk",
+      "url": "https://github.com/waypointmu/waypointmu-libs/releases/download/mudlet-lua-v5.1.2/mudlet-lua-5.1.2.wpk",
       "sha256": "2de8442e81f6c88231f1e86aab8c359c1bb55aa296770d72c07251d783175a53",
       "size": 296616,
       "licence": "GPL-2.0-or-later (Mudlet), MIT third-party files",
       "source": {
-        "repo": "https://github.com/itsnotyoutoday/waypointmu-libs",
+        "repo": "https://github.com/waypointmu/waypointmu-libs",
         "commit": "fd930e2f7b6a7f95ccc722ea5730e2a9194730f7"
       }
     }

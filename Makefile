@@ -1,7 +1,7 @@
 # Release a library: make release LIB=tf-lib VERSION=5.0.8 KEY=~/.config/waypointmu/keys/registry-2026.key
 WPMUPKG ?= wpmupkg
 KEYID ?= registry-2026
-REPO := itsnotyoutoday/waypointmu-libs
+REPO := waypointmu/waypointmu-libs
 
 .PHONY: release pack ui
 pack:
