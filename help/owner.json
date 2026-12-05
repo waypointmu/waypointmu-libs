@@ -11,6 +11,17 @@
         "repo": "https://github.com/itsnotyoutoday/waypointmu-libs",
         "commit": "47ab94e16e1324a98b5bdc8f887e68e81b8a03d3"
       }
+    },
+    {
+      "version": "0.1.1",
+      "url": "https://github.com/itsnotyoutoday/waypointmu-libs/releases/download/help-v0.1.1/help-0.1.1.wpk",
+      "sha256": "80995b48c68f099188c70f5e791d01f19aedc3d51bc17637e54697e4e08a0823",
+      "size": 265310,
+      "licence": "GPL-3.0-or-later",
+      "source": {
+        "repo": "https://github.com/itsnotyoutoday/waypointmu-libs",
+        "commit": "bf37212d98580cd29c03946bf8381ea37cea2efc"
+      }
     }
   ]
 }
