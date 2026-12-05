@@ -11,10 +11,13 @@ else about start-up is TF in these files, so it changes with a library release, 
 | `stdlib.wpmu-gui.tf` | the WaypointMU Client | the window's entry point: the shared start-up (no key bindings: the window has its own menus and shortcuts) |
 | `stdlib.wpmu.tf` | both entry points, first | library checks and consent (`/lib offer`), tf-lib's `stdlib.tf`, the saved worlds, the startup files, activation, the daily update check |
 | `cairn-connect.tf` | `stdlib.wpmu.tf`, after tf-lib | `/lconnect` (`/connect -L`: open a world on this computer) and `/rconnect` (`/connect -r`: open it on a relay) |
+| `cairn-worlds.tf` | `stdlib.wpmu.tf`, after tf-lib | `/addworld` typed with no arguments opens the new-world form (wpmu) or the World manager (the Client); `/listworlds -g` opens the world manager, and in the Client so does `/listworlds` typed with no arguments; otherwise, and from scripts, both are TF's (`/@addworld`, `/@listworlds`). Uses the clients' `wpmu_typed()` and `wpmu_dialog()` |
 | `cairn-kbbind.tf` | `stdlib.wpmu-tui.tf` | the panel keys (`^Xn`/`^Xp`, `^O`, the `^X` family to `/winnav`, including `^X t`/`^X T` for tabs and `^X a` for attention, `^X e` to `/emoji pick`) |
 
 The commands these files use (`/lib`, `/wpask`, `/wpstate`, `/wpmu_boot`, `/ext`) and the `lib_*` functions
-are built into the clients (waypointmu `lang/tf/boot`). tf-lib's own files are never edited; the user's
+are built into the clients (waypointmu `lang/tf/boot`); each client has its own `wpmu_dialog()` (and `/wpmu_dialog`),
+which opens one of its windows by name, and `wpmu_typed()`, true in a macro a typed line ran (not a script).
+tf-lib's own files are never edited; the user's
 startup files load after this library and override it.
 
 - Licence: GPL-3.0-or-later.
