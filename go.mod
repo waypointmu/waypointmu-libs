@@ -1,4 +1,4 @@
-module github.com/itsnotyoutoday/waypointmu-libs
+module github.com/waypointmu/waypointmu-libs
 
 go 1.27
 

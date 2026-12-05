@@ -3,34 +3,34 @@
   "releases": [
     {
       "version": "0.1.0",
-      "url": "https://github.com/itsnotyoutoday/waypointmu-libs/releases/download/help-v0.1.0/help-0.1.0.wpk",
+      "url": "https://github.com/waypointmu/waypointmu-libs/releases/download/help-v0.1.0/help-0.1.0.wpk",
       "sha256": "37ac6ea7c1fcd0a15b6913bcdbe01cf81549ada4dd72e4ba5cfb17f60e1207f7",
       "size": 230810,
       "licence": "GPL-3.0-or-later",
       "source": {
-        "repo": "https://github.com/itsnotyoutoday/waypointmu-libs",
+        "repo": "https://github.com/waypointmu/waypointmu-libs",
         "commit": "47ab94e16e1324a98b5bdc8f887e68e81b8a03d3"
       }
     },
     {
       "version": "0.1.1",
-      "url": "https://github.com/itsnotyoutoday/waypointmu-libs/releases/download/help-v0.1.1/help-0.1.1.wpk",
+      "url": "https://github.com/waypointmu/waypointmu-libs/releases/download/help-v0.1.1/help-0.1.1.wpk",
       "sha256": "80995b48c68f099188c70f5e791d01f19aedc3d51bc17637e54697e4e08a0823",
       "size": 265310,
       "licence": "GPL-3.0-or-later",
       "source": {
-        "repo": "https://github.com/itsnotyoutoday/waypointmu-libs",
+        "repo": "https://github.com/waypointmu/waypointmu-libs",
         "commit": "bf37212d98580cd29c03946bf8381ea37cea2efc"
       }
     },
     {
       "version": "0.2.0",
-      "url": "https://github.com/itsnotyoutoday/waypointmu-libs/releases/download/help-v0.2.0/help-0.2.0.wpk",
+      "url": "https://github.com/waypointmu/waypointmu-libs/releases/download/help-v0.2.0/help-0.2.0.wpk",
       "sha256": "a2537829e2eda7cbdf76be1c07a7b3295e6930759ae510dcc6fcc067274f9519",
       "size": 268223,
       "licence": "GPL-3.0-or-later",
       "source": {
-        "repo": "https://github.com/itsnotyoutoday/waypointmu-libs",
+        "repo": "https://github.com/waypointmu/waypointmu-libs",
         "commit": "494195da14e86d1adf41ed8fd8bec67b31f69e28"
       }
     }

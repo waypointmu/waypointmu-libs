@@ -2,7 +2,7 @@
 
 WaypointMU's help: the topics both clients show (wpmu's `/help` and the WaypointMU Client's help window), one body of content edited
 here and rendered by each front end in its own way. The code that reads it (parser, front-end and version filter, renderer, terminal
-pages, search, wiki) is the Go module `github.com/itsnotyoutoday/waypointmu/help`; it embeds none of this (ruling R6).
+pages, search, wiki) is the Go module `github.com/waypointmu/waypointmu/help`; it embeds none of this (ruling R6).
 
 | | |
 |---|---|

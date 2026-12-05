@@ -4,7 +4,7 @@ Script libraries for WaypointMU clients, published as signed `.wpk` releases (ru
 no script library is compiled into a binary). Each library has a folder with its files,
 a README stating its source, version and licence, and an `owner.json` listing its releases,
 signed with the WaypointMU registry key. The registry
-([waypointmu-packages](https://github.com/itsnotyoutoday/waypointmu-packages)) lists each
+([waypointmu-packages](https://github.com/waypointmu/waypointmu-packages)) lists each
 library with `kind: "library"` and points at its `owner.json`.
 
 | Library | Contents | Licence |
