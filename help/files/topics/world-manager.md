@@ -7,7 +7,7 @@ only: gui
 ---
 # The World manager
 
-The World manager (Ctrl-O, Cmd-O on macOS; `/listworlds -g`) is the one place for your worlds and your relays. Its list is one tree:
+The World manager (Ctrl-O, Cmd-O on macOS; `/listworlds` typed alone or `/listworlds -g`) is the one place for your worlds and your relays. Its list is one tree:
 
 ```
 Local

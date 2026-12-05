@@ -7,7 +7,7 @@ only: tui
 ---
 # The world form and manager
 
-wpmu has two boxes for keeping your worlds without typing their definitions: the form, which `/addworld` alone opens, and the manager, which `/listworlds -g` opens. Both need visual mode (they are drawn over the output); with arguments, or without visual mode, `/addworld` and `/listworlds` are exactly the TinyFugue commands.
+wpmu has two boxes for keeping your worlds without typing their definitions: the form, which `/addworld` alone opens, and the manager, which `/listworlds -g` opens. Both need visual mode (they are drawn over the output); with arguments, without visual mode, or run by a script (a macro, a trigger, `$(...)`), `/addworld` and `/listworlds` are exactly the TinyFugue commands.
 
 ## The form
 
