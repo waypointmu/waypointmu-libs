@@ -9,7 +9,7 @@
 ;;;; binding, $(...)), both are TinyFugue's commands, unchanged: /@addworld and /@listworlds. So
 ;;;; scripts that call /addworld or read /listworlds keep working. wpmu_typed() says whether the
 ;;;; macro was run by a line the user typed; wpmu_dialog(name) opens a window by name and is 0 when it
-;;;; cannot (no visual screen, a window too small), so /addworld then prints TF's usage as before.
+;;;; cannot (no visual screen, a window too small), so /addworld then does what TF's does, as before.
 ;;;; %wpmu_dialogs lists the windows wpmu_dialog() opens; a client without them (older than this
 ;;;; library) has none, and this file then leaves TF's commands alone.
 ;;;;
@@ -20,9 +20,11 @@
 
 /if ( wpmu_dialogs =~ "" ) /exit%; /endif
 
-;;; tf-lib's /addworld is replaced quietly (a /def over it would print "Redefined macro").
+;;; Quietly: tf-lib's /addworld is replaced (a /def over it would print "Redefined macro"), and a
+;;; macro named /listworlds would print that it "conflicts with the builtin command".
 /if ( ismacro("addworld") ) /undef addworld%; /endif
 /if ( ismacro("listworlds") ) /undef listworlds%; /endif
+/def -i -ag -hCONFLICT ~gag_conflict
 
 /def -i addworld = \
     /if ( {#} == 0 & wpmu_typed() & wpmu_dialog("worlds-add") ) \
@@ -37,3 +39,5 @@
         /return 1%; \
     /endif%; \
     /@listworlds %*
+
+/undef ~gag_conflict
