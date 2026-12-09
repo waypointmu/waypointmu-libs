@@ -3,7 +3,7 @@
 // whole client and carries out what the screen asks with the editor's operations (src/ops), which read and
 // change the game through quiet reads. It is a client-level, official package: one realm for every world, and the
 // screen's messages say which world they are for (wpmu.sessions names it; the engine refuses anyone else).
-import { createEditor, type UmppHost } from './src/ops/index.ts';
+import { createEditor, type FileDialogHost, type UmppHost } from './src/ops/index.ts';
 
 declare const wpmu: any;
 
@@ -84,6 +84,47 @@ export function start(api: any): void {
 const dirOf = (p: string): string => p.slice(0, Math.max(0, p.lastIndexOf('/')));
 
 /**
+ * The system's file panels (wpmu.dialog, waypointmu docs/design/28 "File panels"), for the workbench's Open, Save
+ * and Open recent. The player's own click in the native panel is the consent; the first use asks for the
+ * permission only where the client did not already grant what the manifest declares (a linked folder).
+ * Absent in a client without panels (the terminal): the workbench then keeps its <input type=file>.
+ */
+function fileDialog(): FileDialogHost | undefined {
+  const d = wpmu.dialog;
+  if (!d || typeof d.available !== 'function' || typeof d.openFile !== 'function') return undefined;
+  let granted = false;
+  const permitted = async (): Promise<boolean> => {
+    if (granted) return true;
+    try {
+      granted = !!d.available();
+      return granted;
+    } catch {
+      // a permission error: ask once, then look again
+    }
+    try {
+      if (typeof wpmu.perm?.request === 'function' && (await wpmu.perm.request('dialog:files', 'Open and save files through the system file panels'))) granted = !!d.available();
+    } catch {
+      granted = false;
+    }
+    return granted;
+  };
+  const need = async (): Promise<void> => {
+    if (!(await permitted())) throw new Error('permission denied for the file panels');
+  };
+  return {
+    available: permitted,
+    openFile: async (o) => (await need(), d.openFile(o)),
+    openFolder: async (o) => (await need(), d.openFolder(o)),
+    saveFile: async (o) => (await need(), d.saveFile(o)),
+    readFile: async (p, o) => (await need(), d.readFile(p, o)),
+    readFolder: async (p, o) => (await need(), d.readFolder(p, o)),
+    writeFile: async (p, t, o) => (await need(), d.writeFile(p, t, o)),
+    recent: async () => (await need(), d.recent()),
+    clearRecent: async () => (await need(), d.clearRecent()),
+  };
+}
+
+/**
  * What the UMPP upload needs of the machine. Each part is offered only when this client has it:
  * the profiles always (a private file, or the key/value store), reading an included file with
  * fs:read for its folder, running cobralaunch with a launcher permission, logging in again with
@@ -147,8 +188,19 @@ function umppHost(api: any): UmppHost {
       aside: async (text) => api.storage.set(`${PROFILES_KEY}.corrupt.${Date.now()}`, text),
     };
   }
+  const dialog = fileDialog();
+  if (dialog) host.dialog = dialog;
   if (fs && typeof fs.read === 'function') {
     host.readFile = async (path) => {
+      // a file the user picked in a file panel (or sits in the folder of one) reads without a question
+      if (dialog && path.startsWith('/')) {
+        try {
+          const f = await wpmu.dialog.readFile(path);
+          if (typeof f?.text === 'string') return f.text;
+        } catch {
+          // not one of those: the usual folder question below
+        }
+      }
       // outside the private folder the user is asked once per folder (fs:read:<dir>)
       if (path.startsWith('/') && !(await wpmu.perm.request(`fs:read:${dirOf(path)}`, 'Read the files a mushcode file includes'))) return undefined;
       try {

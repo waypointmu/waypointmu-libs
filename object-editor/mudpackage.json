@@ -15,6 +15,7 @@
     { "name": "lines", "reason": "Read the game's replies to those commands" },
     { "name": "waypointmu-engine/worlds:session", "reason": "One editor for all your worlds: send and read in the world named by the editor's tab" },
     { "name": "waypointmu-engine/session:reconnect", "reason": "The upload mode that logs in again as each of your accounts (only when you start it)" },
+    { "name": "waypointmu-engine/dialog:files", "reason": "Open and save mushcode files with the system's file panels (you choose each file in the panel), and read the files next to the one you opened for #include" },
     { "name": "waypointmu-engine/ui:screen", "reason": "Show the editor's screen inside the app" },
     { "name": "process", "reason": "Run an upload launcher program you allowed in an upload profile (each program asks you first)" },
     { "name": "fs:read:~/.wpmu/objedit", "reason": "Read your upload profiles" },

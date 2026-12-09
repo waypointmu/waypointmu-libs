@@ -255,7 +255,7 @@ export interface EditExamineResult extends EditResult {
 }
 
 /** The editor's operations (the extension's src/ops runs them in the game), and saving the window's settings. */
-export interface EngineAPI extends UmppApi {
+export interface EngineAPI extends UmppApi, Partial<FileApi> {
   saveSettings(s: Settings): Promise<void>;
 
   // ---- in-game object/attribute editor (docs/EDIT.md). These never reject: check `ok`.
@@ -353,6 +353,50 @@ export interface UmppApi {
   umppExec(sessionId: string, spec: UmppExecSpec): Promise<UmppExecResult>;
   umppReconnect(sessionId: string, user: string, password: string): Promise<UmppResult>;
 }
+
+// ---- Open and save through the system's file panels (docs/UMPP.md "Open and save"). Mirrors
+// src/ops/files.ts. A client without panels answers `unsupported`; the page keeps <input type=file>.
+
+export interface FileOpened {
+  path: string;
+  name: string;
+  text: string;
+  encoding: string;
+  size: number;
+}
+export interface FileOpenResult extends UmppResult {
+  cancelled?: boolean;
+  files: FileOpened[];
+  left: { name: string; reason: 'too large' | 'binary' }[];
+  folder: string;
+  pool: Record<string, string>;
+  poolTruncated: boolean;
+}
+export interface FolderOpenResult extends UmppResult {
+  cancelled?: boolean;
+  folder: string;
+  files: Record<string, string>;
+  truncated: boolean;
+  skipped: number;
+}
+export interface FileSaveResult extends UmppResult {
+  cancelled?: boolean;
+  path: string;
+  name: string;
+}
+export interface FileApi {
+  fileCapabilities(sessionId: string): Promise<UmppResult & { available: boolean }>;
+  fileOpen(sessionId: string, opts?: { multiple?: boolean; startKey?: string }): Promise<FileOpenResult>;
+  fileOpenFolder(sessionId: string, opts?: { startKey?: string; extensions?: string[] }): Promise<FolderOpenResult>;
+  fileOpenRecent(sessionId: string, path: string): Promise<FileOpenResult>;
+  fileSave(sessionId: string, spec: { path: string; text: string; encoding?: string }): Promise<FileSaveResult>;
+  fileSaveAs(sessionId: string, spec: { suggestedName?: string; text: string; encoding?: string; startKey?: string }): Promise<FileSaveResult>;
+  fileRecent(sessionId: string): Promise<UmppResult & { files: { path: string; name: string }[] }>;
+  fileClearRecent(sessionId: string): Promise<UmppResult>;
+}
+
+/** The names of the file operations that go to the extension. */
+export const FILE_METHODS = ['fileCapabilities', 'fileOpen', 'fileOpenFolder', 'fileOpenRecent', 'fileSave', 'fileSaveAs', 'fileRecent', 'fileClearRecent'] as const;
 
 /** The names of the UMPP operations that go to the extension. */
 export const UMPP_METHODS = [
