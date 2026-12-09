@@ -23,6 +23,8 @@ import { fromDrop, fromInput, isMainCandidate, readPicked, rememberPool, session
 import type { Picked } from '../../lib/umpp/pool';
 import '../../styles/umpp.css';
 
+import { PaneFind } from './PaneFind';
+
 const UmppEditor = lazy(() => import('./UmppEditor'));
 
 type Tab = 'commands' | 'problems' | 'defines' | 'dry';
@@ -150,6 +152,8 @@ export default function UmppWorkbench() {
   const [reveal, setReveal] = useState<{ line: number; name?: string; nonce: number } | null>(null);
   /** the file shown in the editor: null is the main file, else the path of an included file */
   const [active, setActive] = useState<string | null>(null);
+  const [finding, setFinding] = useState(false);
+  const paneRef = useRef<HTMLDivElement>(null);
   const [filterTo, setFilterTo] = useState<{ name: string; nonce: number } | null>(null);
 
   /** Change the active profile's define settings; kept with the profile (saved quietly). */
@@ -224,6 +228,14 @@ export default function UmppWorkbench() {
       className={`um-root${dragging ? ' um-dragging' : ''}`}
       role="main"
       aria-label="Mushcode upload"
+      onKeyDownCapture={(e) => {
+        // Cmd/Ctrl+F: the editor has its own search; anywhere else in the window this finds in the result pane
+        if (!((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'f')) return;
+        if ((e.target as HTMLElement).closest?.('.cm-editor')) return;
+        if (!name && !text) return;
+        e.preventDefault();
+        setFinding(true);
+      }}
       onKeyDown={(e) => {
         if (nf.available && (e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 's') {
           e.preventDefault();
@@ -337,7 +349,8 @@ export default function UmppWorkbench() {
                 </button>
               ))}
             </div>
-            <div className="um-pane" role="tabpanel">
+            {finding && <PaneFind target={paneRef} content={`${tab}|${result ? result.commands.length : 0}|${report ? report.undefinedSyms.length : 0}`} onClose={() => setFinding(false)} />}
+            <div className="um-pane" role="tabpanel" ref={paneRef}>
               {tab === 'commands' && result?.commands.map((c, i) => {
                 const u = markerUser(c.text, profile.markerPattern);
                 return (

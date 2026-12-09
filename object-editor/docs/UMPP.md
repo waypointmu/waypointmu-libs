@@ -394,3 +394,8 @@ name goes to the place it is `#define`d, in whichever file that is; with no `#de
 option, the profile, or nothing) the Defines tab opens filtered to the name and the status line says
 why, and which includes were not found. **Shift-F12** opens the Defines tab on the name, where the
 override box is. Code: `UmppEditor.tsx` (keys, click), `UmppWorkbench.tsx` (tabs, `goToDefinition`).
+
+**Find.** Cmd/Ctrl+F in the editor is CodeMirror's own search. Anywhere else in the window it opens a find bar
+over the result pane (Commands, Problems, Defines, Dry run): every match is painted (CSS Custom Highlight
+where the webview has it), the current one is selected and scrolled to, Enter / Shift+Enter step, Esc
+closes. Code: `PaneFind.tsx`.

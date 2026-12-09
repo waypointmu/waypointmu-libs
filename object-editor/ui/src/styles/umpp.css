@@ -94,3 +94,7 @@
 .um-filetabs { overflow-x: auto; white-space: nowrap; }
 .um-tab-missing { font-style: italic; color: var(--ui-warn, #d9a441) !important; }
 .um-missing-inc { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
+
+.um-find { flex: none; display: flex; gap: 6px; align-items: center; padding: 4px 6px; background: var(--ui-panel); border-bottom: 1px solid var(--ui-border); }
+.um-find input { flex: 1; min-width: 0; }
+::highlight(um-find) { background: rgba(255, 200, 60, 0.35); color: inherit; }

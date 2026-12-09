@@ -237,3 +237,26 @@ describe('files of the script as tabs, and go to definition', () => {
   });
 });
 
+describe('find in the result pane', () => {
+  it('Cmd+F opens a find bar that counts and steps through matches in the pane; Escape closes it', async () => {
+    const user = userEvent.setup();
+    await open(user);
+    await user.click(screen.getByRole('tab', { name: 'Dry run' }));
+    await user.keyboard('{Meta>}f{/Meta}');
+    const box = await screen.findByLabelText('Find');
+    await user.type(box, 'thing');
+    const status = await screen.findByText(/1 of \d+/);
+    const total = Number(/of (\d+)/.exec(status.textContent ?? '')![1]);
+    expect(total).toBeGreaterThan(1);
+    await user.keyboard('{Enter}');
+    expect(await screen.findByText(`2 of ${total}`)).toBeInTheDocument();
+    await user.keyboard('{Shift>}{Enter}{/Shift}');
+    expect(await screen.findByText(`1 of ${total}`)).toBeInTheDocument();
+    await user.clear(box);
+    await user.type(box, 'zzzz-not-there');
+    expect(await screen.findByText('no matches')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByLabelText('Find')).toBeNull();
+  });
+});
+
