@@ -7,6 +7,8 @@ import type { Theme } from '../themes/schema';
 export interface HostState {
   /** the worlds that offer this screen and are of a game it is for, in tab order */
   worlds: SessionInfo[];
+  /** other live worlds, not offered this screen: shown as tabs that leave it for that world */
+  others?: { id: string; name: string; host: string; port: number }[];
   /** the window's foreground session */
   fg: string | null;
   settings: Settings;

@@ -1,4 +1,4 @@
-import { useSessions, useUi } from '../../state/stores';
+import { useOtherWorlds, useSessions, useUi } from '../../state/stores';
 import { useControllerRef } from '../../state/controller-context';
 import { useEditor } from '../../state/editorStore';
 import { leaveEditor } from '../../lib/editor/view';
@@ -10,6 +10,7 @@ export function WorldTabs({ sid }: { sid: string | null }) {
   const order = useSessions((s) => s.order);
   const sessions = useSessions((s) => s.sessions);
   const ws = useEditor((s) => s.ws);
+  const others = useOtherWorlds((s) => s.list);
   const controller = useControllerRef();
   const shown = order.filter(
     (id) => sessions[id] && sessions[id].state !== 'ended' && hasModule(OBJECT_EDITOR, sessions[id]),
@@ -51,6 +52,20 @@ export function WorldTabs({ sid }: { sid: string | null }) {
             </button>
           );
         })}
+        {others.map((w) => (
+          <button
+            key={w.id}
+            type="button"
+            role="tab"
+            aria-selected={false}
+            tabIndex={-1}
+            className="ew-worldtab ew-other"
+            title={`${w.name} (${w.host}:${w.port}) - not an editor world: leaves the editor for it`}
+            onClick={() => pick(w.id)}
+          >
+            <span className="ew-tabname">{w.name}</span>
+          </button>
+        ))}
       </div>
       <span className="ew-grow" />
       <button

@@ -13,6 +13,11 @@ export interface SessionsState {
   setFg(id: string | null): void;
 }
 
+/** Live worlds the editor is not for (the host lists them): tabs that leave the editor for that world. */
+export const useOtherWorlds = create<{ list: { id: string; name: string; host: string; port: number }[] }>(() => ({
+  list: [],
+}));
+
 export const useSessions = create<SessionsState>((set) => ({
   sessions: {},
   order: [],

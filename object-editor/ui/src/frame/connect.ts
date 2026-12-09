@@ -5,7 +5,7 @@ import { parseEditCommand } from '../lib/editor/command';
 import { closeActiveEditorTab, activeEditorSession, enterEditor, runEditCommand } from '../lib/editor/view';
 import { restoreWorkspace, startPersistence } from '../state/editorStore';
 import type { Controller } from '../state/controller-context';
-import { useSessions, useSettings, useUi } from '../state/stores';
+import { useOtherWorlds, useSessions, useSettings, useUi } from '../state/stores';
 import { applyTheme, setFolderThemes, BUILTIN_THEMES } from '../themes';
 import type { Settings } from '../api/types';
 import { createFrameEngine } from './engine';
@@ -78,6 +78,7 @@ export function connect(post: (m: FrameMessage) => void, storage: FrameStorage, 
   const onState = (s: HostState): void => {
     const was = state?.visible ?? false;
     state = s;
+    useOtherWorlds.setState({ list: s.others ?? [] });
     if (!BUILTIN_THEMES.some((t) => t.id === s.theme.id)) {
       setFolderThemes([{ id: s.theme.id, file: s.theme.id, json: JSON.stringify(s.theme), modified: 0 }]);
     }
