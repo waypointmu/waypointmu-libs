@@ -8,6 +8,9 @@
 
 /eval /load -q %{wpmu_cairn}/stdlib.wpmu.tf
 
+;;; Typed emoticons such as :) become emoji. /set emojitype=off in your startup file turns it off.
+/set emojitype=on
+
 ;;; Step 4 for the terminal: the panel keys (^O and the ^X family to /winnav, ^X e to /emoji pick).
 ;;; They load after tf-lib's kbbind.tf and before your startup files, so your /bind lines win.
 /def -i wpmu_front_boot = \
