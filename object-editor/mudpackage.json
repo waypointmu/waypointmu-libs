@@ -2,7 +2,7 @@
   "format": 1,
   "id": "waypointmu/object-editor",
   "kind": "extension",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "title": "MUSH Object Editor",
   "description": "Edit a MUSH's objects and attributes as files: attribute list and code editor, flags, powers, locks, move, raw examine. For PennMUSH, CobraMUSH, TinyMUX, TinyMUSH, TinyMUSE and RhostMUSH. /edit #123, /edit #123/ATTRIBUTE, /objedit, Cmd-E or View > Object Editor.",
   "publisher": { "name": "waypointmu" },
