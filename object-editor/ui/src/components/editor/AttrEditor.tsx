@@ -204,26 +204,6 @@ export function AttrEditor({ sid, obj }: { sid: string; obj: OpenObject }) {
           title={
             buf.mode === 'lines'
               ? 'Formatting is off while %r is shown as line breaks'
-              : 'Indent nested calls (Cmd/Ctrl-Alt-])'
-          }
-          onClick={() => handles.current[key]?.expand()}
-        >
-          Expand
-        </button>
-        <button
-          type="button"
-          disabled={!canFormat}
-          title="Join continuation lines (Cmd/Ctrl-Alt-[)"
-          onClick={() => handles.current[key]?.collapse()}
-        >
-          Collapse
-        </button>
-        <button
-          type="button"
-          disabled={!canFormat}
-          title={
-            buf.mode === 'lines'
-              ? 'Formatting is off while %r is shown as line breaks'
               : 'Format: indent the code, conditionals and ;-separated commands on their own lines (Shift-Alt-F)'
           }
           onClick={() => handles.current[key]?.format()}

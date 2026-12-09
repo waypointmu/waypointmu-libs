@@ -166,7 +166,7 @@ describe('layout and accessibility', () => {
     expect(within(list).getByRole('option', { selected: true })).toHaveTextContent('POWER');
     expect(screen.getByRole('main', { name: 'Object Editor' })).toBeInTheDocument();
     expect(screen.getByRole('toolbar', { name: /Tools for POWER/ })).toBeInTheDocument();
-    for (const name of ['Save', 'Revert', 'Expand', 'Collapse', 'Compare', 'Refresh']) {
+    for (const name of ['Save', 'Revert', 'Format', 'Compact', 'Compare', 'Refresh']) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument();
     }
     expect(screen.getByRole('checkbox', { name: /Wrap/ })).toBeInTheDocument();
@@ -391,14 +391,14 @@ describe('saving', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
   });
 
-  it('Expand / Collapse in the toolbar change only the view; the saved value is collapsed', async () => {
+  it('Format / Compact in the toolbar change only the view; the saved value is collapsed', async () => {
     await openEditor('/objedit #12/FN_CHECKPOWER');
     await waitEditorFor('FN_CHECKPOWER');
     setDoc(
       'FN_CHECKPOWER',
       'if(gte(get(%!/POWER),mul(%0,10)),add(1,2,3,4,5,6,7,8,9,10,11,12,13,14,15),sub(100,200,300,400))',
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Expand' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Format' }));
     await waitFor(() => expect(view('FN_CHECKPOWER').state.doc.lines).toBeGreaterThan(1));
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() =>
@@ -419,7 +419,7 @@ describe('saving', () => {
         'A bank of glowing panels.\nThe central display reads READY.',
       ),
     );
-    expect(screen.getByRole('button', { name: 'Expand' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Format' })).toBeDisabled();
     setDoc('DESCRIBE', 'one\ntwo');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(engine.game.objects.get('#12')!.attrs.DESCRIBE.value).toBe('one%rtwo'));
