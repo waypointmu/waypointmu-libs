@@ -103,8 +103,23 @@ export async function fromDrop(dt: DataTransfer): Promise<Picked[]> {
 
 // ---- the session's pool: kept while the page lives, so leaving and coming back keeps the files
 
-let session: { files: Files; main: string; text: string } = { files: {}, main: '', text: '' };
-export const sessionPool = (): { files: Files; main: string; text: string } => session;
+/** The file as the system's panels know it: where to save it in place (components/umpp/useNativeFiles.ts). */
+export interface NativeFile {
+  path: string;
+  /** the name the file has in the workbench (`main`) while it is this one */
+  name: string;
+  encoding: string;
+  /** the text as last read or saved: the text differing from it is the unsaved change */
+  saved: string;
+}
+interface SessionPool {
+  files: Files;
+  main: string;
+  text: string;
+  native?: NativeFile | null;
+}
+let session: SessionPool = { files: {}, main: '', text: '' };
+export const sessionPool = (): SessionPool => session;
 export const rememberPool = (v: Partial<typeof session>): void => {
   session = { ...session, ...v };
 };

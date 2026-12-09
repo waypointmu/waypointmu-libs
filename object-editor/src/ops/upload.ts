@@ -8,6 +8,7 @@
 import { Call, CHATTER, isChatter, type Deps, type Queues } from './capture.ts';
 import { captureError, editCode, EditError } from './errors.ts';
 import type { EditCode } from './types.ts';
+import type { FileDialogHost } from './files.ts';
 
 export interface UmppResult {
   ok: boolean;
@@ -52,6 +53,8 @@ export interface UmppHost {
   readFile?(path: string): Promise<string | undefined>;
   exec?(spec: ExecSpec): Promise<{ exitCode: number | null; stdout: string; stderr: string; timedOut: boolean }>;
   reconnect?(sessionId: string, user: string, password: string): Promise<void>;
+  /** The system's open and save panels (wpmu.dialog), for the workbench's file operations (files.ts). */
+  dialog?: FileDialogHost;
 }
 
 export interface UmppOps {

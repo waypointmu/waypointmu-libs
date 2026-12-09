@@ -16,6 +16,8 @@ import type { IncludeUse, ParseResult } from '../../lib/umpp/types';
 import { profileStore, uploadDeps } from '../../lib/umpp/host';
 import type { UmppCapabilities } from '../../api/types';
 import { ProfileEditor } from './ProfileEditor';
+import { FileBar, UnsavedBar } from './FileBar';
+import { useNativeFiles } from './useNativeFiles';
 import { UploadDialog } from './UploadDialog';
 import { getFormatOptions } from '../../lib/format/prefs';
 import { fromDrop, fromInput, isMainCandidate, readPicked, rememberPool, sessionPool } from '../../lib/umpp/pool';
@@ -48,6 +50,9 @@ export default function UmppWorkbench() {
   const [uploading, setUploading] = useState(false);
   const profile = profiles.profiles.find((p) => p.id === profiles.activeId) ?? profiles.profiles[0];
   const gen = useRef(0);
+  // open and save through the system's file panels, when this client has them (useNativeFiles.ts)
+  const nf = useNativeFiles({ engine, sid, name, text, setName, setText, setFiles, setMains, setPoolNote });
+  const chooseIncludes = (): void => { if (nf.available) void nf.addIncludes(); else picker.current?.click(); };
 
   // profiles and what this client can do
   useEffect(() => {
@@ -88,11 +93,11 @@ export default function UmppWorkbench() {
           blankSuppress: profile.blankSuppress,
         },
         files,
-        engine && sid && caps?.readFile ? async (p) => { const r = await engine.umppReadFile(sid, p); return r.ok && r.found ? r.text : undefined; } : undefined,
+        engine && sid && caps?.readFile ? async (p) => { const r = await engine.umppReadFile(sid, nf.abs(p)); return r.ok && r.found ? r.text : undefined; } : undefined,
       ).then((r) => my === gen.current && setResult(r));
     }, 200);
     return () => clearTimeout(t);
-  }, [text, name, files, profile, engine, sid, caps]);
+  }, [text, name, files, profile, engine, sid, caps, nf.abs]);
 
   /** Take files from a picker or a drop. `main`: the first is the main file; otherwise they join the include pool. */
   const ingest = useCallback(async (picked: Picked[], kind: 'main' | 'includes' | 'auto') => {
@@ -180,17 +185,24 @@ export default function UmppWorkbench() {
       className={`um-root${dragging ? ' um-dragging' : ''}`}
       role="main"
       aria-label="Mushcode upload"
+      onKeyDown={(e) => {
+        if (nf.available && (e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          void (e.shiftKey ? nf.saveAs() : nf.save());
+        }
+      }}
       onDragOver={(e) => { if (hasFiles(e)) { e.preventDefault(); setDragging(true); } }}
       onDragLeave={() => setDragging(false)}
       onDrop={(e) => {
         if (!hasFiles(e)) return;
         e.preventDefault();
         setDragging(false);
-        void fromDrop(e.dataTransfer).then((p) => ingest(p, 'auto'));
+        void fromDrop(e.dataTransfer).then((p) => nf.guard(() => void ingest(p, 'auto')));
       }}
     >
       <div className="um-bar">
-        <span className="um-file">{name || 'No file open'}</span>
+        <span className="um-file">{name || 'No file open'}{nf.dirty && <span className="um-dirty" role="img" aria-label="unsaved changes"> *</span>}</span>
+        {nf.available ? <FileBar nf={nf} name={name} /> : (<>
         <label>
           <span className="ew-sr">Open a mushcode file</span>
           <input aria-label="Open a mushcode file" type="file" onChange={(e) => { void ingest(fromInput(e.target.files), 'main'); e.target.value = ''; }} />
@@ -205,6 +217,7 @@ export default function UmppWorkbench() {
             onChange={(e) => { void ingest(fromInput(e.target.files), 'auto'); e.target.value = ''; }}
           />
         </label>
+        </>)}
         <label>
           Include files
           <input aria-label="Add include files" type="file" multiple onChange={(e) => { void ingest(fromInput(e.target.files), 'includes'); e.target.value = ''; }} />
@@ -230,8 +243,9 @@ export default function UmppWorkbench() {
         <button type="button" className="um-primary" disabled={!plan || plan.total === 0 || !connected || !engine} onClick={() => setUploading(true)}>
           Upload...
         </button>
-        <button type="button" onClick={() => useUi.getState().setView('editor')}>Back</button>
+        <button type="button" onClick={() => nf.guard(() => useUi.getState().setView('editor'))}>Back</button>
       </div>
+      <UnsavedBar nf={nf} name={name} />
       {fmtNote && <div className="um-status" role="status">{fmtNote}</div>}
       {poolNote && <div className="um-status" role="status">{poolNote}</div>}
       {notes.length > 0 && <div className="um-status" role="status">{notes.join(' ')}</div>}
@@ -239,7 +253,7 @@ export default function UmppWorkbench() {
         <p className="um-drop">Open a .umpp, .mush or .txt file to preview and upload it. Use "Open folder..." to give it the whole folder, so its includes are found, or add them with "Include files". You can also drop files or a folder here.</p>
       ) : (
         <>
-        <IncludesStrip includes={result?.includes ?? []} onChoose={() => picker.current?.click()} />
+        <IncludesStrip includes={result?.includes ?? []} onChoose={chooseIncludes} />
         <div className="um-body">
           <div className="um-left">
             <Suspense fallback={<div className="um-pane" role="status">Loading editor...</div>}>
@@ -268,7 +282,7 @@ export default function UmppWorkbench() {
                 <div key={i} className={`um-cmd um-sev-${d.severity === 'error' ? 'error' : d.severity === 'warning' ? 'warning' : ''}`}>
                   <span className="um-loc">{d.file}:{d.line}</span><span>{d.severity}: {d.message}</span>
                   {missingInclude(d.message) !== null && (
-                    <button type="button" aria-label={`Choose file... for ${missingInclude(d.message)}`} onClick={() => picker.current?.click()}>Choose file...</button>
+                    <button type="button" aria-label={`Choose file... for ${missingInclude(d.message)}`} onClick={chooseIncludes}>Choose file...</button>
                   )}
                 </div>
               )))}

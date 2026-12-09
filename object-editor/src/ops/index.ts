@@ -16,10 +16,13 @@ import * as mut from './mutations.ts';
 import * as at from './attrs.ts';
 import { nearby, searchRooms } from './search.ts';
 import { createUmppOps, type UmppHost, type UmppOps } from './upload.ts';
+import { createFileOps, type FileOps } from './files.ts';
 
 export type * from './types.ts';
 export type { ExecResult, ExecSpec, UmppCapabilities, UmppHost, UmppOps, UmppResult } from './upload.ts';
 export { UMPP_METHODS } from './upload.ts';
+export type * from './files.ts';
+export { FILE_METHODS } from './files.ts';
 export type { CaptureFn, CaptureOptions, Deps, Timers } from './capture.ts';
 export { compressEscapes, expandEscapes } from './escapes.ts';
 
@@ -40,7 +43,7 @@ const replyOf = (err: unknown): string => (err instanceof EditError ? err.reply 
 const noPlace = (): EditPlace => ({ dbref: '', name: '', type: '', owner: '' });
 
 export interface Editor {
-  ops: EditOps & UmppOps;
+  ops: EditOps & UmppOps & FileOps;
   /** Drop what is cached for a session (call it when the session reconnects). */
   forget(sessionId: string): void;
 }
@@ -225,7 +228,8 @@ export function createEditor(deps: Deps, host: UmppHost = {}): Editor {
   };
 
   const umpp = createUmppOps(deps, queues, host);
-  return { ops: Object.assign(ops, umpp), forget: (sid) => void (catalogs.delete(`flags ${sid}`), catalogs.delete(`powers ${sid}`)) };
+  const files = createFileOps(host.dialog);
+  return { ops: Object.assign(ops, umpp, files), forget: (sid) => void (catalogs.delete(`flags ${sid}`), catalogs.delete(`powers ${sid}`)) };
 }
 
 /** The editor of the realm's own world, over wpmu.session.capture. */

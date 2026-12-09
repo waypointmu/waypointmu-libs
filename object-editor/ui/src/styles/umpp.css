@@ -87,3 +87,6 @@
 .um-viewer-line { display: flex; gap: 8px; white-space: pre; }
 .um-viewer-line > span:first-child { flex: none; min-width: 3em; text-align: right; color: var(--ui-text-dim); }
 .um-viewer-line.um-viewer-target { background: rgba(255, 200, 0, 0.25); }
+/* open and save through the system's panels (FileBar) */
+.um-dirty { color: var(--ui-accent, currentColor); }
+.um-unsaved { flex: none; display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-bottom: 1px solid var(--ui-border); background: var(--ui-panel); }

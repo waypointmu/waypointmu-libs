@@ -121,9 +121,42 @@ taken by the host window first (the client has its own window-level file drop), 
 without the app and was not. If drops do not arrive, use `Open folder...`; nothing in the UI promises
 that drops work.
 
-**Not done on purpose.** The page does not get file system access. A proposal for later (not built):
-a host call, e.g. `wpmu.pickFiles({ folder: true })`, that shows the native picker and returns the
-files plus a folder grant, so includes outside the opened folder (and `-I` absolute paths) could be read.
+### Open and save (native file panels)
+
+Where the client has them (the WaypointMU desktop app; its `wpmu.dialog`, waypointmu
+`docs/design/28-client-level-packages.md` "File panels"), the workbench is an external mushcode editor:
+it opens and saves real files through the system's own panels. The page still has no file system. It
+asks (`fileOpen`, `fileOpenFolder`, `fileOpenRecent`, `fileSave`, `fileSaveAs`, `fileRecent`,
+`fileClearRecent`, `fileCapabilities`; `src/ops/files.ts`); the extension (`entry.ts`) calls
+`wpmu.dialog`; the text comes back as a result. Where the client has no panels (the terminal client,
+or the extension was not granted `waypointmu-engine/dialog:files`) `fileCapabilities` says
+`available: false` and the workbench is exactly the `<input type=file>` one above.
+
+| control | does |
+|---|---|
+| `Open...` | native Open panel, starting in the **last location** (start key `umpp`, remembered by the client in `<data>/dialog-state.json`, shared by Open, Open folder, Save as and "Choose file..." for includes). The file becomes the main file; the files directly next to it become the include pool (engine grant for that folder; no hidden files, no links out, 2000 files / 1 MiB each) |
+| `Open folder...` | native folder panel: the whole tree (visible files, no `node_modules`, links not followed) is the pool; one candidate becomes the main file, several give the `Main file` list. A folder is read, not written: `Save` there asks for a place (Save as) the first time |
+| `Open recent...` | the last 10 files opened or saved, newest first. After a restart a recent file can be read (and its folder's files come back for includes) but **not saved in place**: `Save` then shows the Save panel |
+| `Save` / Ctrl-S / Cmd-S | writes the text back to the opened file (atomic: a temporary file next to it, then rename; mode 0644; the text keeps the encoding the file was read with, UTF-8 or Latin-1). For a file with no path yet, or one this run may not write, it is `Save as...` |
+| `Save as...` (Ctrl/Cmd-Shift-S) | native Save panel (the name and folder of the file are suggested); the chosen file is then the one `Save` writes |
+| dirty marker `*` | beside the file name when the text differs from what was last read or saved |
+| unsaved changes | Open, Open folder, Open recent, a drop and Back first ask: Save, Don't save, Cancel |
+
+Include resolution is unchanged (includer directory, `-I` paths, then a unique basename), over the pool
+the panel gave. A relative path the preprocessor asks the machine for (`-I lib`) is looked up under the
+opened file's folder; an absolute `-I` path is read through the same grants, else the existing
+folder question (`fs:read:<dir>`) applies. Subfolders of an opened *file*'s folder are not granted
+(opening a file in a big folder must not hand over the folder): use `Open folder...` for projects with
+`#include "sub/x.minc"`.
+
+What the page can ask is what the player chose: the engine writes only a file picked in an Open or Save
+panel in this run (never a path the page names by itself), and refuses `..`, hidden files and links out.
+Not verifiable without the real app: the native panels themselves, the "last location" starting
+folder on each platform, and whether Ctrl/Cmd-S reaches the sandboxed frame or is taken by the app's menu first (the page handles it
+when its frame has the keyboard; the Save button always works).
+
+**Not done on purpose.** The page does not get file system access, native panels or not: everything
+above goes through the extension.
 
 ## 2. Syntax highlighting and the gutter
 
