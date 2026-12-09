@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "id": "waypointmu/object-editor",
+  "kind": "world",
+  "version": "1.0.0",
+  "title": "MUSH Object Editor",
+  "description": "Edit a MUSH's objects and attributes as files: attribute list and code editor, flags, powers, locks, move, raw examine. For PennMUSH, CobraMUSH, TinyMUX, TinyMUSH, TinyMUSE and RhostMUSH. /objedit, Cmd-E or View > Object Editor.",
+  "publisher": { "name": "waypointmu" },
+  "license": "GPL-3.0-or-later",
+  "attributes": { "categories": ["mush", "editor"] },
+  "scope": "world",
+  "targets": [{ "platform": "waypointmu-client", "versions": ">=0.0.0", "sandbox": "enforced" }],
+  "permissions": [
+    { "name": "send", "reason": "Read and change the objects you open, with quiet commands on this world" },
+    { "name": "lines", "reason": "Read the game's replies to those commands" },
+    { "name": "waypointmu-engine/ui:screen", "reason": "Show the editor's screen inside the app" }
+  ],
+  "entries": [{ "lang": "js", "file": "object-editor.js", "priority": 1 }]
+}

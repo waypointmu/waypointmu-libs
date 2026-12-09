@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The Service the copied squatClient binding files hang off (run.sh).
+
+package app
+
+import (
+	"context"
+
+	"github.com/itsnotyoutoday/squatClientDaemon/pkg/engine"
+)
+
+type Service struct {
+	eng *engine.Engine
+	ctx context.Context
+}
+
+func New(e *engine.Engine) *Service { return &Service{eng: e, ctx: context.Background()} }

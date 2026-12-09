@@ -1,0 +1,378 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Differential test, run by run.sh inside a temporary copy of squatClientDaemon's pkg/engine
+// tests: every step goes to (a) the reference (squatClient's bindings over the sCD engine, TCP
+// to a fakemush on 127.0.0.1) and (b) the TypeScript ops, built with esbuild and run in
+// waypointmu's QuickJS with its real session.Capturer. Both talk to the reference's pgame.
+// Results and the commands sent must be equal.
+
+package engine_test
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"reflect"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/evanw/esbuild/pkg/api"
+	app "github.com/itsnotyoutoday/squatClientDaemon/pkg/appref"
+	"github.com/itsnotyoutoday/squatClientDaemon/pkg/testutil/fakemush"
+	"github.com/waypointmu/waypointmu/core"
+	"github.com/waypointmu/waypointmu/lang/js"
+	"github.com/waypointmu/waypointmu/line"
+	"github.com/waypointmu/waypointmu/perm"
+	"github.com/waypointmu/waypointmu/session"
+)
+
+var reANSI = regexp.MustCompile("\x1b\\[[0-9;]*m")
+var reTok = regexp.MustCompile(`SQUATCAP-[0-9a-f]+`)
+
+// portHost is the SessionHost of the port: a real Capturer over the pgame.
+type portHost struct {
+	js.SessionHost
+	g       *pgame
+	c       *session.Capturer
+	out     []string
+	shown   []string
+	log     []string
+	timeout func()
+}
+
+func (h *portHost) Capture(_ string, cmds []string, o session.CaptureOptions, done func([]line.Line, error)) {
+	h.c.Capture(cmds, o, done)
+	for len(h.out) > 0 || (h.c.Busy() && h.timeout != nil) {
+		if len(h.out) == 0 {
+			f := h.timeout
+			h.timeout = nil
+			f()
+			continue
+		}
+		t := h.out[0]
+		h.out = h.out[1:]
+		if !h.c.Offer(line.Line{Spans: []line.Span{{Text: t}}}) {
+			h.shown = append(h.shown, t)
+		}
+	}
+}
+
+func newPortHost(g *pgame) *portHost {
+	h := &portHost{g: g}
+	h.c = session.NewCapturer(session.CapturerOptions{
+		Send: func(cmd string) error {
+			h.log = append(h.log, cmd)
+			g.mu.Lock()
+			hook, ov := g.onCmd, g.override
+			g.mu.Unlock()
+			var lines []string
+			if hook != nil {
+				lines = append(lines, hook(cmd)...)
+			}
+			replied := false
+			if ov != nil {
+				if out, ok := ov(cmd); ok {
+					lines, replied = append(lines, out...), true
+				}
+			}
+			if !replied {
+				lines = append(lines, g.reply(cmd)...)
+			}
+			for _, l := range lines {
+				h.out = append(h.out, reANSI.ReplaceAllString(l, ""))
+			}
+			return nil
+		},
+		After: func(_ time.Duration, fn func()) func() {
+			h.timeout = fn
+			return func() { h.timeout = nil }
+		},
+	})
+	return h
+}
+
+type step struct {
+	name  string
+	op    string
+	args  []any
+	setup func(g *pgame)
+}
+
+func s(op string, args ...any) step { return step{op: op, args: args} }
+func with(f func(g *pgame), op string, args ...any) step {
+	return step{op: op, args: args, setup: f}
+}
+
+func reference(svc *app.Service, sid, op string, a []any) any {
+	m := reflect.ValueOf(svc).MethodByName("E" + op[1:])
+	in := []reflect.Value{reflect.ValueOf(sid)}
+	for _, x := range a {
+		in = append(in, reflect.ValueOf(x))
+	}
+	return m.Call(in)[0].Interface()
+}
+
+func norm(t *testing.T, raw []byte) any {
+	var v any
+	if err := json.Unmarshal([]byte(reTok.ReplaceAllString(string(raw), "T")), &v); err != nil {
+		t.Fatalf("%v: %s", err, raw)
+	}
+	return v
+}
+
+func TestPortAgainstReference(t *testing.T) {
+	src := os.Getenv("OBJEDIT")
+	b := api.Build(api.BuildOptions{
+		Stdin: &api.StdinOptions{ResolveDir: src, Loader: api.LoaderTS, Contents: `
+import { ops, editor } from "./src/ops/index.ts";
+globalThis.run = (m, a) => ops[m]("s", ...a).then((r) => wpmu.log.info("R" + JSON.stringify(r)),
+  (e) => wpmu.log.info("THROWN " + e));
+globalThis.forget = () => editor.forget("s");
+export function start() {}
+`},
+		Bundle: true, Format: api.FormatESModule, Target: api.ES2020,
+	})
+	if len(b.Errors) > 0 {
+		t.Fatal(b.Errors[0].Text)
+	}
+	bundle := string(b.OutputFiles[0].Contents)
+
+	wiz := func(g *pgame) { g.wiz = true }
+	nowiz := func(g *pgame) { g.wiz = false }
+	over := func(f func(cmd string) ([]string, bool)) func(g *pgame) {
+		return func(g *pgame) { g.override = f }
+	}
+	clear := func(g *pgame) { g.override, g.noReplyCmds, g.noLsearch, g.catalogFmt, g.onCmd = nil, false, false, "table", nil }
+	garble := func(tag, answer string) func(g *pgame) {
+		return over(func(cmd string) ([]string, bool) {
+			if i := strings.Index(cmd, "-"+tag+":"); strings.HasPrefix(cmd, "think SQUATCAP-") && i > 0 {
+				return []string{cmd[6:i] + "-" + tag + ":" + answer}, true
+			}
+			return nil, false
+		})
+	}
+
+	var steps []step
+	for _, o := range []string{"#123", "#10", "#45", "#300", "#999", "me", "here", "Widget", "Nobody", "a;b", "", "#1x", " x"} {
+		steps = append(steps, s("editFetchObject", o), s("editResolve", o), s("editControls", o), s("editDetails", o))
+	}
+	for _, a := range []string{"DESC", "CMD", "NOPE", "desc", "A/B", ""} {
+		steps = append(steps, s("editFetchAttr", "#123", a), s("editAttrInfo", "#123", a))
+	}
+	for _, v := range []string{"plain", "two\nlines\ttab", "  padded  ", "semi;{colon}", "100%\nx", "bell\x07", "café \"q\" \\", ""} {
+		steps = append(steps, s("editSaveAttr", "#123", "NEW", v), s("editFetchAttr", "#123", "NEW"))
+	}
+	steps = append(steps,
+		s("editSaveAttr", "#200", "X", "v"), s("editSaveAttr", "#999", "X", "v"),
+		s("editListFlags"), s("editListPowers"), s("editListFlags"),
+		s("editSetFlag", "#123", "VISUAL", true), s("editSetFlag", "#123", "visual", false), s("editSetFlag", "#123", "WIZARD", true),
+		s("editSetFlag", "#123", "NOSUCH", true), s("editSetFlag", "#200", "DARK", true), s("editSetFlag", "me", "DARK", true),
+		s("editSetPower", "#123", "NO_QUOTA", true), with(wiz, "editSetPower", "#123", "NO_QUOTA", true), s("editSetPower", "#123", "SEE_ALL", false),
+		with(nowiz, "editSetAttrFlag", "#123", "DESC", "visual", true), s("editSetAttrFlag", "#123", "CMD", "no_command", false),
+		s("editSetAttrFlag", "#123", "DESC", "bogus", true), s("editSetAttrFlag", "#200", "DESC", "visual", true), s("editSetAttrFlag", "#123", "a;b", "visual", true),
+		s("editRename", "#123", "Gadget 2"), s("editRename", "#200", "Mine"), s("editRename", "#123", "a=b"),
+		with(wiz, "editChown", "#123", "#1"), s("editChown", "#123", "Nveid"), s("editChown", "#123", "Nobody"), s("editChown", "#123", "#9999"),
+		s("editSetParent", "#123", "#131"), s("editSetParent", "#123", "none"), s("editSetParent", "#123", "#9999"),
+		s("editSetParent", "#123", "#130"), s("editSetZone", "#123", "#130"), s("editSetZone", "#123", ""),
+		with(nowiz, "editSetLock", "#123", "Enter", "!#200 & flag^DARK"), s("editSetLock", "#123", "Basic", "none"), s("editSetLock", "#123", "Use", "=#1"),
+		s("editSetLock", "#200", "Basic", "#45"), s("editSetLock", "#123", "Basic", "[x]"), s("editSetLock", "#123", "user:gate", "#45"),
+		s("editSetLockFlag", "#123", "Use", "visual", true), s("editSetLockFlag", "#123", "Use", "visual", false), s("editSetLockFlag", "#123", "Use", "bogus", true), s("editSetLockFlag", "#123", "Nope", "visual", true),
+		s("editTestLock", "#123", "Use", "#1"), s("editTestLock", "#123", "Use", "#45"), s("editTestLock", "#123", "Nope", "#1"), s("editTestLock", "#999", "Use", "#1"), s("editTestLock", "#123", "Use", "a;b"),
+		s("editSetHome", "#123", "#11"), s("editSetHome", "#123", "#130"), s("editSetDestination", "#300", "#12"),
+		s("editMove", "#123", "#11"), s("editMove", "#300", "#11"), s("editMove", "#123", "#200"), s("editMove", "#123", "#123"), s("editMove", "#123", "#9999"),
+		s("editSetAttrLock", "#123", "DESC", true), s("editDeleteAttr", "#123", "DESC"), s("editRenameAttr", "#123", "DESC", "OTHER"), s("editSaveAttr", "#123", "DESC", "z"),
+		s("editSetAttrLock", "#123", "DESC", false), s("editSetAttrLock", "#200", "DESC", true), s("editSetAttrLock", "#123", "NOPE", true),
+		s("editAttrChown", "#123", "DESC", "#1"), with(wiz, "editAttrChown", "#123", "DESC", "#1"), s("editAttrChown", "#123", "DESC", "Nveid"), s("editAttrChown", "#123", "DESC", "Nobody"),
+		with(nowiz, "editRenameAttr", "#123", "DESC", "SHORT_DESC"), s("editRenameAttr", "#123", "SHORT_DESC", "CMD"), s("editRenameAttr", "#123", "NOPE", "X"), s("editRenameAttr", "#123", "CMD", "cmd"),
+		s("editDeleteAttr", "#123", "CMD"), s("editDeleteAttr", "#123", "CMD"), s("editDeleteAttr", "#123", "A/B"),
+		s("editSetWarnings", "#123", "exit-unlinked thing-desc"), s("editSetWarnings", "#123", "none"), s("editSetWarnings", "#123", "a;b"), s("editSetWarnings", "#200", "normal"),
+		s("editDetails", "#123"), s("editWCheck", "#123"), s("editExamine", "#123", ""), s("editExamine", "#123", "all"), s("editExamine", "#999", "brief"), s("editExamine", "#123", "x"),
+		s("editSearchRooms", "garden"), s("editSearchRooms", "#12"), s("editSearchRooms", "#999"), s("editSearchRooms", "Widget"), s("editSearchRooms", "ga*den"),
+		with(func(g *pgame) { g.noLsearch = true }, "editSearchRooms", "garden"),
+		with(clear, "editNearby", "#123"), s("editNearby", "#11"), s("editNearby", "#999"), s("editNearby", "#10"),
+		// odd games
+		with(func(g *pgame) { g.noReplyCmds = true }, "editSetFlag", "#123", "VISUAL", true), s("editDeleteAttr", "#123", "SHORT_DESC"),
+		with(clear, "editDetails", "#123"),
+		with(over(func(c string) ([]string, bool) { return []string{`Huh?  (Type "help" for help.)`}, strings.HasPrefix(c, "@set ") }), "editSetFlag", "#123", "VISUAL", true),
+		with(over(func(c string) ([]string, bool) {
+			return []string{`Huh?  (Type "help" for help.)`}, strings.Contains(c, "-H:")
+		}), "editDetails", "#123"),
+		s("editSetFlag", "#123", "VISUAL", true),
+		with(over(func(c string) ([]string, bool) { return nil, strings.Contains(c, "-H:") }), "editDetails", "#123"),
+		with(over(func(c string) ([]string, bool) { return nil, strings.Contains(c, "-O:") }), "editFetchObject", "#123"),
+		with(garble("K", "#-1 FUNCTION (LLOCKS) NOT FOUND"), "editDetails", "#123"),
+		with(garble("F", "#-1 FUNCTION (LFLAGS) NOT FOUND^|^WD"), "editDetails", "#123"),
+		with(garble("H", "short"), "editDetails", "#123"),
+		with(garble("L", "#-1 PERMISSION DENIED"), "editFetchObject", "#123"),
+		with(garble("V", "weird"), "editFetchAttr", "#123", "SHORT_DESC"),
+		with(garble("R", "#-1^|^#-2^|^x^|^y"), "editResolve", "thing"),
+		with(garble("C", "huh"), "editControls", "#200"),
+		with(garble("K", "Basic~:~#45~:~locked wizard~|~Use~:~=#1~:~vicwl~|~Bad~|~~:~x"), "editDetails", "#123"),
+		with(over(func(c string) ([]string, bool) { return nil, strings.HasPrefix(c, "think ") }), "editSetFlag", "#123", "VISUAL", true),
+		with(func(g *pgame) {
+			clear(g)
+			g.onCmd = func(c string) []string {
+				if strings.HasPrefix(c, "@set #123=") {
+					return []string{"Bob pages: lunch at noon?", `Bob says, "set. it is done."`, "[Public] Ann: hi", "Ann has arrived."}
+				}
+				return nil
+			}
+		}, "editSetFlag", "#123", "VISUAL", true),
+		with(func(g *pgame) { clear(g); g.catalogFmt = "paren" }, "forget"), s("editListFlags"),
+		with(func(g *pgame) { g.catalogFmt = "dash" }, "forget"), s("editListFlags"), s("editListPowers"),
+		with(func(g *pgame) { g.catalogFmt = "none" }, "forget"), s("editListFlags"),
+	)
+
+	ref := env(t)
+	svc := app.New(ref.e)
+	port := env(t) // used only for its pgame
+	host := newPortHost(port.g)
+
+	var logs []string
+	loop := core.NewLoop(core.LoopOptions{Workers: core.InlineWorkers})
+	rs, err := js.New(js.Options{Loop: loop, Sessions: host, Log: func(_, _, text string) { logs = append(logs, text) }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { rs.Close(); loop.Close() })
+	var realm *js.Realm
+	rs.World("w").Load(perm.Principal{Kind: perm.WorldPkg, ID: "object-editor"},
+		js.Package{Files: map[string]string{"main.js": bundle}, Entry: "main.js"},
+		func(r *js.Realm, err error) {
+			if err != nil {
+				t.Fatal(err)
+			}
+			realm = r
+		})
+	loop.RunUntilIdle()
+	if realm == nil {
+		t.Fatalf("not loaded: %v", logs)
+	}
+
+	same, ops := 0, map[string]bool{}
+	refDone, portDone := 0, 0
+	var refShown []string
+	for i, st := range steps {
+		if st.setup != nil {
+			ref.g.mu.Lock()
+			st.setup(ref.g)
+			ref.g.mu.Unlock()
+			st.setup(port.g)
+		}
+		a := st.args
+		if a == nil {
+			a = []any{}
+		}
+		argj, _ := json.Marshal(a)
+		what := fmt.Sprintf("step %d %s %s", i, st.op, argj)
+		if st.op == "forget" {
+			if err := realm.Eval(`forget()`); err != nil {
+				t.Fatal(err)
+			}
+			refShown = append(refShown, ref.shown()...)
+			// the reference caches per session: a new one
+			ref = env(t)
+			svc = app.New(ref.e)
+			st.setup(ref.g)
+			ref.g.db, ref.g.wiz = port.g.db, port.g.wiz
+			refDone = 0
+			continue
+		}
+		wr, _ := json.Marshal(reference(svc, ref.sid, st.op, a))
+		want := norm(t, wr)
+
+		logs = logs[:0]
+		if err := realm.Eval(fmt.Sprintf(`run(%q, %s)`, st.op, argj)); err != nil {
+			t.Fatalf("%s: %v", what, err)
+		}
+		loop.RunUntilIdle()
+		if len(logs) != 1 || !strings.HasPrefix(logs[0], "R") {
+			t.Fatalf("%s: no result from the port: %q", what, logs)
+		}
+		got := norm(t, []byte(logs[0][1:]))
+		if st.op == "editExamine" { // capture gives plain text: no colour
+			plain(want)
+		}
+		ok := true
+		if !reflect.DeepEqual(got, want) {
+			g, _ := json.Marshal(got)
+			w, _ := json.Marshal(want)
+			t.Errorf("%s: result\n port %s\n  ref %s", what, g, w)
+			ok = false
+		}
+		// the reference's lines reach the game asynchronously
+		pc := normCmds(host.log[portDone:])
+		var rc []string
+		for try := 0; try < 200; try++ {
+			rc = normCmds(ref.g.commands()[refDone:])
+			if len(rc) >= len(pc) {
+				break
+			}
+			time.Sleep(time.Millisecond)
+		}
+		portDone, refDone = len(host.log), len(ref.g.commands())
+		if !reflect.DeepEqual(pc, rc) {
+			t.Errorf("%s: commands\n port %q\n  ref %q", what, pc, rc)
+			ok = false
+		}
+		if ok {
+			same++
+			ops[st.op] = true
+		}
+	}
+	for _, l := range host.shown {
+		if strings.Contains(l, "SQUATCAP") {
+			t.Errorf("capture leaked: %q", l)
+		}
+	}
+	t.Logf("%d steps identical, %d distinct operations", same, len(ops))
+	t.Logf("shown to the user by the port: %q", host.shown)
+	refShown = append(refShown, ref.shown()...)
+	// What each side left on the user's screen. The one known difference: chatter during a
+	// change, which capture cannot leave visible without a reject option.
+	time.Sleep(50 * time.Millisecond)
+	count := map[string]int{}
+	for _, l := range refShown {
+		if !strings.HasPrefix(l, "*** ") {
+			count[l]++
+		}
+	}
+	for _, l := range host.shown {
+		count[l]--
+	}
+	for l, n := range count {
+		if n != 0 {
+			t.Logf("screen differs: %q shown %+d times more by the reference", l, n)
+		}
+	}
+}
+
+// env is pDirect without its per-test goroutine leak check (several are open at once here).
+func env(t *testing.T) penv {
+	srv := fakemush.New(t)
+	e, r := newEngine(t)
+	si := dial(t, e, r, srv, nil, "")
+	return penv{e, r, si.ID, newPGame(t, srv)}
+}
+
+func normCmds(c []string) []string {
+	out := []string{}
+	for _, x := range c {
+		out = append(out, reTok.ReplaceAllString(x, "T"))
+	}
+	return out
+}
+
+// plain drops the styling of examine spans.
+func plain(v any) {
+	m, _ := v.(map[string]any)
+	ls, _ := m["lines"].([]any)
+	for i, l := range ls {
+		text := ""
+		for _, sp := range l.([]any) {
+			text += sp.(map[string]any)["s"].(string)
+		}
+		ls[i] = []any{map[string]any{"s": text}}
+	}
+}

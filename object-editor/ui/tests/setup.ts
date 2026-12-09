@@ -1,0 +1,42 @@
+import '@testing-library/jest-dom/vitest';
+
+if (!('ResizeObserver' in globalThis)) {
+  (globalThis as unknown as Record<string, unknown>).ResizeObserver = class {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  };
+}
+
+// jsdom has no scrolling APIs; the virtualised lists call them.
+for (const m of ['scrollBy', 'scrollTo'] as const) {
+  if (typeof Element.prototype[m] !== 'function') {
+    (Element.prototype as unknown as Record<string, unknown>)[m] = function () {};
+  }
+}
+
+// jsdom lacks the layout APIs CodeMirror measures with (the command window editor mode uses it).
+{
+  const rect = { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, toJSON: () => ({}) };
+  const rects = Object.assign([], { item: () => null }) as unknown as DOMRectList;
+  if (typeof Range !== 'undefined') {
+    if (!Range.prototype.getBoundingClientRect) Range.prototype.getBoundingClientRect = () => rect as DOMRect;
+    if (!Range.prototype.getClientRects) Range.prototype.getClientRects = () => rects;
+  }
+  if (!document.elementFromPoint) document.elementFromPoint = () => null;
+}
+
+// Two siblings with one key leave copies on screen that React never removes (the ended strips that covered a
+// world's text), and React only warns. Any test that renders such a pair fails.
+{
+  const repeated: string[] = [];
+  const error = console.error.bind(console);
+  console.error = (...a: unknown[]) => {
+    if (String(a[0]).includes('two children with the same key')) repeated.push(String(a[1]));
+    error(...a);
+  };
+  afterEach(() => {
+    const keys = repeated.splice(0);
+    if (keys.length) throw new Error(`React: repeated sibling key ${keys[0]}`);
+  });
+}
