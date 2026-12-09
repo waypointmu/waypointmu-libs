@@ -5,6 +5,7 @@ import { expand } from '../../lib/mushcode';
 import { expandEscapes } from '../../lib/editor/escapes';
 import { fuzzyFilter } from '../../lib/editor/fuzzy';
 import { pack } from '../../lib/editor/serialize';
+import { getStoreCompact } from '../../lib/format/prefs';
 import type { ViewMode } from '../../lib/editor/serialize';
 import {
   closeObject,
@@ -25,7 +26,7 @@ const shown = (mode: ViewMode, raw: string): string => (mode === 'lines' ? expan
 export function ConflictDialog({ sid, dbref, attr }: { sid: string; dbref: string; attr: string }) {
   const buf = useEditor((s) => s.ws[sid]?.objects.find((o) => o.dbref === dbref)?.buffers[attr]);
   if (!buf?.conflict) return null;
-  const mine = pack(buf.mode, buf.text);
+  const mine = pack(buf.mode, buf.text, getStoreCompact());
   const mineRaw = mine.ok ? mine.raw : buf.text;
   const theirs = buf.conflict.theirs;
   const close = (): void => void resolveConflict(sid, dbref, attr, 'keep');
@@ -85,7 +86,7 @@ export function CompareDialog() {
   const buf = c ? getBuffer(c.sid, c.dbref, c.attr) : undefined;
   if (!c || !buf) return null;
   const close = (): void => useEditorUi.getState().set({ compare: null });
-  const mine = pack(buf.mode, buf.text);
+  const mine = pack(buf.mode, buf.text, getStoreCompact());
   return (
     <Dialog
       title={`Compare ${c.attr} on ${c.dbref}`}

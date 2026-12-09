@@ -4,6 +4,7 @@ import { LazyCodeEditor } from '../codeeditor';
 import type { CodeEditorHandle } from '../codeeditor';
 import type { BalanceIssue } from '../../lib/mushcode';
 import { refAt } from '../../lib/editor/refs';
+import { getFormatOptions, getStoreCompact, setStoreCompact } from '../../lib/format/prefs';
 import {
   gotoRef,
   isReadOnlyAttr,
@@ -39,6 +40,8 @@ export function AttrEditor({ sid, obj }: { sid: string; obj: OpenObject }) {
   const key = attr ? `${obj.dbref}/${attr}` : '';
   const handles = useRef<Record<string, CodeEditorHandle | null>>({});
   const [wrap, setWrap] = useState(readWrap);
+  const [storeCompact, setStoreCompactState] = useState(getStoreCompact);
+  const [formatNote, setFormatNote] = useState('');
   const [issues, setIssues] = useState<Record<string, BalanceIssue[]>>({});
   const [showProblems, setShowProblems] = useState(false);
   const focusTick = useEditorUi((s) => s.focusTick);
@@ -50,6 +53,8 @@ export function AttrEditor({ sid, obj }: { sid: string; obj: OpenObject }) {
     if (!key) return;
     setMounted((m) => [key, ...m.filter((k) => k !== key)].slice(0, MAX_MOUNTED));
   }, [key]);
+
+  useEffect(() => setFormatNote(''), [key]);
 
   useEffect(() => {
     if (focusTick) handles.current[key]?.focus();
@@ -213,6 +218,40 @@ export function AttrEditor({ sid, obj }: { sid: string; obj: OpenObject }) {
         >
           Collapse
         </button>
+        <button
+          type="button"
+          disabled={!canFormat}
+          title={
+            buf.mode === 'lines'
+              ? 'Formatting is off while %r is shown as line breaks'
+              : 'Format: indent the code, conditionals and ;-separated commands on their own lines (Shift-Alt-F)'
+          }
+          onClick={() => handles.current[key]?.format()}
+        >
+          Format
+        </button>
+        <button
+          type="button"
+          disabled={!canFormat}
+          title="Compact: the single-line form the game stores (Shift-Alt-C)"
+          onClick={() => handles.current[key]?.compact()}
+        >
+          Compact
+        </button>
+        <label
+          className="ew-check"
+          title="Save the compact form: whitespace the game ignores (after commas, semicolons, around calls) is removed"
+        >
+          <input
+            type="checkbox"
+            checked={storeCompact}
+            onChange={(e) => {
+              setStoreCompact(e.target.checked);
+              setStoreCompactState(e.target.checked);
+            }}
+          />{' '}
+          Store compact
+        </label>
         <label className="ew-check" title="Soft-wrap long lines">
           <input type="checkbox" checked={wrap} onChange={(e) => setWrapPref(e.target.checked)} /> Wrap
         </label>
@@ -286,6 +325,8 @@ export function AttrEditor({ sid, obj }: { sid: string; obj: OpenObject }) {
                 height="100%"
                 ariaLabel={`Value of ${a} on ${obj.dbref}`}
                 balanceMode="code"
+                formatOptions={getFormatOptions()}
+                onFormatNotice={setFormatNote}
                 autoFocus={k === key}
               />
             </div>
@@ -312,7 +353,7 @@ export function AttrEditor({ sid, obj }: { sid: string; obj: OpenObject }) {
         </span>
         <span className="ew-grow" />
         <span className="ew-reply-line" role="status">
-          {buf.lastError
+          {formatNote && !buf.lastError ? formatNote : buf.lastError
             ? `Game: ${buf.lastError}`
             : buf.notice?.kind === 'saved'
               ? 'Game: saved and verified'

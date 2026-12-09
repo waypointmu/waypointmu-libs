@@ -1,4 +1,5 @@
 import type { BalanceIssue } from '../../lib/mushcode';
+import type { FormatOptions } from '../../lib/format';
 
 export interface CursorInfo {
   /** 1-based line and column of the cursor (selection head). */
@@ -34,6 +35,10 @@ export interface CodeEditorProps {
   onIssues?(issues: BalanceIssue[]): void;
   /** Called when the cursor or selection moves, or the document changes. */
   onCursor?(info: CursorInfo): void;
+  /** Options for Format / Compact (indent width, line width, always-break functions, comma style, ...). */
+  formatOptions?: FormatOptions;
+  /** Called after Format / Compact with a message when part of the text could not be parsed and was left alone ('' otherwise). */
+  onFormatNotice?(message: string): void;
   className?: string;
 }
 
@@ -52,4 +57,11 @@ export interface CodeEditorHandle {
   expand(): void;
   /** Collapse the selection (every newline removed) or, with no selection, join continuation lines. */
   collapse(): void;
+  /**
+   * Format: indent the code (conditionals and `;`-separated commands always on their own lines, other
+   * calls when too wide or too deep). Selection, or the whole document. Needs no selection to be stable.
+   */
+  format(): void;
+  /** Compact: the canonical single-line form the game stores (whitespace the game ignores removed). */
+  compact(): void;
 }

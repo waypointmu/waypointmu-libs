@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { EditCode, EditResult, EngineAPI, Tri } from '../api/types';
 import { initialMode, isDirty, pack, unpack, convert } from '../lib/editor/serialize';
+import { getStoreCompact } from '../lib/format/prefs';
 import type { ViewMode } from '../lib/editor/serialize';
 import { checkAttrName } from '../lib/editor/validate';
 import { searchValues } from '../lib/editor/search';
@@ -343,7 +344,7 @@ async function loadBuffer(
         text: o.draft.text,
         mode: m,
         exists: r.exists,
-        dirty: isDirty(m, o.draft.text, game),
+        dirty: isDirty(m, o.draft.text, game, getStoreCompact()),
         saving: false,
         loading: false,
         restored: true,
@@ -547,7 +548,7 @@ export function setText(sid: string, dbref: string, attr: string, text: string):
     return {
       ...b,
       text,
-      dirty: isDirty(b.mode, text, b.original),
+      dirty: isDirty(b.mode, text, b.original, getStoreCompact()),
       notice: b.notice?.kind === 'saved' ? undefined : b.notice,
     };
   });
@@ -571,7 +572,7 @@ export function toggleMode(sid: string, dbref: string, attr: string): void {
     const to: ViewMode = b.mode === 'code' ? 'lines' : 'code';
     const c = convert(b.mode, to, b.text);
     if (!c.ok) return { ...b, lastError: c.error, lastCode: 'unsafe_value' };
-    return { ...b, mode: to, text: c.text, dirty: isDirty(to, c.text, b.original), lastError: undefined };
+    return { ...b, mode: to, text: c.text, dirty: isDirty(to, c.text, b.original, getStoreCompact()), lastError: undefined };
   });
 }
 
@@ -626,7 +627,8 @@ export async function save(
   if (!eng || !ob || !b) return 'error';
   if (b.saving) return 'nothing';
   if (isReadOnlyAttr(ob, attr)) return 'readonly';
-  const p = pack(b.mode, b.text);
+  const compact = getStoreCompact();
+  const p = pack(b.mode, b.text, compact);
   if (!p.ok) {
     patchBuffer(sid, dbref, attr, (x) => ({ ...x, lastError: p.error, lastCode: 'unsafe_value' }));
     announce(`Cannot save ${attr}: ${p.error}`, true);
@@ -669,7 +671,7 @@ export async function save(
       ...x,
       original: p.raw,
       exists: p.raw !== '' ? true : false,
-      dirty: isDirty(x.mode, x.text, p.raw),
+      dirty: isDirty(x.mode, x.text, p.raw, compact),
       restored: false,
       notice: { kind: 'saved', text: 'Saved' },
     }));
@@ -753,7 +755,7 @@ export async function resolveConflict(
     ...x,
     original: c.theirs,
     exists: c.theirsExists,
-    dirty: isDirty(x.mode, x.text, c.theirs),
+    dirty: isDirty(x.mode, x.text, c.theirs, getStoreCompact()),
     conflict: undefined,
     restored: false,
   }));

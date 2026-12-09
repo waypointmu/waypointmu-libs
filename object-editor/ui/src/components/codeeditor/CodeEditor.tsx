@@ -20,6 +20,8 @@ import type { BalanceIssue } from '../../lib/mushcode';
 import { currentChunk } from '../../lib/softcode';
 import '../../styles/codeeditor.css';
 import { collapseCommand, collapseSelection, expandCommand, expandSelection } from './commands';
+import { formatCommand, reformat } from './format';
+import type { FormatHooks } from './format';
 import { mushBracketMatch, mushHighlight } from './extensions';
 import type { CodeEditorHandle, CodeEditorProps, CursorInfo } from './types';
 
@@ -81,6 +83,13 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function
   const viewRef = useRef<EditorView | null>(null);
   const cb = useRef(props);
   cb.current = props;
+  const fmtHooks = useCallback(
+    (): FormatHooks => ({
+      options: () => cb.current.formatOptions,
+      notice: (m) => cb.current.onFormatNotice?.(m),
+    }),
+    [],
+  );
   const issues = useRef<BalanceIssue[]>([]);
   const ext = useRef({
     readOnly: new Compartment(),
@@ -137,6 +146,8 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function
         keymap.of([
           { key: 'Mod-Alt-]', run: expandCommand, preventDefault: true },
           { key: 'Mod-Alt-[', run: collapseCommand, preventDefault: true },
+          { key: 'Shift-Alt-f', run: formatCommand('expand', fmtHooks), preventDefault: true },
+          { key: 'Shift-Alt-c', run: formatCommand('compact', fmtHooks), preventDefault: true },
           { key: 'Mod-Enter', run: send(false) },
           { key: 'Mod-Shift-Enter', run: send(true) },
           {
@@ -186,7 +197,7 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function
       view.destroy();
       viewRef.current = null;
     };
-  }, [lintExt]);
+  }, [lintExt, fmtHooks]);
 
   // controlled value. A value set from outside (the attribute loading, a
   // reload, the %r view switching) is not an edit: kept out of the undo history,
@@ -275,8 +286,14 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function
       collapse: () => {
         if (viewRef.current) collapseSelection(viewRef.current);
       },
+      format: () => {
+        if (viewRef.current) reformat(viewRef.current, 'expand', fmtHooks());
+      },
+      compact: () => {
+        if (viewRef.current) reformat(viewRef.current, 'compact', fmtHooks());
+      },
     }),
-    [],
+    [fmtHooks],
   );
 
   const style =

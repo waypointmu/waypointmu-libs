@@ -1,4 +1,5 @@
 import { collapse } from '../mushcode';
+import { collapse as compactCollapse } from '../format';
 import { AmbiguousEscapeError, compressEscapes, expandEscapes } from './escapes';
 
 /**
@@ -13,10 +14,15 @@ export type ViewMode = 'code' | 'lines';
 
 export type Packed = { ok: true; raw: string } | { ok: false; error: string };
 
-/** The raw value that saving `text` would store (what the engine ends up sending). */
-export function pack(mode: ViewMode, text: string): Packed {
+/**
+ * The raw value that saving `text` would store (what the engine ends up sending). With `compact`
+ * ("store compact") a code-mode value is also normalised: whitespace the game ignores is removed
+ * (lib/format), so what is stored is the canonical compact form.
+ */
+export function pack(mode: ViewMode, text: string, compact = false): Packed {
   try {
-    return { ok: true, raw: compressEscapes(mode === 'code' ? collapse(text) : text) };
+    const code = mode === 'code' ? collapse(text) : text;
+    return { ok: true, raw: compressEscapes(mode === 'code' && compact ? compactCollapse(code) : code) };
   } catch (e) {
     if (e instanceof AmbiguousEscapeError) return { ok: false, error: e.message };
     throw e;
@@ -43,7 +49,9 @@ export function convert(
 }
 
 /** Whether `text` differs from the stored raw value `original`. Text that cannot be packed counts as changed. */
-export function isDirty(mode: ViewMode, text: string, original: string): boolean {
-  const p = pack(mode, text);
-  return !p.ok || p.raw !== original;
+export function isDirty(mode: ViewMode, text: string, original: string, compact = false): boolean {
+  const p = pack(mode, text, compact);
+  // under "store compact" a stored value that differs from its compact form only in ignorable whitespace is not a change
+  const base = compact && mode === 'code' ? compactCollapse(original) : original;
+  return !p.ok || p.raw !== base;
 }
