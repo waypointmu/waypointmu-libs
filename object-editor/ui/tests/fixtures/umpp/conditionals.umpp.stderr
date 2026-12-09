@@ -1,0 +1,2 @@
+tests/fixtures/umpp/conditionals.umpp:30: WARNING: \#endif found without preceding \#[else]ifword
+tests/fixtures/umpp/conditionals.umpp:31: WARNING: \#else found without preceding \#[else]ifword

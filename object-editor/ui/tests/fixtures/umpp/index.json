@@ -1,0 +1,13 @@
+[
+  {"name": "basic.umpp", "args": [], "opts": {}},
+  {"name": "defines.umpp", "args": [], "opts": {}},
+  {"name": "defines.umpp", "args": ["-w"], "opts": {"wordBoundaries": true}, "label": "defines-w"},
+  {"name": "defines.umpp", "args": ["-DGREET=hi", "-DEXTRA=1"], "opts": {"defines": [["GREET", "hi"], ["EXTRA", "1"]]}, "label": "defines-D"},
+  {"name": "conditionals.umpp", "args": [], "opts": {}},
+  {"name": "comments.umpp", "args": [], "opts": {}},
+  {"name": "unformat.umpp", "args": [], "opts": {}},
+  {"name": "basic.umpp", "args": ["-uf"], "opts": {"strictAdam": true}, "label": "basic-uf"},
+  {"name": "include.umpp", "args": ["-Itests/fixtures/umpp/inc"], "opts": {"includePaths": ["tests/fixtures/umpp/inc"]}},
+  {"name": "quirks.umpp", "args": [], "opts": {}},
+  {"name": "cobralaunch.mush", "args": [], "opts": {}}
+]

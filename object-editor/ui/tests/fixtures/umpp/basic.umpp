@@ -1,0 +1,18 @@
+@@ A basic MPP file: lines starting at column 0 begin a command,
+@@ indented lines continue it, comments never reach the game.
+# hash comment, dropped
+#123 is a dbref and kept as text
+@create Thing
+&CMD.TEST Thing=$test *:
+    @pemit %#=You said: %0;
+    @trigger me/DONE
+
+think a very long \
+      command joined by a backslash
+think tab	becomes a space
+
+think after a blank line
+  continued ; with spaces
+-
+think a dash line also ends a command
+think \# an escaped hash

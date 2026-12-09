@@ -1,0 +1,6 @@
+think short shortc [a]a [[b]b][b]b
+think M(unterminated
+think 9
+think 0
+think done
+@wait 0=@wait 0=@wait 0=think/noeval Upload Complete.

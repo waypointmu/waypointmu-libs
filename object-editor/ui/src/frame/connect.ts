@@ -70,7 +70,7 @@ export function connect(post: (m: FrameMessage) => void, storage: FrameStorage, 
 
   const show = (): void => {
     // the editor leaves by itself without a world, so it is shown only once one has answered
-    if (!state?.visible || ready.size === 0 || useUi.getState().view === 'editor') return;
+    if (!state?.visible || ready.size === 0 || useUi.getState().view !== 'terminal') return;
     if (!activeEditorSession()) return;
     enterEditor();
   };

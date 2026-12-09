@@ -1,0 +1,8 @@
+\COBRALAUNCH_USER: Root
+think as root
+@set me=SAFE
+\COBRALAUNCH_USER: TASpace
+&FN.TEST Obj=[add(1,2)]continued
+\COBRALAUNCH_USER: Root
+think root again
+@wait 0=@wait 0=@wait 0=think/noeval Upload Complete.

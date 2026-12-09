@@ -1,0 +1,10 @@
+#define LONGMACRO(x) [x]x
+#define ab short
+think ab abc LONGMACRO(a) LONGMACRO(LONGMACRO(b))
+think M(unterminated
+#pragma filepp Define ZZ 9
+think ZZ
+#pragma umpp ignored
+#pragma filepp Warning custom ZZ
+think 0
+think done

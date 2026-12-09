@@ -1,0 +1,57 @@
+/* UMPP workbench. Class names start with um- so they cannot collide with the editor workspace's ew-. */
+:root {
+  --um-directive: var(--ansi-13, #ff33ff);
+  --um-macro: var(--ansi-14, #33dddd);
+  --um-user: var(--ansi-11, #f2f200);
+}
+:root[style*='color-scheme: light'] {
+  --um-directive: var(--ansi-5, #8250df);
+  --um-macro: var(--ansi-6, #0a6c74);
+  --um-user: var(--ansi-3, #8a5a00);
+}
+.codeeditor .umpp-directive { color: var(--um-directive); font-weight: 600; }
+.codeeditor .umpp-macro-def, .codeeditor .umpp-macro { color: var(--um-macro); }
+.codeeditor .umpp-include { color: var(--mc-dbref); text-decoration: underline dotted; }
+.codeeditor .umpp-condition { color: var(--mc-number); }
+.codeeditor .umpp-user { color: var(--um-user); font-weight: 600; background: color-mix(in srgb, var(--um-user) 14%, transparent); }
+.codeeditor .umpp-continuation { color: var(--mc-escape); }
+.um-editor { flex: 1; min-height: 0; min-width: 0; }
+.um-editor .cm-editor { height: 100%; }
+
+.um-root { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--bg); color: var(--ui-text); }
+.um-bar { flex: none; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px; background: var(--ui-panel); border-bottom: 1px solid var(--ui-border); }
+.um-bar select, .um-bar button, .um-form input, .um-form select, .um-form textarea, .um-form button {
+  font: inherit; color: var(--ui-text); background: var(--ui-panel-alt); border: 1px solid var(--ui-border); border-radius: 4px; padding: 3px 8px;
+}
+.um-bar button:disabled, .um-form button:disabled { opacity: 0.5; }
+.um-primary { background: var(--ui-accent) !important; color: var(--ui-on-accent, #fff) !important; }
+.um-grow { flex: 1; }
+.um-file { font-weight: 600; }
+.um-body { flex: 1; min-height: 0; display: flex; }
+.um-left { flex: 3; min-width: 0; display: flex; flex-direction: column; border-right: 1px solid var(--ui-border); }
+.um-right { flex: 2; min-width: 0; display: flex; flex-direction: column; }
+.um-tabs { flex: none; display: flex; gap: 2px; padding: 4px 6px 0; background: var(--ui-panel); }
+.um-tabs button { border: 1px solid var(--ui-border); border-bottom: 0; border-radius: 4px 4px 0 0; background: var(--ui-panel); color: var(--ui-text-dim); padding: 3px 10px; font: inherit; }
+.um-tabs button[aria-selected='true'] { background: var(--bg); color: var(--ui-text); }
+.um-pane { flex: 1; min-height: 0; overflow: auto; padding: 6px; font-family: var(--font); font-size: 0.92em; }
+.um-cmd { display: flex; gap: 8px; padding: 1px 0; white-space: pre-wrap; word-break: break-all; }
+.um-cmd .um-loc { flex: none; min-width: 7em; color: var(--ui-text-dim); }
+.um-user { color: var(--um-user); font-weight: 600; }
+.um-sev-error { color: var(--mc-error); }
+.um-sev-warning { color: var(--mc-warn); }
+.um-sev-ok { color: var(--ansi-2, #1a7f37); }
+.um-status { flex: none; padding: 3px 8px; border-top: 1px solid var(--ui-border); background: var(--ui-panel); color: var(--ui-text-dim); }
+.um-drop { margin: auto; text-align: center; color: var(--ui-text-dim); padding: 2em; }
+.um-form { display: flex; flex-direction: column; gap: 8px; }
+.um-form label { display: flex; flex-direction: column; gap: 2px; }
+.um-form label.um-inline { flex-direction: row; align-items: center; gap: 6px; }
+.um-form fieldset { border: 1px solid var(--ui-border); border-radius: 4px; }
+.um-form textarea { font-family: var(--font); min-height: 4em; }
+.um-profiles { display: flex; gap: 10px; min-height: 0; }
+.um-plist { flex: none; width: 13em; display: flex; flex-direction: column; gap: 4px; }
+.um-plist button[aria-current='true'] { background: var(--ui-accent); color: var(--ui-on-accent, #fff); }
+.um-note { color: var(--ui-text-dim); font-size: 0.9em; }
+.um-progress { width: 100%; height: 10px; }
+.um-log td, .um-log th { padding: 1px 6px; text-align: left; vertical-align: top; }
+.um-log { border-collapse: collapse; width: 100%; }
+.um-pre { white-space: pre-wrap; font-family: var(--font); margin: 0; }

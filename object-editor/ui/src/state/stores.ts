@@ -42,7 +42,7 @@ export const useSettings = create<SettingsState>((set) => ({
   set: (settings) => set({ settings, loaded: true }),
 }));
 
-export type AppView = 'terminal' | 'editor';
+export type AppView = 'terminal' | 'editor' | 'umpp';
 export type DialogId = 'worlds' | 'settings' | null;
 
 export interface Toast {

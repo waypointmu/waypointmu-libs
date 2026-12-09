@@ -1,0 +1,9 @@
+#123 is a dbref and kept as text
+@create Thing
+&CMD.TEST Thing=$test *:@pemit %#=You said: %0;@trigger me/DONE
+think a very long command joined by a backslash
+think tab becomes a space
+think after a blank linecontinued ; with spaces
+think a dash line also ends a command
+think # an escaped hash
+@wait 0=@wait 0=@wait 0=think/noeval Upload Complete.

@@ -1,0 +1,9 @@
+think top
+think in one: tests/fixtures/umpp/inc/one.inc 1 1continued from one
+think in two 2
+think after blank
+think yes top
+think back in top: tests/fixtures/umpp/include.umpp 4 0
+think from the include path
+think last
+@wait 0=@wait 0=@wait 0=think/noeval Upload Complete.

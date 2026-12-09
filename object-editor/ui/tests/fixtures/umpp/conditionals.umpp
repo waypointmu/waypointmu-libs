@@ -1,0 +1,32 @@
+#define A
+#ifdef A
+think a is defined
+#ifndef B
+think b is not
+#else
+think b is
+#endif
+#else
+think a is not
+#endif
+#if defined(A) && !defined(B)
+think expression true
+#elif defined(B)
+think elif
+#else
+think else
+#endif
+#if __VERSION__ < 2
+think old version
+#endif
+#if 2*3 == 6
+think math works
+#endif
+#if 0
+think never
+#elif 1
+think elif taken
+#endif
+#endif
+#else
+think stray endif and else warn

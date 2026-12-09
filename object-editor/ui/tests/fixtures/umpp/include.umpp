@@ -1,0 +1,7 @@
+#define BASE top
+think BASE
+#include "inc/one.inc"
+think back in top: __FILE__ __LINE__ __INCLUDE_LEVEL__
+#include <sys.inc>
+#include "inc/missing.inc"
+think last

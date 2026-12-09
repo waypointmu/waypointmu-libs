@@ -255,7 +255,7 @@ export interface EditExamineResult extends EditResult {
 }
 
 /** The editor's operations (the extension's src/ops runs them in the game), and saving the window's settings. */
-export interface EngineAPI {
+export interface EngineAPI extends UmppApi {
   saveSettings(s: Settings): Promise<void>;
 
   // ---- in-game object/attribute editor (docs/EDIT.md). These never reject: check `ok`.
@@ -315,6 +315,56 @@ export interface EngineAPI {
   editSearchRooms(sessionId: string, query: string): Promise<EditSearchResult>;
   editNearby(sessionId: string, dbref: string): Promise<EditNearbyResult>;
 }
+
+// ---- UMPP upload (docs/UMPP.md). Mirrors src/ops/upload.ts; these never reject either: check `ok`.
+
+export interface UmppResult {
+  ok: boolean;
+  error?: string;
+  code?: string;
+}
+export interface UmppExecSpec {
+  path: string;
+  args: string[];
+  stdin: string;
+  cwd: string;
+  timeoutMs: number;
+}
+export interface UmppExecResult extends UmppResult {
+  exitCode?: number | null;
+  stdout?: string;
+  stderr?: string;
+  timedOut?: boolean;
+}
+export interface UmppCapabilities extends UmppResult {
+  exec: boolean;
+  reconnect: boolean;
+  readFile: boolean;
+  profiles: 'shared' | 'file' | 'kv' | 'none';
+  character: string;
+}
+export interface UmppApi {
+  umppCapabilities(sessionId: string): Promise<UmppCapabilities>;
+  umppSend(sessionId: string, text: string, timeoutMs: number): Promise<UmppResult & { lines?: string[] }>;
+  umppProfilesLoad(sessionId: string): Promise<UmppResult & { text?: string; exists?: boolean }>;
+  umppProfilesSave(sessionId: string, text: string): Promise<UmppResult>;
+  umppProfilesAside(sessionId: string, text: string): Promise<UmppResult>;
+  umppReadFile(sessionId: string, path: string): Promise<UmppResult & { found?: boolean; text?: string }>;
+  umppExec(sessionId: string, spec: UmppExecSpec): Promise<UmppExecResult>;
+  umppReconnect(sessionId: string, user: string, password: string): Promise<UmppResult>;
+}
+
+/** The names of the UMPP operations that go to the extension. */
+export const UMPP_METHODS = [
+  'umppCapabilities',
+  'umppSend',
+  'umppProfilesLoad',
+  'umppProfilesSave',
+  'umppProfilesAside',
+  'umppReadFile',
+  'umppExec',
+  'umppReconnect',
+] as const;
 
 /** The names of the operations above that go to the extension. */
 export const EDIT_METHODS = [

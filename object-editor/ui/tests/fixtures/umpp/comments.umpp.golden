@@ -1,0 +1,5 @@
+think before  after
+think start  end
+@set me=A:b@@ indented comment is just text
+think end
+@wait 0=@wait 0=@wait 0=think/noeval Upload Complete.

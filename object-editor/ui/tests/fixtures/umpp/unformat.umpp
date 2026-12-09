@@ -1,0 +1,10 @@
+#define USE_ADAMS_UNFORMAT
+@create Thing
+ @set Thing=DARK
+-
+&ATTR Thing=first
+ second
+-
+# hash comments need column 0 here
+ # not a comment
+#123 is a comment in this mode

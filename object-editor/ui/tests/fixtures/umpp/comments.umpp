@@ -1,0 +1,11 @@
+think before /@@ inline comment @@/ after
+think start /@@ multi
+line comment
+@@/ end
+@@ mush comment line
+@set me=A:b
+  @@ indented comment is just text
+#warning this is only a warning
+#echo hello from echo
+#comment ignored
+think end

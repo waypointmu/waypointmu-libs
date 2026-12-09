@@ -1,0 +1,20 @@
+#define GREET hello
+#define M(x,y) pemit(x,y)
+#define ADD(a, b) [add(a,b)]
+#define V(a,b...) fn(a,##b)
+#define EMPTY
+#define NUM 0
+think GREET world, GREET
+think M(%#,(a,b)) tail
+think ADD(1, 2) and ADD(3,4)
+think V(1,2,3,4)
+think V(1)
+think __NEWLINE__ and __TAB__ and __VERSION__ and [__FILE__] [__LINE__]
+think NUM EMPTY|
+#undef GREET
+think GREET again
+think M(only one)
+think M(1,2,3)
+#define FOO BAR
+#define BAR baz
+think FOO FOOBAR [FOO] (FOO) x=FOO

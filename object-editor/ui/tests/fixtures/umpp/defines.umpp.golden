@@ -1,0 +1,12 @@
+think hello world, hello
+think pemit(%#,(a,b)) tail
+think [1dd(1,2)] and [3dd(3,4)]
+think fn(1,2, 3, 4)
+think fn(1)
+think %r and %t and 1.4 and [tests/fixtures/umpp/defines.umpp] [12]
+think 0 |
+think GREET again
+think pemit(only one,)
+think pemit(1,2)
+think baz bazbaz [baz] (baz) x=baz
+@wait 0=@wait 0=@wait 0=think/noeval Upload Complete.

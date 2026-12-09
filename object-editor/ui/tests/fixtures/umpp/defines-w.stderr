@@ -1,0 +1,2 @@
+tests/fixtures/umpp/defines.umpp:16: WARNING: Macro 'M' used with 0 args, expected 2
+tests/fixtures/umpp/defines.umpp:17: WARNING: Macro 'M' used with 2 args, expected 2

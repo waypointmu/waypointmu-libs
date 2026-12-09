@@ -1,4 +1,4 @@
-import { useSessions } from '../../state/stores';
+import { useSessions, useUi } from '../../state/stores';
 import { useControllerRef } from '../../state/controller-context';
 import { useEditor } from '../../state/editorStore';
 import { leaveEditor } from '../../lib/editor/view';
@@ -53,6 +53,14 @@ export function WorldTabs({ sid }: { sid: string | null }) {
         })}
       </div>
       <span className="ew-grow" />
+      <button
+        type="button"
+        className="ew-termbtn"
+        title="Open a mushcode file (.umpp, .mush) to preview and upload it"
+        onClick={() => useUi.getState().setView('umpp')}
+      >
+        Upload file
+      </button>
       <button
         type="button"
         className="ew-termbtn"

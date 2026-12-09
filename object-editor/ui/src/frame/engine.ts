@@ -1,6 +1,6 @@
 // The editor's EngineAPI in the frame: every operation goes to the world's extension, which runs it
 // in the game (src/ops) and answers. No call rejects: check `ok`.
-import { EDIT_METHODS } from '../api/types';
+import { EDIT_METHODS, UMPP_METHODS } from '../api/types';
 import type { EditCode, EditDetails, EngineAPI, Settings } from '../api/types';
 import type { PageMessage } from './protocol';
 
@@ -99,7 +99,7 @@ export function createFrameEngine(bridge: Bridge) {
       return Promise.resolve();
     },
   };
-  for (const method of EDIT_METHODS) {
+  for (const method of [...EDIT_METHODS, ...UMPP_METHODS]) {
     api[method] = (sessionId: string, ...args: unknown[]) => call(sessionId, method, args);
   }
   return {
