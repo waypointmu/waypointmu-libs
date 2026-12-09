@@ -59,6 +59,8 @@ export interface UmppEditorProps {
   highlight: HighlightOptions;
   markers: LineMarker[];
   ariaLabel?: string;
+  /** Move the cursor to a line (and select `name` on it when it is there). A new `nonce` repeats the same move. */
+  reveal?: { line: number; name?: string; nonce: number } | null;
   /** Options for Expand / Collapse (indent width, line width, ...). */
   formatOptions?: import('../../lib/format').FormatOptions;
   /** Told after Expand / Collapse when commands were left as they were. */
@@ -66,7 +68,7 @@ export interface UmppEditorProps {
 }
 
 /** CodeMirror over an UMPP source: highlighting and a gutter marker for each diagnostic. */
-export default function UmppEditor({ value, onChange, highlight, markers, ariaLabel = 'Mushcode source', formatOptions, onFormatNotice }: UmppEditorProps) {
+export default function UmppEditor({ value, onChange, highlight, markers, ariaLabel = 'Mushcode source', formatOptions, onFormatNotice, reveal }: UmppEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const cb = useRef({ onChange, highlight, formatOptions, onFormatNotice });
@@ -127,6 +129,27 @@ export default function UmppEditor({ value, onChange, highlight, markers, ariaLa
     if (!v) return;
     v.dispatch({ annotations: rehighlight.of(true) });
   }, [highlight.macros, highlight.strictAdam, highlight.markerPattern]);
+
+  useEffect(() => {
+    const v = view.current;
+    if (!v || !reveal) return;
+    const doc = v.state.doc;
+    const ln = doc.line(Math.min(Math.max(1, reveal.line), doc.lines));
+    let from = ln.from;
+    let to = ln.from;
+    if (reveal.name) {
+      const re = new RegExp(`(?<![A-Za-z0-9_])${reveal.name.replace(/[^A-Za-z0-9_]/g, '\\$&')}(?![A-Za-z0-9_])`);
+      const m = re.exec(ln.text) ?? new RegExp(reveal.name.replace(/[^A-Za-z0-9_]/g, '\\$&')).exec(ln.text);
+      if (m) {
+        from = ln.from + m.index;
+        to = from + m[0].length;
+      }
+    }
+    v.dispatch({ selection: { anchor: from, head: to }, effects: EditorView.scrollIntoView(from, { y: 'center' }) });
+    v.focus();
+    // a new nonce is a new request
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reveal?.nonce]);
 
   useEffect(() => {
     const v = view.current;

@@ -6,7 +6,7 @@
 import { chomp, chop, cleanStart, NWS, perlNum, quoteMeta, reAllWs, reHasNonWs, reStartWs, splitCaptured, splitComma, truthy, WS } from './perl.ts';
 import { evalPerlExpr, perlTruth } from './expr.ts';
 import { UPLOAD_TRAILER } from './types.ts';
-import type { Command, Diagnostic, IncludeUse, Origin, ParseOptions, ParseResult } from './types.ts';
+import type { Command, CondEvent, DefineEvent, Diagnostic, IncludeUse, Origin, ParseOptions, ParseResult, ParseTrace, Site } from './types.ts';
 
 class Exit extends Error {}
 
@@ -32,6 +32,14 @@ export function parse(text: string, opts: ParseOptions = {}): ParseResult {
   const commands: Command[] = [];
   const diagnostics: Diagnostic[] = [];
   const includeUses: IncludeUse[] = [];
+
+  // ---- the trace (only with opts.trace; it never changes what is output)
+  const trace: ParseTrace | null = opts.trace ? { defines: [], undefs: [], conds: [], uses: [], sources: {} } : null;
+  let defineKind: DefineEvent['kind'] = 'source';
+  let inPragma = false;
+  let curCond: CondEvent | null = null;
+  const overrides = opts.overrides ?? {};
+  const hasOverride = (n: string): boolean => Object.prototype.hasOwnProperty.call(overrides, n);
 
   // ---- umpp.pl's globals
   let curLine = '';
@@ -71,6 +79,7 @@ export function parse(text: string, opts: ParseOptions = {}): ParseResult {
   let input: { lines: string[]; pos: number } = { lines: [], pos: 0 };
 
   const origin = (): Origin => ({ file, line: lineStart, endLine: line, includedFrom: includeSites.map((s) => ({ ...s })) });
+  const site = (): Site => ({ file, line: lineStart || line, includedFrom: includeSites.map((s) => ({ ...s })) });
   const diag = (severity: Diagnostic['severity'], message: string, fatal = false): void => {
     diagnostics.push({ severity, message, file, line, includedFrom: includeSites.map((s) => ({ ...s })), ...(fatal ? { fatal } : {}) });
   };
@@ -117,6 +126,9 @@ export function parse(text: string, opts: ParseOptions = {}): ParseResult {
     ['__VERSION__', '1.4'],
   ]);
   generateDefinesKeys();
+  if (trace) {
+    for (const [name, value] of defines) trace.defines.push({ name, value, kind: 'builtin', file: '', line: 0, includedFrom: [] });
+  }
   {
     const now = opts.now ?? new Date();
     const p2 = (n: number): string => String(n).padStart(2, '0');
@@ -405,6 +417,7 @@ export function parse(text: string, opts: ParseOptions = {}): ParseResult {
         }
       }
       if (defines.has(macro) && !used.has(macro)) {
+        if (trace && !macro.startsWith('__')) trace.uses.push({ name: macro, ...site() });
         used.set(macro, defines.get(macro) as string);
         if (truthy(tail)) inp += tail;
         let string: string;
@@ -476,8 +489,16 @@ export function parse(text: string, opts: ParseOptions = {}): ParseResult {
           warning(`${keywordchar}${keyword} found without preceding ${keywordchar}[else]ifword`);
         }
         if (ifwords.has(keyword) || elsewords.has(keyword)) {
+          const rec: CondEvent | null =
+            trace && keyword !== 'else' ? { kind: keyword as CondEvent['kind'], arg, evaluated: false, tests: [], ...site() } : null;
+          if (rec) trace!.conds.push(rec);
           if (!at(ifdone, iflevel)) {
-            if (keywords[keyword](arg)) {
+            curCond = rec;
+            if (rec) rec.evaluated = true;
+            const taken = keywords[keyword](arg);
+            curCond = null;
+            if (rec) rec.taken = !!taken;
+            if (taken) {
               put(ifdone, iflevel, 1);
               put(writing, iflevel, 1);
             } else put(writing, iflevel, 0);
@@ -600,18 +621,38 @@ export function parse(text: string, opts: ParseOptions = {}): ParseResult {
     } else {
       defArgs.delete(macro);
     }
+    let original: string | undefined;
+    if (hasOverride(macro) && defineKind !== 'override') {
+      original = defn;
+      defn = overrides[macro];
+    }
+    if (trace) {
+      const ev: DefineEvent = { name: macro, value: defn, kind: defineKind, ...site() };
+      if (original !== undefined) {
+        ev.original = original;
+        ev.overridden = true;
+      }
+      if (defArgs.has(macro)) ev.args = defArgs.get(macro);
+      if (inPragma) ev.pragma = true;
+      trace.defines.push(ev);
+    }
     setDefine(macro, defn);
   };
 
   const undef = (arg: string): void => {
     const macro = arg.slice(0, wordEnd(arg));
     if (macro === 'USE_ADAMS_UNFORMAT') strictAdam = false;
+    if (trace) trace.undefs.push({ name: macro, ...site() });
     defines.delete(macro);
     defArgs.delete(macro);
     generateDefinesKeys();
   };
 
-  const checkDefine = (m: string): boolean => defines.has(m);
+  const checkDefine = (m: string): boolean => {
+    const d = defines.has(m);
+    if (curCond) curCond.tests.push({ name: m, defined: d });
+    return d;
+  };
 
   const ifFn = (expr0: string): number => {
     let expr = expr0;
@@ -727,7 +768,7 @@ export function parse(text: string, opts: ParseOptions = {}): ParseResult {
   const callPragma = (fn: string, args: string[]): void => {
     const a0 = args[0] ?? '';
     switch (fn) {
-      case 'Define': define(a0); break;
+      case 'Define': inPragma = true; try { define(a0); } finally { inPragma = false; } break;
       case 'Undef': undef(a0); break;
       case 'Warning': warning(a0); break;
       case 'Error': error(a0); break;
@@ -817,6 +858,7 @@ export function parse(text: string, opts: ParseOptions = {}): ParseResult {
     currentproc[includeLevel] = 0;
     const src = readFile(name);
     if (src === undefined) error(`Could not open file ${name}`);
+    if (trace) trace.sources[name] = src as string;
     const savedInput = input;
     input = { lines: (src as string).match(/[^\n]*\n|[^\n]+$/g) ?? [], pos: 0 };
     lineStart = line + 1;
@@ -849,7 +891,11 @@ export function parse(text: string, opts: ParseOptions = {}): ParseResult {
   let fatal = false;
   try {
     const defs = opts.defines ? (Array.isArray(opts.defines) ? opts.defines : Object.entries(opts.defines)) : [];
+    defineKind = 'option';
     for (const [m, d] of defs) define(`${m} ${d}`);
+    defineKind = 'override';
+    for (const m of Object.keys(overrides)) define(`${m} ${overrides[m]}`);
+    defineKind = 'source';
     for (const f of opts.imacros ?? []) parseFile(f);
     redefine('__BASE_FILE__', baseName);
     parseFile(baseName);
@@ -862,5 +908,5 @@ export function parse(text: string, opts: ParseOptions = {}): ParseResult {
   for (const [k, v] of defines) defOut[k] = v;
   const argOut: Record<string, string> = {};
   for (const [k, v] of defArgs) argOut[k] = v;
-  return { includes: includeUses, commands, diagnostics, defines: defOut, macroArgs: argOut, fatal };
+  return { includes: includeUses, commands, diagnostics, defines: defOut, macroArgs: argOut, fatal, ...(trace ? { trace } : {}) };
 }

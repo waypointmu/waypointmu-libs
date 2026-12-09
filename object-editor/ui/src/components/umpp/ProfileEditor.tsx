@@ -115,6 +115,10 @@ export function ProfileEditor({ data, onSave, onClose, caps, scriptUsers = [] }:
               onChange={(e) => set({ defines: lines(e.target.value).map((l) => { const i = l.indexOf('='); return i < 0 ? { name: l, value: '' } : { name: l.slice(0, i), value: l.slice(i + 1) }; }) })}
             />
           </label>
+          <label>Words that look like defines (regular expressions, one per line; the Defines tab offers capitalised words that match as undefined defines)
+            <textarea value={p.definePatterns.join('\n')} onChange={(e) => set({ definePatterns: lines(e.target.value) })} />
+          </label>
+          <p className="um-note">{Object.keys(p.defineValues).length} value(s) for defines, {p.ignoredNames.length} ignored name(s), {p.defineNames.length} marked name(s): edited in the Defines tab.</p>
           <label>Include paths, like -I (one per line)<textarea value={p.includePaths.join('\n')} onChange={(e) => set({ includePaths: lines(e.target.value) })} /></label>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
             <label className="um-inline"><input type="checkbox" checked={p.strictAdam} onChange={(e) => set({ strictAdam: e.target.checked })} />Adam Dray unformat (-uf)</label>

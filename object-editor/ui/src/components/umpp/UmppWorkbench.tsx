@@ -6,8 +6,12 @@ import type { Files } from '../../lib/umpp/resolve';
 import { markersFor } from '../../lib/umpp/gutter';
 import { collectUsers, markerUser } from '../../lib/umpp/markers';
 import { dryRun, buildPlan } from '../../lib/umpp/uploader';
-import { loadProfiles, saveProfiles, defaultProfiles, redacted } from '../../lib/umpp/profiles';
-import type { ProfilesFile } from '../../lib/umpp/profiles';
+import { loadProfiles, saveProfiles, defaultProfiles, redacted, updateProfile } from '../../lib/umpp/profiles';
+import type { Profile, ProfilesFile } from '../../lib/umpp/profiles';
+import { analyzeSymbols, definesSummaryText } from '../../lib/umpp/symbols';
+import type { UseLoc } from '../../lib/umpp/symbols';
+import { DefinesPanel } from './DefinesPanel';
+import { SourceViewer } from './SourceViewer';
 import type { IncludeUse, ParseResult } from '../../lib/umpp/types';
 import { profileStore, uploadDeps } from '../../lib/umpp/host';
 import type { UmppCapabilities } from '../../api/types';
@@ -77,6 +81,8 @@ export default function UmppWorkbench() {
           file: name || 'input',
           includePaths: profile.includePaths,
           defines: profile.defines.map((d) => [d.name, d.value] as [string, string]),
+          overrides: profile.defineValues,
+          trace: true,
           strictAdam: profile.strictAdam,
           wordBoundaries: profile.wordBoundaries,
           blankSuppress: profile.blankSuppress,
@@ -131,6 +137,29 @@ export default function UmppWorkbench() {
   const scriptUsers = useMemo(() => (result ? collectUsers(result.commands, profile.markerPattern, profile.defaultUser) : []), [result, profile.markerPattern, profile.defaultUser]);
   const macros = useMemo(() => (result ? Object.keys(result.defines).filter((m) => !/^__/.test(m)) : []), [result]);
   const problems = result?.diagnostics ?? [];
+  const report = useMemo(
+    () =>
+      result
+        ? analyzeSymbols(result, { values: profile.defineValues, ignoredNames: profile.ignoredNames, defineNames: profile.defineNames, definePatterns: profile.definePatterns, optionsFrom: 'profile' })
+        : null,
+    [result, profile.defineValues, profile.ignoredNames, profile.defineNames, profile.definePatterns],
+  );
+  const [reveal, setReveal] = useState<{ line: number; name?: string; nonce: number } | null>(null);
+  const [viewer, setViewer] = useState<{ file: string; line: number; name?: string } | null>(null);
+
+  /** Change the active profile's define settings; kept with the profile (saved quietly). */
+  const editProfile = (change: (p: Profile) => Profile): void => {
+    const next = updateProfile(profiles, change(profile));
+    setProfiles(next);
+    if (engine && sid) void saveProfiles(profileStore(engine, sid), next).catch((e) => useUi.getState().toast('error', e instanceof Error ? e.message : 'Could not save the profiles'));
+  };
+  const jump = (loc: UseLoc, n: string): void => {
+    if (loc.file === (name || 'input')) {
+      setViewer(null);
+      setReveal({ line: loc.line, name: n, nonce: Date.now() + Math.random() });
+    } else setViewer({ file: loc.file, line: loc.line, name: n });
+  };
+  const without = (list: string[], n: string): string[] => list.filter((x) => x !== n);
 
   const saveAll = async (next: ProfilesFile): Promise<void> => {
     setProfiles(next);
@@ -214,14 +243,14 @@ export default function UmppWorkbench() {
         <div className="um-body">
           <div className="um-left">
             <Suspense fallback={<div className="um-pane" role="status">Loading editor...</div>}>
-              <UmppEditor value={text} onChange={setText} formatOptions={getFormatOptions()} onFormatNotice={setFmtNote} highlight={{ macros, strictAdam: profile.strictAdam, markerPattern: profile.markerPattern }} markers={markers} />
+              <UmppEditor value={text} onChange={setText} formatOptions={getFormatOptions()} onFormatNotice={setFmtNote} highlight={{ macros, strictAdam: profile.strictAdam, markerPattern: profile.markerPattern }} markers={markers} reveal={reveal} />
             </Suspense>
           </div>
           <div className="um-right">
             <div className="um-tabs" role="tablist" aria-label="Result">
               {(['commands', 'problems', 'defines', 'dry'] as Tab[]).map((t) => (
                 <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
-                  {t === 'commands' ? `Commands${result ? ` (${result.commands.length})` : ''}` : t === 'problems' ? `Problems (${problems.filter((p) => p.severity !== 'info').length})` : t === 'defines' ? 'Defines' : 'Dry run'}
+                  {t === 'commands' ? `Commands${result ? ` (${result.commands.length})` : ''}` : t === 'problems' ? `Problems (${problems.filter((p) => p.severity !== 'info').length})` : t === 'defines' ? `Defines${report && report.undefinedSyms.length ? ` (${report.undefinedSyms.length} undefined)` : ''}` : 'Dry run'}
                 </button>
               ))}
             </div>
@@ -243,11 +272,22 @@ export default function UmppWorkbench() {
                   )}
                 </div>
               )))}
-              {tab === 'defines' && result && Object.entries(result.defines).filter(([k]) => !/^__/.test(k)).map(([k, v]) => (
-                <div key={k} className="um-cmd"><span className="um-loc">{k}{k in result.macroArgs ? `(${result.macroArgs[k]})` : ''}</span><span>{v}</span></div>
-              ))}
-              {tab === 'dry' && plan && <pre className="um-pre">{dryRun(plan, redactedProfile(profile))}</pre>}
+              {tab === 'defines' && report && (
+                <DefinesPanel
+                  report={report}
+                  onValue={(n, v) => editProfile((p) => ({ ...p, defineValues: { ...p.defineValues, [n]: v } }))}
+                  onReset={(n) => editProfile((p) => { const { [n]: _gone, ...rest } = p.defineValues; return { ...p, defineValues: rest }; })}
+                  onIgnore={(n) => editProfile((p) => ({ ...p, ignoredNames: p.ignoredNames.includes(n) ? p.ignoredNames : [...p.ignoredNames, n], defineNames: without(p.defineNames, n) }))}
+                  onUnignore={(n) => editProfile((p) => ({ ...p, ignoredNames: without(p.ignoredNames, n) }))}
+                  onTreatAsDefine={(n) => editProfile((p) => ({ ...p, defineNames: p.defineNames.includes(n) ? p.defineNames : [...p.defineNames, n] }))}
+                  onJump={jump}
+                />
+              )}
+              {tab === 'dry' && plan && <pre className="um-pre">{report && definesSummaryText(report) ? `${definesSummaryText(report)}\n\n` : ''}{dryRun(plan, redactedProfile(profile))}</pre>}
             </div>
+            {viewer && result?.trace && (
+              <SourceViewer file={viewer.file} text={result.trace.sources[viewer.file] ?? files[viewer.file] ?? ''} line={viewer.line} name={viewer.name} onClose={() => setViewer(null)} />
+            )}
           </div>
         </div>
         </>
@@ -258,7 +298,7 @@ export default function UmppWorkbench() {
       </div>
       {editing && <ProfileEditor data={profiles} caps={caps} scriptUsers={scriptUsers} onSave={(n) => void saveAll(n)} onClose={() => setEditing(false)} />}
       {uploading && plan && engine && sid && (
-        <UploadDialog parsed={result!} scriptUsers={scriptUsers} profile={profile} worldName={session?.name ?? ''} deps={uploadDeps(engine, sid, caps)} onClose={() => setUploading(false)} />
+        <UploadDialog parsed={result!} symbols={report ?? undefined} scriptUsers={scriptUsers} profile={profile} worldName={session?.name ?? ''} deps={uploadDeps(engine, sid, caps)} onClose={() => setUploading(false)} />
       )}
     </div>
   );
@@ -266,7 +306,7 @@ export default function UmppWorkbench() {
 
 /** Nothing a dry run shows can hold a password: it is built from a copy without them. */
 function redactedProfile(p: ProfilesFile['profiles'][number]) {
-  return redacted({ version: 1, activeId: p.id, profiles: [p] }).profiles[0];
+  return redacted({ version: 3, activeId: p.id, profiles: [p] }).profiles[0];
 }
 
 const missingInclude = (message: string): string | null => /^Include file "(.*)" not found$/.exec(message)?.[1] ?? null;
