@@ -130,8 +130,8 @@ export default function EditorWorkspace() {
                 <h1>Object Editor</h1>
                 <p>Open an object to edit its attributes like files.</p>
                 <p className="dim">
-                  Use the + above, press Cmd/Ctrl-T, or type <code>/objedit #123</code> or{' '}
-                  <code>/objedit #123/ATTRIBUTE</code> in the terminal.
+                  Use the + above, press Cmd/Ctrl-T, or type <code>/edit #123</code> or{' '}
+                  <code>/edit #123/ATTRIBUTE</code> in the terminal.
                 </p>
                 <button type="button" className="primary" onClick={promptNewTab}>
                   Open an object

@@ -5,7 +5,7 @@ export type EditCommand =
   { kind: 'open'; target?: string; attr?: string } | { kind: 'bad'; message: string };
 
 /**
- * The editor's command is `/objedit` (`/edit` is TinyFugue's own).
+ * The editor's command is `/objedit`; the client also takes `/edit #12` and `/edit #12/ATTRIBUTE` to it (TinyFugue's own /edit keeps the rest).
  * `/objedit` | `/objedit #12` | `/objedit #12/CMD` | `/objedit me` | `/objedit Some Name/ATTR`. Null when the line is not an /objedit command.
  */
 export function parseEditCommand(line: string): EditCommand | null {

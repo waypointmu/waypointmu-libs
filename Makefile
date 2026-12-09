@@ -3,7 +3,7 @@ WPMUPKG ?= wpmupkg
 KEYID ?= registry-2026
 REPO := waypointmu/waypointmu-libs
 
-.PHONY: release pack ui
+.PHONY: release pack
 pack:
 	@test -n "$(LIB)" -a -n "$(VERSION)" || { echo "LIB and VERSION are required"; exit 2; }
 	@test ! -e $(LIB)/files/manifest.json || { echo "$(LIB)/files/manifest.json: a .wpk writes its own manifest.json; keep the library's elsewhere"; exit 2; }
@@ -18,13 +18,3 @@ release: pack
 	gh release create $(LIB)-v$(VERSION) dist/$(LIB)-$(VERSION).wpk -R $(REPO) --title "$(LIB) $(VERSION)" --notes "$(LIB) $(VERSION); see $(LIB)/README.md"
 	python3 scripts/add_release.py $(LIB) $(VERSION) dist/$(LIB)-$(VERSION).json $$(git rev-parse HEAD)
 	$(WPMUPKG) sign -key $(KEY) -id $(KEYID) $(LIB)/owner.json
-
-# Build wpmu-ui (TypeScript -> wpmu-ui/files/wpmu-ui.js) with esbuild's Go API; no Node needed.
-.PHONY: ui
-ui:
-	GOWORK=off go run ./tools/buildui
-
-# Build the CMCP 0.2 client extension (cmcp-0.2/src -> cmcp-0.2/files/cmcp-0.2.js).
-.PHONY: cmcp-0.2
-cmcp-0.2:
-	GOWORK=off go run ./tools/buildui cmcp-0.2
