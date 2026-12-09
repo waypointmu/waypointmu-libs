@@ -18,15 +18,31 @@ const norm = (p: string): string => {
 };
 const base = (p: string): string => p.slice(p.lastIndexOf('/') + 1);
 
-/** A file by its path, else (the browser hands over names, not paths) the one with the same name. */
-export function lookup(files: Files, path: string): string | undefined {
+/** A file by its (normalised) path only. */
+export function lookupExact(files: Files, path: string): string | undefined {
   const p = norm(path);
   for (const k of Object.keys(files)) if (norm(k) === p) return files[k];
-  const b = base(p);
-  const same = Object.keys(files).filter((k) => base(k) === b);
+  return undefined;
+}
+
+/** The paths of the files with this name. */
+const sameBase = (files: Files, name: string): string[] => Object.keys(files).filter((k) => base(k) === base(norm(name))).sort();
+
+/** A file by its path, else (the browser hands over names, not paths) the one with the same name. */
+export function lookup(files: Files, path: string): string | undefined {
+  const exact = lookupExact(files, path);
+  if (exact !== undefined) return exact;
+  const same = sameBase(files, path);
   return same.length === 1 ? files[same[0]] : undefined;
 }
 
+/**
+ * Parse with the files the user gave. Include resolution, in order: the path as umpp.pl builds it
+ * (next to the including file, then each -I path), each matched exactly against the files given
+ * (paths relative to the folder that was opened); then, only when all of those failed, a file with the
+ * same name when exactly one has it (several: an "ambiguous" warning, nothing is included). Files
+ * the host can read by path (`fetchFile`) count as exact matches.
+ */
 export async function parseWithFiles(
   text: string,
   opts: ParseOptions,
@@ -37,11 +53,22 @@ export async function parseWithFiles(
   const missing = new Set<string>();
   const tried = new Set<string>();
   const readFile = (p: string): string | undefined => {
-    const v = lookup(files, p) ?? lookup(fetched, p);
+    const v = lookupExact(files, p) ?? lookupExact(fetched, p);
     if (v === undefined && !tried.has(p)) missing.add(p);
     return v;
   };
-  let result = parse(text, { ...opts, readFile });
+  let asked = false;
+  let allow = false;
+  const includeFallback: NonNullable<ParseOptions['includeFallback']> = (name) => {
+    asked = true;
+    if (!allow) return undefined;
+    const all = { ...fetched, ...files };
+    const same = sameBase(all, name);
+    if (same.length === 1) return { path: same[0] };
+    return same.length > 1 ? { ambiguous: same } : undefined;
+  };
+  const run = (): ParseResult => parse(text, { ...opts, readFile, includeFallback });
+  let result = run();
   for (let round = 0; round < 25 && fetchFile && missing.size > 0; round++) {
     const want = [...missing];
     missing.clear();
@@ -55,7 +82,11 @@ export async function parseWithFiles(
       }
     }
     if (!got) break;
-    result = parse(text, { ...opts, readFile });
+    result = run();
+  }
+  if (asked) {
+    allow = true;
+    result = run();
   }
   return result;
 }

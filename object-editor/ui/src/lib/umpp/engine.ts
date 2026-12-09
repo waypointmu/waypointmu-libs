@@ -6,7 +6,7 @@
 import { chomp, chop, cleanStart, NWS, perlNum, quoteMeta, reAllWs, reHasNonWs, reStartWs, splitCaptured, splitComma, truthy, WS } from './perl.ts';
 import { evalPerlExpr, perlTruth } from './expr.ts';
 import { UPLOAD_TRAILER } from './types.ts';
-import type { Command, Diagnostic, Origin, ParseOptions, ParseResult } from './types.ts';
+import type { Command, Diagnostic, IncludeUse, Origin, ParseOptions, ParseResult } from './types.ts';
 
 class Exit extends Error {}
 
@@ -31,6 +31,7 @@ export function parse(text: string, opts: ParseOptions = {}): ParseResult {
   const readFile = (p: string): string | undefined => (p === baseName ? text : opts.readFile?.(p));
   const commands: Command[] = [];
   const diagnostics: Diagnostic[] = [];
+  const includeUses: IncludeUse[] = [];
 
   // ---- umpp.pl's globals
   let curLine = '';
@@ -682,6 +683,16 @@ export function parse(text: string, opts: ParseOptions = {}): ParseResult {
       fullname = `${includePaths[i]}/${filename}`;
       if (fileExists(fullname)) found = true;
     }
+    let ambiguous: string[] | undefined;
+    if (!found && opts.includeFallback) {
+      const dir = file.includes('/') ? file.slice(0, file.lastIndexOf('/') + 1) : '';
+      const fb = opts.includeFallback(filename, dir);
+      if (fb?.path !== undefined) {
+        fullname = fb.path;
+        found = true;
+      } else if (fb?.ambiguous) ambiguous = fb.ambiguous;
+    }
+    includeUses.push({ name: filename, from: { file, line }, ...(found ? { resolved: fullname } : {}), ...(ambiguous ? { ambiguous } : {}) });
     if (found) {
       includeSites.push({ file, line });
       try {
@@ -689,7 +700,8 @@ export function parse(text: string, opts: ParseOptions = {}): ParseResult {
       } finally {
         includeSites.pop();
       }
-    } else warning(`Include file "${filename}" not found`);
+    } else if (ambiguous) warning(`Include file "${filename}" is ambiguous: ${ambiguous.join(', ')}; not included`);
+    else warning(`Include file "${filename}" not found`);
   };
 
   const pragma = (arg: string): void => {
@@ -850,5 +862,5 @@ export function parse(text: string, opts: ParseOptions = {}): ParseResult {
   for (const [k, v] of defines) defOut[k] = v;
   const argOut: Record<string, string> = {};
   for (const [k, v] of defArgs) argOut[k] = v;
-  return { commands, diagnostics, defines: defOut, macroArgs: argOut, fatal };
+  return { includes: includeUses, commands, diagnostics, defines: defOut, macroArgs: argOut, fatal };
 }

@@ -55,3 +55,12 @@
 .um-log td, .um-log th { padding: 1px 6px; text-align: left; vertical-align: top; }
 .um-log { border-collapse: collapse; width: 100%; }
 .um-pre { white-space: pre-wrap; font-family: var(--font); margin: 0; }
+.um-includes { flex: none; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; padding: 3px 8px; border-bottom: 1px solid var(--ui-border); background: var(--ui-panel); }
+.um-includes ul { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; }
+.um-inc-missing { color: var(--mc-warn); }
+.um-inc-found { color: var(--ui-text-dim); }
+.um-dragging { outline: 2px dashed var(--ui-accent); outline-offset: -4px; }
+.um-pw { display: inline-flex; gap: 4px; }
+.um-users table { border-collapse: collapse; width: 100%; }
+.um-users th, .um-users td { text-align: left; padding: 2px 4px; }
+.um-users input { min-width: 8em; }

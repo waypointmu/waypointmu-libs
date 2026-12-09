@@ -2,11 +2,15 @@ import type { Command, EditorView } from '@codemirror/view';
 import { EditorSelection } from '@codemirror/state';
 import { formatCollapse, formatExpand, mapOffset } from '../../lib/format';
 import type { FormatOptions } from '../../lib/format';
+import { planRegion } from '../../lib/umpp/region';
+import type { RegionPlan, UmppRules } from '../../lib/umpp/region';
 
 export interface FormatHooks {
   options?: () => FormatOptions | undefined;
   /** Called after every attempt: a message when part of the text was left alone, '' otherwise. */
   notice?: (message: string) => void;
+  /** The text is an UMPP source: only the lines umpp.pl treats as commands are touched (lib/umpp/region). */
+  umpp?: () => UmppRules | undefined;
 }
 
 /**
@@ -29,23 +33,53 @@ export function reformat(view: EditorView, mode: 'expand' | 'compact', hooks: Fo
       ? `Left ${res.diagnostics.length === 1 ? 'one line' : `${res.diagnostics.length} lines`} unchanged (line ${res.diagnostics[0].line}: ${res.diagnostics[0].message.replace(/^left as is: /, '')})`
       : '',
   );
-  const after = res.text;
+  return applyReplacement(view, from, before, res.text);
+}
+
+/** Replace a span by `after`: only the changed characters, one transaction, cursor / selection carried over. */
+function applyReplacement(view: EditorView, from: number, before: string, after: string): boolean {
+  const sel = view.state.selection.main;
   if (after === before) return false;
   let p = 0;
   const max = Math.min(before.length, after.length);
   while (p < max && before[p] === after[p]) p++;
   let s = 0;
   while (s < max - p && before[before.length - 1 - s] === after[after.length - 1 - s]) s++;
-  const map = (pos: number): number => from + mapOffset(before, after, pos - from);
+  const inside = (pos: number): number => (pos < from ? pos : pos > from + before.length ? pos - before.length + after.length : from + mapOffset(before, after, pos - from));
   view.dispatch({
     changes: { from: from + p, to: from + before.length - s, insert: after.slice(p, after.length - s) },
     selection: sel.empty
-      ? EditorSelection.cursor(map(sel.head))
-      : EditorSelection.range(map(sel.anchor), map(sel.head)),
+      ? EditorSelection.cursor(inside(sel.head))
+      : EditorSelection.range(inside(sel.anchor), inside(sel.head)),
     userEvent: 'input.format',
     scrollIntoView: true,
   });
   return true;
+}
+
+export type RegionScope = 'selection' | 'all';
+
+/** What Expand / Collapse would replace (null: no command there). The plan only reads the document. */
+export function regionPlan(view: EditorView, mode: 'expand' | 'compact', scope: RegionScope, hooks: FormatHooks = {}): RegionPlan | null {
+  const sel = view.state.selection.main;
+  return planRegion(view.state.doc.toString(), sel.from, sel.to, scope, mode, { umpp: hooks.umpp?.() ?? false, format: hooks.options?.() });
+}
+
+/**
+ * Expand or collapse the whole lines (and whole commands) the selection touches, or the command under
+ * the cursor when nothing is selected, or every command of the document (`scope: 'all'`). In an UMPP
+ * source only command lines are changed. One undo step. Returns false when nothing changed.
+ */
+export function reformatRegion(view: EditorView, mode: 'expand' | 'compact', scope: RegionScope, hooks: FormatHooks = {}): boolean {
+  if (view.state.readOnly) return false;
+  const plan = regionPlan(view, mode, scope, hooks);
+  if (!plan) {
+    hooks.notice?.('There is no command here to ' + (mode === 'expand' ? 'expand' : 'collapse'));
+    return false;
+  }
+  const d = plan.diagnostics;
+  hooks.notice?.(d.length ? `Left ${d.length === 1 ? 'one command' : `${d.length} commands`} unchanged (line ${d[0].line}: ${d[0].message.replace(/^left as is: /, '')})` : '');
+  return applyReplacement(view, plan.from, plan.before, plan.after);
 }
 
 export const formatCommand =

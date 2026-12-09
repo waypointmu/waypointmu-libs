@@ -8,6 +8,9 @@ import { RangeSetBuilder } from '@codemirror/state';
 import { lintGutter, setDiagnostics } from '@codemirror/lint';
 import type { Diagnostic } from '@codemirror/lint';
 import { searchKeymap, search } from '@codemirror/search';
+import { editorContextMenu } from '../codeeditor/contextMenu';
+import { reformatRegion } from '../codeeditor/format';
+import type { FormatHooks } from '../codeeditor/format';
 import { umppRanges } from '../../lib/umpp/language';
 import type { HighlightOptions } from '../../lib/umpp/language';
 import type { LineMarker } from '../../lib/umpp/gutter';
@@ -56,14 +59,23 @@ export interface UmppEditorProps {
   highlight: HighlightOptions;
   markers: LineMarker[];
   ariaLabel?: string;
+  /** Options for Expand / Collapse (indent width, line width, ...). */
+  formatOptions?: import('../../lib/format').FormatOptions;
+  /** Told after Expand / Collapse when commands were left as they were. */
+  onFormatNotice?(message: string): void;
 }
 
 /** CodeMirror over an UMPP source: highlighting and a gutter marker for each diagnostic. */
-export default function UmppEditor({ value, onChange, highlight, markers, ariaLabel = 'Mushcode source' }: UmppEditorProps) {
+export default function UmppEditor({ value, onChange, highlight, markers, ariaLabel = 'Mushcode source', formatOptions, onFormatNotice }: UmppEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
-  const cb = useRef({ onChange, highlight });
-  cb.current = { onChange, highlight };
+  const cb = useRef({ onChange, highlight, formatOptions, onFormatNotice });
+  cb.current = { onChange, highlight, formatOptions, onFormatNotice };
+  const hooks = useRef<() => FormatHooks>(() => ({
+    options: () => cb.current.formatOptions,
+    notice: (m) => cb.current.onFormatNotice?.(m),
+    umpp: () => ({ strictAdam: cb.current.highlight.strictAdam, markerPattern: cb.current.highlight.markerPattern }),
+  })).current;
 
   useEffect(() => {
     const parent = host.current;
@@ -73,6 +85,12 @@ export default function UmppEditor({ value, onChange, highlight, markers, ariaLa
       state: EditorState.create({
         doc: value,
         extensions: [
+          editorContextMenu(hooks),
+          // Shift-Alt-F / Shift-Alt-C: the selected commands, or all of them
+          keymap.of([
+            { key: 'Shift-Alt-f', run: (v) => (reformatRegion(v, 'expand', v.state.selection.main.empty ? 'all' : 'selection', hooks()), true), preventDefault: true },
+            { key: 'Shift-Alt-c', run: (v) => (reformatRegion(v, 'compact', v.state.selection.main.empty ? 'all' : 'selection', hooks()), true), preventDefault: true },
+          ]),
           keymap.of([...searchKeymap, ...historyKeymap, ...defaultKeymap]),
           history(),
           drawSelection(),

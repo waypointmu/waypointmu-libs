@@ -54,3 +54,21 @@ export function splitByUser(commands: Command[], pattern?: string): Chunk[] {
 }
 
 export const hasMarkers = (commands: Command[], pattern?: string): boolean => commands.some((c) => markerUser(c.text, pattern) !== null);
+
+/**
+ * Every account the script names: each marker line (the profile's pattern), in order, once each
+ * (case-insensitive), then `defaultUser` when set and not already there. The commands are the parsed
+ * output, so markers in included files count.
+ */
+export function collectUsers(commands: Command[], pattern?: string, defaultUser = ''): string[] {
+  const out: string[] = [];
+  const add = (n: string): void => {
+    if (n && !out.some((x) => x.toLowerCase() === n.toLowerCase())) out.push(n);
+  };
+  for (const c of commands) {
+    const u = markerUser(c.text, pattern);
+    if (u !== null) add(u);
+  }
+  add(defaultUser.trim());
+  return out;
+}

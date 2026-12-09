@@ -4,6 +4,7 @@ import {
   addProfile, deleteProfile, duplicateProfile, SWITCH_MODES, updateProfile,
 } from '../../lib/umpp/profiles';
 import type { Profile, ProfilesFile, SwitchMode } from '../../lib/umpp/profiles';
+import { UsersTable } from './UsersTable';
 
 const MODE_TEXT: Record<SwitchMode, string> = {
   none: '4. Ignore user markers (upload as the logged-in user)',
@@ -11,26 +12,6 @@ const MODE_TEXT: Record<SwitchMode, string> = {
   reconnect: '3. Log in again as each user',
   launcher: '1. cobralaunch (an external launcher)',
 };
-/** A password box that never shows what is stored: type, and it is taken when you leave the box or press Enter. */
-function PasswordField({ label, stored, onCommit }: { label: string; stored: boolean; onCommit(pw: string): void }) {
-  const [draft, setDraft] = useState('');
-  const commit = (): void => {
-    if (draft !== '') onCommit(draft);
-    setDraft('');
-  };
-  return (
-    <input
-      aria-label={label}
-      type="password"
-      autoComplete="off"
-      placeholder={stored ? '(kept; type to replace)' : 'no password'}
-      value={draft}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={commit}
-      onKeyDown={(e) => e.key === 'Enter' && commit()}
-    />
-  );
-}
 const lines = (s: string): string[] => s.split('\n').map((x) => x.trim()).filter(Boolean);
 
 export interface ProfileEditorProps {
@@ -39,10 +20,12 @@ export interface ProfileEditorProps {
   onClose(): void;
   /** what this client can do, so the modes that need more can say so */
   caps: { exec: boolean; reconnect: boolean } | null;
+  /** accounts the open script names (marker lines, includes too, default user) */
+  scriptUsers?: string[];
 }
 
 /** Create, duplicate, delete and edit upload profiles. Passwords are never shown: they are typed in, and replaced, never read back. */
-export function ProfileEditor({ data, onSave, onClose, caps }: ProfileEditorProps) {
+export function ProfileEditor({ data, onSave, onClose, caps, scriptUsers = [] }: ProfileEditorProps) {
   const [f, setF] = useState<ProfilesFile>(data);
   const [newName, setNewName] = useState('');
   const p = f.profiles.find((x) => x.id === f.activeId) ?? f.profiles[0];
@@ -110,16 +93,13 @@ export function ProfileEditor({ data, onSave, onClose, caps }: ProfileEditorProp
           )}
           <fieldset>
             <legend>Users</legend>
-            {p.users.map((u, i) => (
-              <div key={i} className="um-inline" style={{ display: 'flex', gap: 6 }}>
-                <input aria-label={`User ${i + 1} name`} value={u.name} onChange={(e) => set({ users: p.users.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} />
-                <PasswordField label={`User ${i + 1} password`} stored={!!u.password} onCommit={(pw) => set({ users: p.users.map((x, j) => (j === i ? { ...x, password: pw } : x)) })} />
-                {u.password && <button type="button" onClick={() => set({ users: p.users.map((x, j) => (j === i ? { name: x.name } : x)) })}>Forget password</button>}
-                <button type="button" aria-label={`Remove user ${i + 1}`} onClick={() => set({ users: p.users.filter((_, j) => j !== i) })}>Remove</button>
-              </div>
-            ))}
-            <button type="button" onClick={() => set({ users: [...p.users, { name: '' }] })}>Add user</button>
-            <p className="um-note">Only the log-in-again mode uses passwords. They are kept in plain text in the profiles file, so leave them out and give them when an upload starts if that file is shared (docs/UMPP.md, security note).</p>
+            <p className="um-note">
+              {p.mode === 'none'
+                ? 'This mode ignores the table: everything is uploaded as the logged-in user.'
+                : 'The account used in the game can differ from the name in the script. Each profile has its own table. A blank password is asked for once when an upload starts and is never stored.'}
+            </p>
+            <UsersTable profile={p} scriptUsers={scriptUsers} onUsers={(users) => set({ users })} />
+            <p className="um-note">Only the log-in-again mode uses passwords. They are kept in plain text in the profiles file (not encrypted), so leave them out and give them when an upload starts if that file is shared (docs/UMPP.md, security note).</p>
           </fieldset>
           <label>User for code before the first marker (blank: the logged-in user)<input value={p.defaultUser} onChange={(e) => set({ defaultUser: e.target.value })} /></label>
           <label>Marker line pattern (regular expression, the account is group 1)<input value={p.markerPattern} onChange={(e) => set({ markerPattern: e.target.value })} /></label>

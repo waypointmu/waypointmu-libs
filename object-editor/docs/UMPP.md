@@ -84,6 +84,47 @@ Verified against the real `umpp.pl` (perl 5.34):
 * Tabs become spaces everywhere; a line continued with a trailing backslash loses the leading whitespace of the next line, and a blank continued line is swallowed.
 * Arguments of a macro are expanded with only the macros already in use (a "nasty hack" in the source).
 
+### Includes: how files reach the page
+
+The editor page runs in a sandboxed iframe with no origin and no file system access
+(`allow-scripts allow-forms`). It sees only the files the user hands it with `<input type=file>` or
+drops, and picking one file gives no access to its folder. So the workbench keeps an **include pool**
+of files, each with a path (the name, or `File.webkitRelativePath` for a folder).
+
+| control | does |
+|---|---|
+| `Choose File` | the main file (its name is its path, so includes next to it are searched at the pool's root) |
+| `Open folder...` | `<input webkitdirectory>`: reads the whole tree into the pool with relative paths (`proj/sub/a.minc`). With one candidate (`.mush .umpp .txt`) it becomes the main file; with several a `Main file` list asks. Hidden folders (`.git`), `node_modules`, files over 1 MB and more than 2000 files are left out; the status line says how many |
+| `Include files` | add files to the pool (several at once) |
+| Problems tab, `Choose file...` | for each `Include file "x" not found` warning: a multi-select picker; the files go into the pool and the file is parsed again |
+| `Includes` strip | every `#include` of the last run with `found (path)`, `missing` or `ambiguous: a, b` and a `Choose file...` button for the missing ones |
+
+The pool is kept for the session (leaving the workbench and coming back keeps it, as does the open
+file); it is never written anywhere.
+
+**Resolution order** (`lib/umpp/resolve.ts`, `includeFallback` in the engine): 1. the path as umpp.pl
+builds it: next to the including file (so a nested include is relative to its includer), exact match
+against the pool's paths; 2. each `-I` path of the profile, `-I/name`, exact; 3. files the host can read
+by path (when the client offers `readFile`), same order; 4. only when all failed: a file with the same
+name when **exactly one** file of the pool has it; if several do, the include is not made and the
+warning says `Include file "x" is ambiguous: a/x, b/x; not included` (the Includes strip shows it too).
+Note the order differs from the plain wording "exact path, then relative to the includer": umpp.pl
+tries the includer's directory first and so does this port, so with a main file at the pool's root
+the two are the same thing.
+
+**Drag and drop.** Dropping files or a folder on the workbench is implemented through the standard
+`DataTransfer` (folders through `webkitGetAsEntry`): a drop with a folder behaves like `Open folder...`;
+a drop of plain files with no main file open makes the first source file the main file, otherwise they
+join the pool. **It is not verified in the real client.** The client is a Wails (WKWebView) app and the
+frame is `sandbox="allow-scripts allow-forms"`; whether a drag from Finder reaches an iframe, or is
+taken by the host window first (the client has its own window-level file drop), cannot be tested
+without the app and was not. If drops do not arrive, use `Open folder...`; nothing in the UI promises
+that drops work.
+
+**Not done on purpose.** The page does not get file system access. A proposal for later (not built):
+a host call, e.g. `wpmu.pickFiles({ folder: true })`, that shows the native picker and returns the
+files plus a folder grant, so includes outside the opened folder (and `-I` absolute paths) could be read.
+
 ## 2. Syntax highlighting and the gutter
 
 `lib/umpp/language.ts` returns ranges (directives, macro definitions and uses, `#include` names,
@@ -136,6 +177,31 @@ game's reply read for every command and checked against error patterns (default:
 denied`, `I can't see that here`, `I don't see that here`, `No such object`, `cannot be changed by
 you`, `Huh?`; `cobradeploy.pl`'s list plus two), stop on the first error (option), cancel at any time,
 and always return to the first account. A dry run prints exactly what would be sent; it never sends.
+
+### The user table (script name -> game account)
+
+The workbench collects the accounts the open script names: every marker line as the profile's marker
+pattern reads it, markers in included files too, plus the profile's "user for code before the first
+marker". They are rows of `SCRIPT USERNAME | GAME USERNAME | GAME PASSWORD` in the Profiles dialog and in
+the upload dialog.
+
+* The game username defaults to the script name and can be changed (the script says `TASpace`, this game's
+  account is `TASpace_test`). Blank game username is an error for that part (nothing is sent for it).
+* The password is optional, masked, write-only (typed in, taken on Enter or leaving the box, never shown
+  again; the Show/Hide button only reveals what is being typed). Blank: asked once when the upload starts,
+  for that run only (mode 3), never stored.
+* Saved in the profile as `users: [{name (script), gameName?, password?}]`, so each profile has its own
+  table. Profile `version` is now 2; version 1 files load unchanged (a user without `gameName` maps to
+  itself). Saved rows the open script does not use go to a collapsed "Other saved users" list with Delete.
+* Every mode that names an account uses the game name: `su` sends the template with it (verification
+  compares with it), `reconnect` logs in as it with its password, the launcher gets it as `--user`.
+  Mode 4 ignores the table; the dialogs say so.
+* The upload dialog shows the same table (changes and typed passwords there are for that upload only), the
+  list of accounts `script -> game`, and a flag `password missing` for mode 3; Start stays disabled until
+  every password is given. The dry run prints `# users`, a `part as script -> game` line per part, and
+  `(no mapping saved)` / `(PASSWORD MISSING)` where that applies. Passwords never reach the dry run, the
+  log or an error (every known password is replaced by `********` in game replies and errors).
+* The warning that the file is plain text stays under the table (section 6).
 
 ## 5. Profiles
 
@@ -194,4 +260,4 @@ The profile editor (create, duplicate, delete, per-user entries) is `components/
 `ui/tests/umpp.parser.test.ts` (golden), `umpp.lib.test.ts` (`#if` evaluator, highlighting, gutter,
 includes), `umpp.uploader.test.ts` (fake game: order, rate, errors, stop/cancel, `@su`, reconnect,
 launcher, password scrubbing), `umpp.profiles.test.ts` (load/save/migrate/corrupt),
-`umpp.ui.test.tsx` (screen), `tests/upload.test.ts` (the operations).
+`umpp.ui.test.tsx` (screen), `umpp.includes.test.tsx` (include resolution order, Open folder, Choose file..., drop), `umpp.users.test.ts` / `umpp.users.ui.test.tsx` (user table), `umpp.region.test.ts` (expand/collapse of commands in a source, generated files), `editor.contextmenu.test.tsx`, `tests/upload.test.ts` (the operations).

@@ -4,29 +4,21 @@ import { activeEditorSession } from '../../lib/editor/view';
 import { parseWithFiles } from '../../lib/umpp/resolve';
 import type { Files } from '../../lib/umpp/resolve';
 import { markersFor } from '../../lib/umpp/gutter';
-import { markerUser } from '../../lib/umpp/markers';
+import { collectUsers, markerUser } from '../../lib/umpp/markers';
 import { dryRun, buildPlan } from '../../lib/umpp/uploader';
 import { loadProfiles, saveProfiles, defaultProfiles, redacted } from '../../lib/umpp/profiles';
 import type { ProfilesFile } from '../../lib/umpp/profiles';
-import type { ParseResult } from '../../lib/umpp/types';
+import type { IncludeUse, ParseResult } from '../../lib/umpp/types';
 import { profileStore, uploadDeps } from '../../lib/umpp/host';
 import type { UmppCapabilities } from '../../api/types';
 import { ProfileEditor } from './ProfileEditor';
 import { UploadDialog } from './UploadDialog';
+import { getFormatOptions } from '../../lib/format/prefs';
+import { fromDrop, fromInput, isMainCandidate, readPicked, rememberPool, sessionPool } from '../../lib/umpp/pool';
+import type { Picked } from '../../lib/umpp/pool';
 import '../../styles/umpp.css';
 
 const UmppEditor = lazy(() => import('./UmppEditor'));
-
-/** The text of a picked file (Blob.text where there is one, a FileReader where not). */
-const readText = (f: Blob): Promise<string> =>
-  typeof f.text === 'function'
-    ? f.text()
-    : new Promise((resolve, reject) => {
-        const r = new FileReader();
-        r.onload = () => resolve(String(r.result));
-        r.onerror = () => reject(r.error);
-        r.readAsText(f);
-      });
 
 type Tab = 'commands' | 'problems' | 'defines' | 'dry';
 
@@ -35,9 +27,14 @@ export default function UmppWorkbench() {
   const engine = useUi((s) => s.engine);
   const sid = activeEditorSession();
   const session = useSessions((s) => (sid ? s.sessions[sid] : undefined));
-  const [name, setName] = useState('');
-  const [text, setText] = useState('');
-  const [files, setFiles] = useState<Files>({});
+  const init = useRef(sessionPool()).current;
+  const [name, setName] = useState(init.main);
+  const [text, setText] = useState(init.text);
+  const [files, setFiles] = useState<Files>(init.files);
+  const [mains, setMains] = useState<string[]>([]);
+  const [poolNote, setPoolNote] = useState('');
+  const [fmtNote, setFmtNote] = useState('');
+  const picker = useRef<HTMLInputElement>(null);
   const [result, setResult] = useState<ParseResult | null>(null);
   const [tab, setTab] = useState<Tab>('commands');
   const [profiles, setProfiles] = useState<ProfilesFile>(defaultProfiles());
@@ -62,6 +59,9 @@ export default function UmppWorkbench() {
       live = false;
     };
   }, [engine, sid]);
+
+  // what was opened stays for the session (leaving the workbench and coming back)
+  useEffect(() => rememberPool({ files, main: name, text }), [files, name, text]);
 
   // parse as the text, the profile or the files change
   useEffect(() => {
@@ -88,21 +88,47 @@ export default function UmppWorkbench() {
     return () => clearTimeout(t);
   }, [text, name, files, profile, engine, sid, caps]);
 
-  const open = useCallback(async (list: FileList | null, asIncludes: boolean) => {
-    if (!list || list.length === 0) return;
-    const read = async (f: File): Promise<[string, string]> => [(f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name, await readText(f)];
-    if (asIncludes) {
-      const got = await Promise.all([...list].map(read));
-      setFiles((x) => ({ ...x, ...Object.fromEntries(got) }));
-    } else {
-      const [n, t] = await read(list[0]);
-      setName(n);
-      setText(t);
+  /** Take files from a picker or a drop. `main`: the first is the main file; otherwise they join the include pool. */
+  const ingest = useCallback(async (picked: Picked[], kind: 'main' | 'includes' | 'auto') => {
+    if (picked.length === 0) return;
+    const fromFolder = picked.some((p) => p.path.includes('/'));
+    if (kind === 'main') {
+      const got = await readPicked(picked.slice(0, 1));
+      const [path] = Object.keys(got.files);
+      if (path === undefined) return;
+      setName(path);
+      setText(got.files[path]);
+      setMains([]);
+      return;
     }
-  }, []);
+    const got = await readPicked(picked);
+    setFiles((x) => ({ ...x, ...got.files }));
+    const paths = Object.keys(got.files);
+    const bits = [`${paths.length} file(s) read`];
+    if (got.skipped.length) bits.push(`${got.skipped.length} left out (${[...new Set(got.skipped.map((x) => x.reason))].join(', ')})`);
+    setPoolNote(bits.join(', '));
+    if (kind === 'includes' || (kind === 'auto' && !fromFolder && name)) return;
+    // a folder (or a first drop): the folder's files are the include pool; the main file is one of them
+    const cands = paths.filter(isMainCandidate).sort();
+    const choices = cands.length ? cands : paths.sort();
+    if (choices.length === 1 || (kind === 'auto' && !fromFolder)) {
+      setName(choices[0]);
+      setText(got.files[choices[0]]);
+      setMains([]);
+    } else setMains(choices);
+  }, [name]);
+
+  const chooseMain = (path: string): void => {
+    if (!path) return;
+    setName(path);
+    setText(files[path] ?? '');
+  };
+  const [dragging, setDragging] = useState(false);
+  const hasFiles = (e: React.DragEvent): boolean => [...(e.dataTransfer?.types ?? [])].includes('Files');
 
   const plan = useMemo(() => (result ? buildPlan(result, profile) : null), [result, profile]);
   const markers = useMemo(() => (result ? markersFor(name || 'input', result, { markerPattern: profile.markerPattern }) : []), [result, name, profile.markerPattern]);
+  const scriptUsers = useMemo(() => (result ? collectUsers(result.commands, profile.markerPattern, profile.defaultUser) : []), [result, profile.markerPattern, profile.defaultUser]);
   const macros = useMemo(() => (result ? Object.keys(result.defines).filter((m) => !/^__/.test(m)) : []), [result]);
   const problems = result?.diagnostics ?? [];
 
@@ -121,17 +147,49 @@ export default function UmppWorkbench() {
 
   const connected = session?.state === 'connected';
   return (
-    <div className="um-root" role="main" aria-label="Mushcode upload">
+    <div
+      className={`um-root${dragging ? ' um-dragging' : ''}`}
+      role="main"
+      aria-label="Mushcode upload"
+      onDragOver={(e) => { if (hasFiles(e)) { e.preventDefault(); setDragging(true); } }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={(e) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        setDragging(false);
+        void fromDrop(e.dataTransfer).then((p) => ingest(p, 'auto'));
+      }}
+    >
       <div className="um-bar">
         <span className="um-file">{name || 'No file open'}</span>
         <label>
           <span className="ew-sr">Open a mushcode file</span>
-          <input aria-label="Open a mushcode file" type="file" onChange={(e) => void open(e.target.files, false)} />
+          <input aria-label="Open a mushcode file" type="file" onChange={(e) => { void ingest(fromInput(e.target.files), 'main'); e.target.value = ''; }} />
+        </label>
+        <label>
+          Open folder...
+          <input
+            aria-label="Open a folder"
+            type="file"
+            multiple
+            {...({ webkitdirectory: '', directory: '' } as Record<string, string>)}
+            onChange={(e) => { void ingest(fromInput(e.target.files), 'auto'); e.target.value = ''; }}
+          />
         </label>
         <label>
           Include files
-          <input aria-label="Add include files" type="file" multiple onChange={(e) => void open(e.target.files, true)} />
+          <input aria-label="Add include files" type="file" multiple onChange={(e) => { void ingest(fromInput(e.target.files), 'includes'); e.target.value = ''; }} />
         </label>
+        {mains.length > 0 && (
+          <label>
+            Main file
+            <select aria-label="Main file" value="" onChange={(e) => chooseMain(e.target.value)}>
+              <option value="">Choose the main file...</option>
+              {mains.map((m) => <option key={m} value={m}>{m}</option>)}
+            </select>
+          </label>
+        )}
+        <input ref={picker} type="file" multiple hidden aria-label="Choose include files" onChange={(e) => { void ingest(fromInput(e.target.files), 'includes'); e.target.value = ''; }} />
         <span className="um-grow" />
         <label>
           Profile{' '}
@@ -145,14 +203,18 @@ export default function UmppWorkbench() {
         </button>
         <button type="button" onClick={() => useUi.getState().setView('editor')}>Back</button>
       </div>
+      {fmtNote && <div className="um-status" role="status">{fmtNote}</div>}
+      {poolNote && <div className="um-status" role="status">{poolNote}</div>}
       {notes.length > 0 && <div className="um-status" role="status">{notes.join(' ')}</div>}
       {!name && !text ? (
-        <p className="um-drop">Open a .umpp, .mush or .txt file to preview and upload it. Includes next to it can be added with "Include files".</p>
+        <p className="um-drop">Open a .umpp, .mush or .txt file to preview and upload it. Use "Open folder..." to give it the whole folder, so its includes are found, or add them with "Include files". You can also drop files or a folder here.</p>
       ) : (
+        <>
+        <IncludesStrip includes={result?.includes ?? []} onChoose={() => picker.current?.click()} />
         <div className="um-body">
           <div className="um-left">
             <Suspense fallback={<div className="um-pane" role="status">Loading editor...</div>}>
-              <UmppEditor value={text} onChange={setText} highlight={{ macros, strictAdam: profile.strictAdam, markerPattern: profile.markerPattern }} markers={markers} />
+              <UmppEditor value={text} onChange={setText} formatOptions={getFormatOptions()} onFormatNotice={setFmtNote} highlight={{ macros, strictAdam: profile.strictAdam, markerPattern: profile.markerPattern }} markers={markers} />
             </Suspense>
           </div>
           <div className="um-right">
@@ -176,6 +238,9 @@ export default function UmppWorkbench() {
               {tab === 'problems' && (problems.length === 0 ? <p className="um-note">No problems.</p> : problems.map((d, i) => (
                 <div key={i} className={`um-cmd um-sev-${d.severity === 'error' ? 'error' : d.severity === 'warning' ? 'warning' : ''}`}>
                   <span className="um-loc">{d.file}:{d.line}</span><span>{d.severity}: {d.message}</span>
+                  {missingInclude(d.message) !== null && (
+                    <button type="button" aria-label={`Choose file... for ${missingInclude(d.message)}`} onClick={() => picker.current?.click()}>Choose file...</button>
+                  )}
                 </div>
               )))}
               {tab === 'defines' && result && Object.entries(result.defines).filter(([k]) => !/^__/.test(k)).map(([k, v]) => (
@@ -185,14 +250,15 @@ export default function UmppWorkbench() {
             </div>
           </div>
         </div>
+        </>
       )}
       <div className="um-status">
         {result ? `${result.commands.length} command(s), ${problems.filter((p) => p.severity === 'warning').length} warning(s)${result.fatal ? ', stopped by an error' : ''}` : ''}
         {!connected && session ? ' - not connected' : ''}
       </div>
-      {editing && <ProfileEditor data={profiles} caps={caps} onSave={(n) => void saveAll(n)} onClose={() => setEditing(false)} />}
+      {editing && <ProfileEditor data={profiles} caps={caps} scriptUsers={scriptUsers} onSave={(n) => void saveAll(n)} onClose={() => setEditing(false)} />}
       {uploading && plan && engine && sid && (
-        <UploadDialog plan={plan} profile={profile} worldName={session?.name ?? ''} deps={uploadDeps(engine, sid, caps)} onClose={() => setUploading(false)} />
+        <UploadDialog parsed={result!} scriptUsers={scriptUsers} profile={profile} worldName={session?.name ?? ''} deps={uploadDeps(engine, sid, caps)} onClose={() => setUploading(false)} />
       )}
     </div>
   );
@@ -201,4 +267,27 @@ export default function UmppWorkbench() {
 /** Nothing a dry run shows can hold a password: it is built from a copy without them. */
 function redactedProfile(p: ProfilesFile['profiles'][number]) {
   return redacted({ version: 1, activeId: p.id, profiles: [p] }).profiles[0];
+}
+
+const missingInclude = (message: string): string | null => /^Include file "(.*)" not found$/.exec(message)?.[1] ?? null;
+
+/** Each #include of the run with whether a file was found for it. */
+function IncludesStrip({ includes, onChoose }: { includes: IncludeUse[]; onChoose(): void }) {
+  const seen = new Set<string>();
+  const list = includes.filter((i) => (seen.has(i.name) ? false : (seen.add(i.name), true)));
+  if (list.length === 0) return null;
+  return (
+    <div className="um-includes" role="group" aria-label="Includes">
+      <b>Includes</b>
+      <ul>
+        {list.map((i) => (
+          <li key={i.name} className={i.resolved ? 'um-inc-found' : 'um-inc-missing'}>
+            <code>{i.name}</code>{' '}
+            {i.resolved ? <span>found{i.resolved !== i.name ? ` (${i.resolved})` : ''}</span> : i.ambiguous ? <span>ambiguous: {i.ambiguous.join(', ')}</span> : <span>missing</span>}
+            {!i.resolved && <button type="button" aria-label={`Choose file... for ${i.name}`} onClick={onChoose}>Choose file...</button>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }

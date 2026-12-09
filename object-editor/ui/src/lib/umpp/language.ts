@@ -25,8 +25,8 @@ export const UMPP_CLASS = {
   continuation: 'umpp-continuation',
 } as const;
 
-const KEYWORDS = new Set(['comment', 'define', 'echo', 'elif', 'else', 'endif', 'error', 'if', 'ifdef', 'ifndef', 'include', 'pragma', 'undef', 'warning']);
-const reDirective = /^([ \t]*)#([ \t]*)([A-Za-z0-9_]+)\b/;
+export const KEYWORDS = new Set(['comment', 'define', 'echo', 'elif', 'else', 'endif', 'error', 'if', 'ifdef', 'ifndef', 'include', 'pragma', 'undef', 'warning']);
+export const reDirective = /^([ \t]*)#([ \t]*)([A-Za-z0-9_]+)\b/;
 
 export interface HighlightOptions {
   /** -uf: directives and comments must start in column 0 */

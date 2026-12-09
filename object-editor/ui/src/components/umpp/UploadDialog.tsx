@@ -1,23 +1,30 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Dialog } from '../dialogs/Dialog';
-import { dryRun, runUpload, summary } from '../../lib/umpp/uploader';
+import { buildPlan, dryRun, runUpload, summary } from '../../lib/umpp/uploader';
 import type { LogEntry, RunControl, UploadDeps, UploadPlan, UploadResult } from '../../lib/umpp/uploader';
 import type { Profile } from '../../lib/umpp/profiles';
+import type { ParseResult } from '../../lib/umpp/types';
+import { UsersTable } from './UsersTable';
 
 export interface UploadDialogProps {
-  plan: UploadPlan;
+  parsed: Pick<ParseResult, 'commands'>;
   profile: Profile;
+  /** accounts the open script names */
+  scriptUsers?: string[];
   worldName: string;
   deps: UploadDeps;
   onClose(): void;
 }
 
 /** Dry run, password questions, progress and the per-command log of one upload. */
-export function UploadDialog({ plan, profile, worldName, deps, onClose }: UploadDialogProps) {
+export function UploadDialog({ parsed, profile: saved, scriptUsers = [], worldName, deps, onClose }: UploadDialogProps) {
+  // the table can be changed for this run; the profile on disk is edited in Profiles...
+  const [profile, setProfile] = useState<Profile>(saved);
   const [phase, setPhase] = useState<'ready' | 'running' | 'done'>('ready');
   const [showDry, setShowDry] = useState(false);
   const [passwords, setPasswords] = useState<Record<string, string>>({});
   const [entries, setEntries] = useState<LogEntry[]>([]);
+  const plan: UploadPlan = useMemo(() => buildPlan(parsed, profile, passwords), [parsed, profile, passwords]);
   const [progress, setProgress] = useState({ done: 0, total: plan.total });
   const [result, setResult] = useState<UploadResult | null>(null);
   const control = useRef<RunControl>({ cancelled: false });
@@ -42,6 +49,7 @@ export function UploadDialog({ plan, profile, worldName, deps, onClose }: Upload
     // the passwords were for this run only
     setPasswords({});
   };
+  const hasUsers = profile.mode !== 'none' && (plan.mapping.length > 0 || scriptUsers.length > 0);
 
   const logText = (): string =>
     entries.map((e) => `${e.status.toUpperCase()}\t${e.user ?? ''}\t${e.text}${e.error ? `\t${e.error}` : ''}`).join('\n');
@@ -78,12 +86,30 @@ export function UploadDialog({ plan, profile, worldName, deps, onClose }: Upload
             {p.message}{p.origin ? ` (${p.origin.file}:${p.origin.line})` : ''}
           </p>
         ))}
-        {plan.needPasswords.map((u) => (
-          <label key={u}>
-            Password for {u} (used for this upload only)
-            <input type="password" autoComplete="off" value={passwords[u] ?? ''} onChange={(e) => setPasswords({ ...passwords, [u]: e.target.value })} />
-          </label>
-        ))}
+        {profile.mode === 'none' && scriptUsers.length > 0 && <p className="um-note">This mode ignores the user table: everything is uploaded as the logged-in user.</p>}
+        {hasUsers && (
+          <fieldset>
+            <legend>Users for this upload</legend>
+            <UsersTable
+              profile={profile}
+              scriptUsers={scriptUsers}
+              onUsers={(users) => setProfile({ ...profile, users })}
+              onRunPassword={(g, pw) => setPasswords((x) => ({ ...x, [g]: pw }))}
+              runPasswords={passwords}
+            />
+            <p className="um-note">Changes here and passwords typed here are for this upload only. To keep them, use Profiles.</p>
+          </fieldset>
+        )}
+        {plan.mapping.length > 0 && (
+          <ul aria-label="Accounts used">
+            {plan.mapping.map((m) => (
+              <li key={m.script}>
+                {m.script} {'->'} {m.game}
+                {profile.mode === 'reconnect' && !m.hasPassword ? <b className="um-sev-error"> (password missing)</b> : null}
+              </li>
+            ))}
+          </ul>
+        )}
         {showDry && <pre className="um-pre" aria-label="Dry run">{dryRun(plan, profile)}</pre>}
         {phase !== 'ready' && (
           <>

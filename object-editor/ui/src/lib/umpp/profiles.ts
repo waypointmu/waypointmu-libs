@@ -3,14 +3,17 @@
 // data (JSON); this module validates, migrates and serialises it. Where it is kept is a ProfileStore.
 import { DEFAULT_MARKER_PATTERN } from './markers.ts';
 
-export const PROFILES_VERSION = 1;
+export const PROFILES_VERSION = 2;
 
 export type SwitchMode = 'none' | 'su' | 'reconnect' | 'launcher';
 export const SWITCH_MODES: SwitchMode[] = ['none', 'su', 'reconnect', 'launcher'];
 
 export interface UserEntry {
+  /** the name the script uses (what the marker line says) */
   name: string;
-  /** Only the reconnect mode uses it. Never logged, never in a dry run, masked in the UI. */
+  /** the account in this game; absent: the same as `name`. Version 1 files have none. */
+  gameName?: string;
+  /** Only the reconnect mode uses it (it belongs to the game account). Never logged, never in a dry run, masked in the UI. */
   password?: string;
 }
 
@@ -132,7 +135,10 @@ export function sanitizeProfile(raw: unknown, fallbackId: string, issues: string
   if (Array.isArray(raw.users)) {
     for (const u of raw.users) {
       if (!isObj(u) || typeof u.name !== 'string' || u.name.trim() === '') continue;
-      users.push(typeof u.password === 'string' && u.password !== '' ? { name: u.name.trim(), password: u.password } : { name: u.name.trim() });
+      const e: UserEntry = { name: u.name.trim() };
+      if (typeof u.gameName === 'string') e.gameName = u.gameName.trim();
+      if (typeof u.password === 'string' && u.password !== '') e.password = u.password;
+      users.push(e);
     }
   }
   const defines = Array.isArray(raw.defines)
@@ -228,11 +234,26 @@ export function parseProfiles(text: string | undefined | null): LoadedProfiles {
 
 export const serializeProfiles = (f: ProfilesFile): string => `${JSON.stringify({ ...f, version: PROFILES_VERSION }, null, 2)}\n`;
 
+const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
+
+/** The saved row for a name the script uses. */
+export const userEntry = (p: Profile, scriptName: string): UserEntry | undefined => p.users.find((u) => sameName(u.name, scriptName));
+
+/** The game account for a name the script uses: the mapped name, else the same name. '' when the row was blanked. */
+export const gameNameFor = (p: Profile, scriptName: string): string => {
+  const e = userEntry(p, scriptName);
+  return e && e.gameName !== undefined ? e.gameName : scriptName;
+};
+
+/** The saved row whose game account is this name (a mapped account or an unmapped one). */
+export const entryForGame = (p: Profile, gameName: string): UserEntry | undefined =>
+  p.users.find((u) => sameName(u.gameName !== undefined ? u.gameName : u.name, gameName));
+
 /** A copy that is safe to show, log or export: passwords replaced. */
 export function redacted(f: ProfilesFile): ProfilesFile {
   return {
     ...f,
-    profiles: f.profiles.map((p) => ({ ...p, users: p.users.map((u) => (u.password ? { name: u.name, password: '********' } : { name: u.name })) })),
+    profiles: f.profiles.map((p) => ({ ...p, users: p.users.map((u) => ({ ...u, ...(u.password ? { password: '********' } : {}) })) })),
   };
 }
 

@@ -218,3 +218,21 @@
     transition: none !important;
   }
 }
+
+/* the right-click menu (components/codeeditor/contextMenu.ts) */
+.cm-ctxmenu {
+  position: fixed;
+  z-index: 10000;
+  min-width: 13em;
+  padding: 3px 0;
+  background: var(--ui-panel, #222);
+  color: var(--ui-text, inherit);
+  border: 1px solid var(--ui-border, #555);
+  border-radius: 4px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  font: 13px var(--ui-font, sans-serif);
+}
+.cm-ctxmenu [role='menuitem'] { padding: 3px 14px; cursor: default; outline: none; }
+.cm-ctxmenu [role='menuitem']:focus { background: var(--ui-accent, #36c); color: var(--ui-on-accent, #fff); }
+.cm-ctxmenu [role='menuitem'][aria-disabled='true'] { opacity: 0.45; }
+.cm-ctxmenu-sep { height: 1px; margin: 3px 0; background: var(--ui-border, #555); }

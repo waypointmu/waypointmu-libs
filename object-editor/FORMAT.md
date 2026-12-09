@@ -131,6 +131,47 @@ falls back to the leading style for that call instead of risking a change.)
   A stored value that differs from its compact form only by ignorable whitespace is not "dirty".
 * Lines the parser is unsure about are left unchanged and the status line says so.
 
+### 6.1 Context menu (right-click) in the code editors
+
+Both CodeMirror editors (the attribute editor and the UMPP source editor) open a menu on right-click,
+the menu key or Shift-F10: Cut, Copy, Paste, Select all, then
+
+* **Expand selection** / **Collapse selection** - with nothing selected they act on the command under
+  the cursor and the labels read "Expand command at cursor" / "Collapse command at cursor". They are
+  disabled (`aria-disabled`) when the lines hold no command (a blank line, a comment, in UMPP a directive).
+* **Expand all** / **Collapse all** - every command of the buffer.
+
+Shift + right-click still opens the browser's own menu. Keyboard: arrows, Home, End, Enter or Space,
+Escape (back to the editor), Tab closes; `role=menu`, `menuitem`, `separator`. Cut/Copy use the browser
+command, then `navigator.clipboard`; Paste needs `clipboard.readText`, which a sandboxed page may be refused
+(the status line then says to use Ctrl/Cmd-V). In a read-only editor everything that edits is disabled.
+
+Rules (`lib/umpp/region.ts`, applied through `components/codeeditor/format.ts`, which uses the same
+`formatExpand` / `formatCollapse` / `mapOffset` as Format / Compact):
+
+1. A selection is extended to whole lines and to whole commands: a command's first line is at column 0 and
+   its continuation lines are indented, so a selection that starts or ends inside a continuation takes the
+   whole command.
+2. In an UMPP source only the lines umpp.pl treats as MUSH commands are touched. Never: `#include`,
+   `#define` (and its backslash-continued body), `#if/#ifdef/#else/#endif/...`, `#` and `@@` comments,
+   `/@@ ... @@/` blocks and any line holding `/@@`, blank lines, a lone `-`, the `\COBRALAUNCH_USER:` marker
+   lines (the profile's pattern), and a command that uses a trailing backslash. `#123` at the start of
+   a line is a command. With `-uf` only column 0 starts a comment/directive.
+3. The result stays valid UMPP: first line at column 0, continuation lines indented. A rewrite that would put
+   a `#` (not `#digits`), a blank line, a backslash at a line end or a `/@@` into the middle of a command
+   is not applied: the command is left as it was and the status line says so.
+4. One transaction (one undo step); only the changed characters are replaced; the cursor and the ends of
+   the selection are carried over by counting non-whitespace characters.
+5. Shift-Alt-F / Shift-Alt-C keep their meaning (selection, else the whole buffer); the UMPP editor gets
+   them too, command-aware. "Store compact" in the attribute editor is unchanged: the menu only edits the
+   buffer, `collapse(buffer)` is still what is sent.
+
+Property test (`ui/tests/umpp.region.test.ts`): for generated UMPP files (macros, directives, comments,
+markers, commands that are already expanded), the commands umpp.pl produces from the original, the
+expanded and the collapsed source are the same after collapsing each; expand -> collapse -> expand gives the
+same text; every action is idempotent; lines that are not commands are untouched. Commands the expansion had to
+refuse (rule 3) stay as written, and for them stability holds after one more cycle.
+
 ## 7. What is deliberately left alone
 
 * Anything in a literal `{}` (the engine does not evaluate calls inside), `$`/`^` patterns, `@@`

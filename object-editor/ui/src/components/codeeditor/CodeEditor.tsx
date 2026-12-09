@@ -21,6 +21,7 @@ import { currentChunk } from '../../lib/softcode';
 import '../../styles/codeeditor.css';
 import { collapseCommand, collapseSelection, expandCommand, expandSelection } from './commands';
 import { formatCommand, reformat } from './format';
+import { editorContextMenu } from './contextMenu';
 import type { FormatHooks } from './format';
 import { mushBracketMatch, mushHighlight } from './extensions';
 import type { CodeEditorHandle, CodeEditorProps, CursorInfo } from './types';
@@ -160,6 +161,7 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function
           ...historyKeymap,
           ...defaultKeymap,
         ]),
+        editorContextMenu(fmtHooks),
         history(),
         drawSelection({ cursorBlinkRate: prefersReducedMotion() ? 0 : 1200 }),
         highlightActiveLine(),

@@ -8,6 +8,7 @@
 import { splitByUser } from './markers.ts';
 import type { Origin, ParseResult } from './types.ts';
 import type { Profile, SwitchMode } from './profiles.ts';
+import { entryForGame, gameNameFor, userEntry } from './profiles.ts';
 
 export const MASK = '********';
 
@@ -18,9 +19,19 @@ export interface PlanCommand {
   origin: Origin;
 }
 export interface PlanChunk {
-  /** the account the commands run as; null: whoever is logged in */
+  /** the name the script gives (marker line); null: no marker or mode 4 */
   user: string | null;
+  /** the account used in the game (the profile's mapping of `user`); null: whoever is logged in */
+  gameUser: string | null;
   commands: PlanCommand[];
+}
+export interface PlanMapping {
+  script: string;
+  game: string;
+  /** a saved mapping exists for the script name */
+  mapped: boolean;
+  /** the reconnect mode has a password (saved or given) for the game account */
+  hasPassword: boolean;
 }
 export interface PlanProblem {
   severity: 'error' | 'warning' | 'info';
@@ -33,6 +44,8 @@ export interface UploadPlan {
   problems: PlanProblem[];
   /** accounts of the plan that have no password (reconnect mode): ask before running */
   needPasswords: string[];
+  /** script name -> game account for every account the plan acts as (empty in mode 4) */
+  mapping: PlanMapping[];
   total: number;
 }
 
@@ -58,6 +71,11 @@ export function buildPlan(parsed: Pick<ParseResult, 'commands'>, profile: Profil
       });
       continue;
     }
+    const gameUser = user === null ? null : gameNameFor(profile, user);
+    if (user !== null && gameUser === '') {
+      problems.push({ severity: 'error', message: `the game username for ${user} is empty`, origin: ch.commands[0]?.origin });
+      continue;
+    }
     const commands: PlanCommand[] = [];
     for (const c of ch.commands) {
       if (!/\S/.test(c.text)) continue;
@@ -70,19 +88,29 @@ export function buildPlan(parsed: Pick<ParseResult, 'commands'>, profile: Profil
     }
     // two chunks for the same account in a row are one
     const last = chunks[chunks.length - 1];
-    if (last && last.user === user) last.commands.push(...commands);
-    else chunks.push({ user, commands });
+    if (last && last.gameUser === gameUser && last.user === user) last.commands.push(...commands);
+    else chunks.push({ user, gameUser, commands });
   }
   const need: string[] = [];
+  const mapping: PlanMapping[] = [];
+  if (profile.mode !== 'none') {
+    for (const ch of chunks) {
+      if (ch.user === null || ch.gameUser === null || mapping.some((m) => m.script.toLowerCase() === ch.user!.toLowerCase())) continue;
+      const mapped = userEntry(profile, ch.user) !== undefined && userEntry(profile, ch.user)!.gameName !== undefined;
+      mapping.push({ script: ch.user, game: ch.gameUser, mapped, hasPassword: !!passwordFor(profile, ch.gameUser, supplied) });
+      if (userEntry(profile, ch.user) === undefined) problems.push({ severity: 'warning', message: `no game username is set for ${ch.user}: the same name is used` });
+    }
+  }
   if (profile.mode === 'reconnect') {
     for (const ch of chunks) {
-      if (ch.user && !passwordFor(profile, ch.user, supplied) && !need.includes(ch.user)) need.push(ch.user);
+      if (ch.gameUser && !passwordFor(profile, ch.gameUser, supplied) && !need.includes(ch.gameUser)) need.push(ch.gameUser);
     }
     if (profile.reconnect.restoreUser && !passwordFor(profile, profile.reconnect.restoreUser, supplied) && !need.includes(profile.reconnect.restoreUser)) {
       need.push(profile.reconnect.restoreUser);
     }
+    for (const u of need) problems.push({ severity: 'warning', message: `no password for ${u}: it is asked for when the upload starts` });
   }
-  return { mode: profile.mode, chunks, problems, needPasswords: need, total: chunks.reduce((n, c) => n + c.commands.length, 0) };
+  return { mode: profile.mode, chunks, problems, needPasswords: need, mapping, total: chunks.reduce((n, c) => n + c.commands.length, 0) };
 }
 
 const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
@@ -90,7 +118,7 @@ const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowe
 export function passwordFor(profile: Profile, user: string, supplied: Record<string, string> = {}): string | undefined {
   const key = Object.keys(supplied).find((k) => sameName(k, user));
   if (key && supplied[key]) return supplied[key];
-  return profile.users.find((u) => sameName(u.name, user))?.password || undefined;
+  return entryForGame(profile, user)?.password || undefined;
 }
 
 // ---- the four ways, as the lines they send
@@ -144,10 +172,17 @@ export function dryRun(plan: UploadPlan, profile: Profile): string {
   };
   out.push(`# upload ${modeText[plan.mode]}: ${plan.total} command(s) in ${plan.chunks.length} part(s)`);
   for (const p of plan.problems) out.push(`# ${p.severity.toUpperCase()}: ${p.message}${p.origin ? ` (${p.origin.file}:${p.origin.line})` : ''}`);
+  if (plan.mapping.length) {
+    out.push('# users (script name -> game account):');
+    for (const m of plan.mapping) {
+      out.push(`#   ${m.script} -> ${m.game}${m.mapped ? '' : ' (no mapping saved)'}${plan.mode === 'reconnect' ? (m.hasPassword ? ' (password set)' : ' (PASSWORD MISSING)') : ''}`);
+    }
+  } else if (plan.mode === 'none') out.push('# the user table is not used in this mode');
   if (plan.needPasswords.length) out.push(`# passwords needed for: ${plan.needPasswords.join(', ')}`);
   if (plan.mode === 'su' && profile.su.verify) out.push(`# after each switch: ${profile.su.whoami} must answer with the account`);
   for (const ch of plan.chunks) {
-    const u = ch.user;
+    const u = ch.gameUser;
+    if (u && ch.user && u !== ch.user) out.push(`# part as ${ch.user} -> ${u}`);
     if (plan.mode === 'launcher' && u) {
       const spec = launcherSpec(profile, u, []);
       out.push(`# run: ${[spec.path, ...spec.args].join(' ')}   (commands on stdin)`);
@@ -251,7 +286,7 @@ export async function runUpload(plan: UploadPlan, deps: UploadDeps, opts: RunOpt
   };
   const skipRest = (from: number, ch: PlanChunk, why: string): void => {
     for (let i = from; i < ch.commands.length; i++) {
-      record({ kind: 'command', text: ch.commands[i].text, user: ch.user, origin: ch.commands[i].origin, status: 'skipped', reply: [], error: why, ms: 0 });
+      record({ kind: 'command', text: ch.commands[i].text, user: ch.gameUser, origin: ch.commands[i].origin, status: 'skipped', reply: [], error: why, ms: 0 });
     }
   };
   const skipChunks = (from: number, why: string): void => {
@@ -366,7 +401,7 @@ export async function runUpload(plan: UploadPlan, deps: UploadDeps, opts: RunOpt
         skipChunks(c, 'cancelled');
         return res;
       }
-      const spec = launcherSpec(profile, ch.user ?? '', ch.commands.map((x) => x.text));
+      const spec = launcherSpec(profile, ch.gameUser ?? '', ch.commands.map((x) => x.text));
       const t0 = now();
       let r: ExecResult;
       try {
@@ -378,7 +413,7 @@ export async function runUpload(plan: UploadPlan, deps: UploadDeps, opts: RunOpt
       const refused = refusal(lines);
       // cobralaunch console: 2 cannot connect or refused, 3 timed out
       const bad = !r.ok ? (r.error ?? `exit ${r.code}`) : r.timedOut ? 'timed out' : r.code && r.code !== 0 ? `exit status ${r.code}` : refused ? `refused: ${refused}` : undefined;
-      record({ kind: 'chunk', text: `${ch.user}: ${ch.commands.length} command(s) through cobralaunch`, user: ch.user, status: bad ? 'error' : 'ok', reply: lines, ...(bad ? { error: bad } : {}), ms: now() - t0 });
+      record({ kind: 'chunk', text: `${ch.gameUser}: ${ch.commands.length} command(s) through cobralaunch`, user: ch.gameUser, status: bad ? 'error' : 'ok', reply: lines, ...(bad ? { error: bad } : {}), ms: now() - t0 });
       res.sent += ch.commands.length;
       if (bad && profile.stopOnError) {
         res.stopped = true;
@@ -397,8 +432,8 @@ export async function runUpload(plan: UploadPlan, deps: UploadDeps, opts: RunOpt
       skipChunks(c, 'cancelled');
       break;
     }
-    if (ch.user && plan.mode !== 'none') {
-      const why = plan.mode === 'su' ? await suSwitch(ch.user) : plan.mode === 'reconnect' ? await reconnectSwitch(ch.user) : null;
+    if (ch.gameUser && plan.mode !== 'none') {
+      const why = plan.mode === 'su' ? await suSwitch(ch.gameUser) : plan.mode === 'reconnect' ? await reconnectSwitch(ch.gameUser) : null;
       if (why) {
         skipRest(0, ch, `not sent: ${why}`);
         if (profile.stopOnError) {
@@ -422,7 +457,7 @@ export async function runUpload(plan: UploadPlan, deps: UploadDeps, opts: RunOpt
       const { r, ms } = await sendOne(cmd.text);
       res.sent++;
       const bad = !r.ok ? (r.error ?? 'no answer') : refusal(r.lines);
-      record({ kind: 'command', text: cmd.text, user: ch.user, origin: cmd.origin, status: bad ? 'error' : 'ok', reply: r.lines, ...(bad ? { error: bad } : {}), ms });
+      record({ kind: 'command', text: cmd.text, user: ch.gameUser, origin: cmd.origin, status: bad ? 'error' : 'ok', reply: r.lines, ...(bad ? { error: bad } : {}), ms });
       if (bad && profile.stopOnError) {
         res.stopped = true;
         skipRest(i + 1, ch, 'stopped after an error');

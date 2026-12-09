@@ -79,7 +79,7 @@ describe('profiles', () => {
     const old = parseProfiles(JSON.stringify([{ id: 'x', name: 'X', mode: 'su' }]));
     expect(old.migrated).toBe(true);
     expect(old.data.profiles[0].mode).toBe('su');
-    expect(old.data.version).toBe(1);
+    expect(old.data.version).toBe(2);
     const newer = parseProfiles(JSON.stringify({ version: 9, profiles: [{ id: 'y' }] }));
     expect(newer.issues.join()).toMatch(/newer version/);
     expect(newer.data.profiles[0].id).toBe('y');

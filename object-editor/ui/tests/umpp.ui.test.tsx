@@ -7,6 +7,7 @@ import { resetStores, useSessions, useUi } from '../src/state/stores';
 import { defaultProfiles, serializeProfiles, parseProfiles, updateProfile } from '../src/lib/umpp/profiles';
 import type { ProfilesFile } from '../src/lib/umpp/profiles';
 import type { EngineAPI } from '../src/api/types';
+import { resetSessionPool } from '../src/lib/umpp/pool';
 
 const SRC = '#define GREET hello\nthink GREET\n#warning check me\n\\COBRALAUNCH_USER: Root\nthink as root\n';
 
@@ -33,7 +34,10 @@ function setup(stored?: ProfilesFile, caps: Record<string, unknown> = {}) {
 }
 const file = (name: string, text: string) => new File([text], name, { type: 'text/plain' });
 
-beforeEach(() => resetStores());
+beforeEach(() => {
+  resetStores();
+  resetSessionPool();
+});
 
 describe('UMPP workbench', () => {
   it('opens a file, shows its commands with the marker, and its problems', async () => {
@@ -89,10 +93,11 @@ describe('UMPP workbench', () => {
     await waitFor(() => expect(open).toBeEnabled());
     await user.click(open);
     const dlg = await screen.findByRole('dialog');
-    const box = within(dlg).getByLabelText(/Password for Root/);
+    const box = within(dlg).getByLabelText('User 1 password');
     expect(box).toHaveAttribute('type', 'password');
     expect(within(dlg).getByRole('button', { name: 'Start upload' })).toBeDisabled();
     await user.type(box, 'secret');
+    await user.tab();
     expect(within(dlg).getByRole('button', { name: 'Start upload' })).toBeEnabled();
     await user.click(within(dlg).getByRole('button', { name: 'Dry run' }));
     expect(dlg.textContent).not.toContain('secret');

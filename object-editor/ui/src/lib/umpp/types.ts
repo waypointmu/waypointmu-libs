@@ -35,6 +35,11 @@ export interface ParseOptions {
   file?: string;
   /** Read an included file by path; undefined when it does not exist or is not readable. */
   readFile?: (path: string) => string | undefined;
+  /**
+   * Last resort for an include nothing else found (the browser gives names, not paths): the full path
+   * of a file to use, or the paths that made the name ambiguous. Not part of umpp.pl.
+   */
+  includeFallback?: (filename: string, fromDir: string) => { path?: string; ambiguous?: string[] } | undefined;
   /** -I dir, searched in order after the including file's own directory. */
   includePaths?: string[];
   /** -Dmacro=defn, in order. */
@@ -53,7 +58,20 @@ export interface ParseOptions {
   trailer?: boolean;
 }
 
+/** One #include the run met. */
+export interface IncludeUse {
+  /** the name as written */
+  name: string;
+  /** the file that has the directive and its line */
+  from: { file: string; line: number };
+  /** the path it was read from; undefined when not found */
+  resolved?: string;
+  ambiguous?: string[];
+}
+
 export interface ParseResult {
+  /** every #include met, in order */
+  includes: IncludeUse[];
   commands: Command[];
   diagnostics: Diagnostic[];
   /** The macros at the end of the run. */
