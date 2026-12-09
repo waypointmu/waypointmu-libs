@@ -11,7 +11,6 @@ import type { Profile, ProfilesFile } from '../../lib/umpp/profiles';
 import { analyzeSymbols, definesSummaryText } from '../../lib/umpp/symbols';
 import type { UseLoc } from '../../lib/umpp/symbols';
 import { DefinesPanel } from './DefinesPanel';
-import { SourceViewer } from './SourceViewer';
 import type { IncludeUse, ParseResult } from '../../lib/umpp/types';
 import { profileStore, uploadDeps } from '../../lib/umpp/host';
 import type { UmppCapabilities } from '../../api/types';
@@ -138,7 +137,6 @@ export default function UmppWorkbench() {
   const hasFiles = (e: React.DragEvent): boolean => [...(e.dataTransfer?.types ?? [])].includes('Files');
 
   const plan = useMemo(() => (result ? buildPlan(result, profile) : null), [result, profile]);
-  const markers = useMemo(() => (result ? markersFor(name || 'input', result, { markerPattern: profile.markerPattern }) : []), [result, name, profile.markerPattern]);
   const scriptUsers = useMemo(() => (result ? collectUsers(result.commands, profile.markerPattern, profile.defaultUser) : []), [result, profile.markerPattern, profile.defaultUser]);
   const macros = useMemo(() => (result ? Object.keys(result.defines).filter((m) => !/^__/.test(m)) : []), [result]);
   const problems = result?.diagnostics ?? [];
@@ -150,7 +148,9 @@ export default function UmppWorkbench() {
     [result, profile.defineValues, profile.ignoredNames, profile.defineNames, profile.definePatterns],
   );
   const [reveal, setReveal] = useState<{ line: number; name?: string; nonce: number } | null>(null);
-  const [viewer, setViewer] = useState<{ file: string; line: number; name?: string } | null>(null);
+  /** the file shown in the editor: null is the main file, else the path of an included file */
+  const [active, setActive] = useState<string | null>(null);
+  const [filterTo, setFilterTo] = useState<{ name: string; nonce: number } | null>(null);
 
   /** Change the active profile's define settings; kept with the profile (saved quietly). */
   const editProfile = (change: (p: Profile) => Profile): void => {
@@ -158,11 +158,50 @@ export default function UmppWorkbench() {
     setProfiles(next);
     if (engine && sid) void saveProfiles(profileStore(engine, sid), next).catch((e) => useUi.getState().toast('error', e instanceof Error ? e.message : 'Could not save the profiles'));
   };
+  const mainName = name || 'input';
   const jump = (loc: UseLoc, n: string): void => {
-    if (loc.file === (name || 'input')) {
-      setViewer(null);
-      setReveal({ line: loc.line, name: n, nonce: Date.now() + Math.random() });
-    } else setViewer({ file: loc.file, line: loc.line, name: n });
+    setActive(loc.file === mainName ? null : loc.file);
+    setReveal({ line: loc.line, name: n, nonce: Date.now() + Math.random() });
+  };
+  // a new main file starts again from the main file
+  useEffect(() => setActive(null), [name]);
+  /** F12 / Ctrl-click: the place the name is #define'd (the last #define, where it is in effect). */
+  const goToDefinition = (n: string): void => {
+    const d = report?.defined.find((x) => x.name === n);
+    if (d?.at) return jump(d.at, n);
+    setTab('defines');
+    setFilterTo({ name: n, nonce: Date.now() + Math.random() });
+    const why = d ? `${n} is set by ${d.whereKind}, not by a #define in a file` : report?.undefinedSyms.some((u) => u.name === n) ? `${n} has no #define in these files` : `${n} is not a define`;
+    const missing = (result?.includes ?? []).filter((i) => !i.resolved).map((i) => i.name);
+    setFmtNote(missing.length ? `${why}. Not found: ${[...new Set(missing)].join(', ')} (it may be defined there).` : why);
+  };
+  const overrideName = (n: string): void => {
+    setTab('defines');
+    setFilterTo({ name: n, nonce: Date.now() + Math.random() });
+  };
+
+  // the files of this script as tabs: the main file, then everything it includes, in order
+  const fileTabs = useMemo(() => {
+    const out: { key: string | null; label: string; title: string; missing?: boolean }[] = [{ key: null, label: mainName.slice(mainName.lastIndexOf('/') + 1), title: mainName }];
+    const seen = new Set<string>();
+    for (const i of result?.includes ?? []) {
+      if (seen.has(i.name)) continue;
+      seen.add(i.name);
+      if (i.resolved) {
+        if (i.resolved !== mainName && !out.some((o) => o.key === i.resolved)) out.push({ key: i.resolved, label: i.resolved.slice(i.resolved.lastIndexOf('/') + 1), title: i.resolved });
+      } else out.push({ key: `missing:${i.name}`, label: i.name, title: `${i.name} was not found; choose it to add it`, missing: true });
+    }
+    return out;
+  }, [result, mainName]);
+  const poolKey = (p: string): string | undefined => Object.keys(files).find((k) => k === p) ?? Object.keys(files).find((k) => k.replace(/^\.\//, '') === p.replace(/^\.\//, ''));
+  const shownFile = active !== null && fileTabs.some((t) => t.key === active) ? active : null;
+  const shownKey = shownFile === null ? undefined : poolKey(shownFile);
+  const shownText = shownFile === null ? text : shownKey !== undefined ? files[shownKey] : result?.trace?.sources[shownFile] ?? '';
+  const markers = useMemo(() => (result ? markersFor(shownFile ?? (name || 'input'), result, { markerPattern: profile.markerPattern }) : []), [result, name, shownFile, profile.markerPattern]);
+  const shownReadOnly = shownFile !== null && shownKey === undefined;
+  const editShown = (v: string): void => {
+    if (shownFile === null) setText(v);
+    else if (shownKey !== undefined) setFiles((x) => ({ ...x, [shownKey]: v }));
   };
   const without = (list: string[], n: string): string[] => list.filter((x) => x !== n);
 
@@ -256,8 +295,38 @@ export default function UmppWorkbench() {
         <IncludesStrip includes={result?.includes ?? []} onChoose={chooseIncludes} />
         <div className="um-body">
           <div className="um-left">
+            {fileTabs.length > 1 && (
+              <div className="um-tabs um-filetabs" role="tablist" aria-label="Files of this script">
+                {fileTabs.map((t) => (
+                  <button
+                    key={t.key ?? 'main'}
+                    type="button"
+                    role="tab"
+                    aria-selected={!t.missing && t.key === shownFile}
+                    title={t.title}
+                    className={t.missing ? 'um-tab-missing' : undefined}
+                    onClick={() => (t.missing ? picker.current?.click() : setActive(t.key))}
+                  >
+                    {t.label}{t.missing ? ' (missing)' : ''}
+                  </button>
+                ))}
+              </div>
+            )}
             <Suspense fallback={<div className="um-pane" role="status">Loading editor...</div>}>
-              <UmppEditor value={text} onChange={setText} formatOptions={getFormatOptions()} onFormatNotice={setFmtNote} highlight={{ macros, strictAdam: profile.strictAdam, markerPattern: profile.markerPattern }} markers={markers} reveal={reveal} />
+              <UmppEditor
+                key={`${shownFile ?? ''}|${shownReadOnly}`}
+                value={shownText}
+                onChange={editShown}
+                readOnly={shownReadOnly}
+                ariaLabel={shownFile === null ? 'Mushcode source' : `Mushcode source of ${shownFile}`}
+                formatOptions={getFormatOptions()}
+                onFormatNotice={setFmtNote}
+                highlight={{ macros, strictAdam: profile.strictAdam, markerPattern: profile.markerPattern }}
+                markers={markers}
+                reveal={reveal}
+                onGoToDefinition={goToDefinition}
+                onOverride={overrideName}
+              />
             </Suspense>
           </div>
           <div className="um-right">
@@ -295,13 +364,13 @@ export default function UmppWorkbench() {
                   onUnignore={(n) => editProfile((p) => ({ ...p, ignoredNames: without(p.ignoredNames, n) }))}
                   onTreatAsDefine={(n) => editProfile((p) => ({ ...p, defineNames: p.defineNames.includes(n) ? p.defineNames : [...p.defineNames, n] }))}
                   onJump={jump}
+                  focusName={filterTo}
+                  missingIncludes={[...new Set((result?.includes ?? []).filter((i) => !i.resolved).map((i) => i.name))]}
+                  onChooseInclude={() => picker.current?.click()}
                 />
               )}
               {tab === 'dry' && plan && <pre className="um-pre">{report && definesSummaryText(report) ? `${definesSummaryText(report)}\n\n` : ''}{dryRun(plan, redactedProfile(profile))}</pre>}
             </div>
-            {viewer && result?.trace && (
-              <SourceViewer file={viewer.file} text={result.trace.sources[viewer.file] ?? files[viewer.file] ?? ''} line={viewer.line} name={viewer.name} onClose={() => setViewer(null)} />
-            )}
           </div>
         </div>
         </>

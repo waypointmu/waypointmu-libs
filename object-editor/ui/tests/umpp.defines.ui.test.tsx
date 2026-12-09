@@ -59,7 +59,7 @@ describe('Defines tab', () => {
     expect(screen.getByRole('tab', { name: 'Defines (1 undefined)' })).toBeInTheDocument();
     // attribute names are not offered as defines
     expect(within(sec).queryByText('CMD_THING_0')).toBeNull();
-    expect(within(screen.getByText(/Other names used in capitals/).closest('details')!).getByText('CMD_THING_0')).toBeInTheDocument();
+    expect(within(screen.getByText(/Attribute names, not defines/).closest('details')!).getByText('CMD_THING_0')).toBeInTheDocument();
   });
 
   it('assigns a value: commands change, the tab label clears, the value is saved in the profile', async () => {
@@ -113,15 +113,17 @@ describe('Defines tab', () => {
     expect(JSON.parse(saved[saved.length - 1]).profiles[0].defineValues).toEqual({});
   });
 
-  it('jumps: a definition in an include opens the read-only viewer, a use moves the editor cursor', async () => {
+  it('jumps: a definition in an include opens that file as a tab with the line selected, a use moves the editor cursor', async () => {
     const user = userEvent.setup();
     await open(user);
     const sec = await screen.findByLabelText('Defined');
     await user.click(await within(sec).findByRole('button', { name: 'Go to the definition of SIZE at inc.h:2' }));
-    const viewer = await screen.findByRole('region', { name: 'Included file inc.h' });
-    expect(within(viewer).getByText('#define SIZE 3').closest('[aria-current]')).not.toBeNull();
-    await user.click(within(viewer).getByRole('button', { name: 'Close inc.h' }));
-    expect(screen.queryByRole('region', { name: 'Included file inc.h' })).toBeNull();
+    const fileTab = await screen.findByRole('tab', { name: 'inc.h' });
+    expect(fileTab).toHaveAttribute('aria-selected', 'true');
+    const incView = EditorView.findFromDOM(document.querySelector('.cm-content') as HTMLElement)!;
+    expect(incView.state.doc.toString()).toContain('#define SIZE 3');
+    expect(incView.state.doc.lineAt(incView.state.selection.main.from).number).toBe(2);
+    await user.click(screen.getByRole('tab', { name: 'main.mush' }));
     // a use in the open file
     const nd = screen.getByLabelText('Not defined');
     await user.click(within(nd).getByRole('button', { name: /ACME_OBJ: used 6 times/ }));
@@ -146,7 +148,7 @@ describe('Defines tab', () => {
 
   it('Treat as a define lists a capitalised name from the weak list', async () => {
     const user = userEvent.setup();
-    await open(user, '&A me=[v(SOME_WORD)]\n&B me=SOME_WORD\n');
+    await open(user, '&A me=say SOME_WORD\n&B me=say SOME_WORD\n');
     expect(screen.getByRole('tab', { name: 'Defines' })).toBeInTheDocument();
     await user.click(await screen.findByText(/Other names used in capitals/));
     await user.click(screen.getByRole('button', { name: 'Treat SOME_WORD as a define' }));
@@ -199,3 +201,39 @@ describe('Defines tab', () => {
     expect(within(dlg).getByRole('button', { name: 'Start upload' })).toBeEnabled();
   });
 });
+
+describe('files of the script as tabs, and go to definition', () => {
+  it('shows the main file and each include as tabs, and edits an included file in place', async () => {
+    const user = userEvent.setup();
+    await open(user);
+    expect(await screen.findByRole('tab', { name: 'main.mush' })).toHaveAttribute('aria-selected', 'true');
+    await user.click(await screen.findByRole('tab', { name: 'inc.h' }));
+    const view = EditorView.findFromDOM(document.querySelector('.cm-content') as HTMLElement)!;
+    expect(view.state.doc.toString()).toBe(INC);
+    view.dispatch({ changes: { from: view.state.doc.length, insert: '#define EXTRA 9\n' } });
+    await user.click(await screen.findByRole('tab', { name: /Defines/ }));
+    expect(await screen.findByText('EXTRA')).toBeInTheDocument();
+  });
+
+  it('a missing include is a tab you can fill, and the Defines tab says definitions may be in it', async () => {
+    const user = userEvent.setup();
+    render(<UmppWorkbench />);
+    await user.upload(screen.getByLabelText('Open a mushcode file'), file('main.mush', MAIN));
+    expect(await screen.findByRole('tab', { name: /inc\.h \(missing\)/ })).toBeInTheDocument();
+    await user.click(await screen.findByRole('tab', { name: /Defines/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/inc\.h was not found/);
+  });
+
+  it('F12 on a name goes to its #define in the included file', async () => {
+    const user = userEvent.setup();
+    await open(user);
+    await user.click(await screen.findByRole('tab', { name: 'main.mush' }));
+    const view = EditorView.findFromDOM(document.querySelector('.cm-content') as HTMLElement)!;
+    const at = view.state.doc.toString().indexOf('SIZE');
+    view.dispatch({ selection: { anchor: at + 1 } });
+    view.contentDOM.focus();
+    await user.keyboard('{F12}');
+    expect(await screen.findByRole('tab', { name: 'inc.h' })).toHaveAttribute('aria-selected', 'true');
+  });
+});
+

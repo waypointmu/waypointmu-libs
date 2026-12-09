@@ -275,7 +275,7 @@ The profile editor (create, duplicate, delete, per-user entries) is `components/
 
 The tab summarises every macro the scripts use, over the whole run: the open file, the whole include
 tree, the profile's `-D` list and the values given in the tab. Code: `lib/umpp/symbols.ts` (analysis),
-`components/umpp/DefinesPanel.tsx`, `SourceViewer.tsx`. The parser records what it did when called
+`components/umpp/DefinesPanel.tsx`. The parser records what it did when called
 with `trace: true` (`ParseResult.trace`: each define with file, line and include chain, each `#undef`,
 each `#if`/`#ifdef`/`#ifndef`/`#elif` with the names it tested and whether the branch was taken, each
 macro expansion with its place, and the text of every file read). Tracing never changes the output.
@@ -287,13 +287,19 @@ macro expansion with its place, and the text of every file read). Tracing never 
   Ignore, Not a define. A name that was given a value stays in the section as `assigned` (with Remove),
   so the value can be changed; it counts its uses.
 * *Defined*: value, where (`file:line via main:3 > inc:1`, a link: in the open file the cursor moves and
-  selects the name; in an included file a read-only viewer opens under the tabs), `-D`/profile
+  selects the name; in an included file that file's tab opens with the line selected), `-D`/profile
   definitions, redefinitions and `#undef`, uses, and an *Override* box. An overridden name shows the
   `overridden` badge and Reset.
 * *Conditional flags*: every name a condition tests, whether it is defined, how many tested blocks are
   on or off, and links to the tests. An undefined flag is also in *Not defined* (badge "tested by
   #ifdef") because that is where its value is given.
-* Collapsed: *Other names used in capitals* (Treat as a define / Ignore) and *Ignored names* (Restore).
+* Collapsed: *Attribute names, not defines* (names that only stand where an attribute name goes:
+  `&NAME obj=`, `obj/NAME`, the attribute argument of `xget`, `hasattr`, `default`, `v` and the like;
+  never offered as defines, with Treat as a define if one is), *Other names used in capitals* (Treat as
+  a define / Ignore) and *Ignored names* (Restore). A name used both as an object and as an attribute
+  stays a candidate, with the reason.
+* If an `#include` was not found, a notice above the lists says definitions in it are not seen, with
+  Choose file....
 * A filter box and "Show only problems" (hides defined names without trouble, defined flags and the
   weak list).
 
@@ -376,3 +382,15 @@ unresolved, non-ignored name; a warning is never a blocker.
 includes), `umpp.uploader.test.ts` (fake game: order, rate, errors, stop/cancel, `@su`, reconnect,
 launcher, password scrubbing), `umpp.profiles.test.ts` (load/save/migrate/corrupt, version 3 fields), `umpp.symbols.test.ts` (trace, overrides, the heuristic), `umpp.defines.ui.test.tsx` (the Defines tab),
 `umpp.ui.test.tsx` (screen), `umpp.includes.test.tsx` (include resolution order, Open folder, Choose file..., drop), `umpp.users.test.ts` / `umpp.users.ui.test.tsx` (user table), `umpp.region.test.ts` (expand/collapse of commands in a source, generated files), `editor.contextmenu.test.tsx`, `tests/upload.test.ts` (the operations).
+
+
+## 5b. Files as tabs, go to definition
+
+Above the editor there is one tab for the main file and one for every file it includes (nested ones
+too, in the order the run met them). An included file from the pool is edited in place (the pool keeps
+the change and the run starts again); one the host read from disk is shown read-only. A missing
+include is an italic `name (missing)` tab: it opens the file picker. **F12** or **Ctrl/Cmd-click** on a
+name goes to the place it is `#define`d, in whichever file that is; with no `#define` in a file (a `-D`
+option, the profile, or nothing) the Defines tab opens filtered to the name and the status line says
+why, and which includes were not found. **Shift-F12** opens the Defines tab on the name, where the
+override box is. Code: `UmppEditor.tsx` (keys, click), `UmppWorkbench.tsx` (tabs, `goToDefinition`).

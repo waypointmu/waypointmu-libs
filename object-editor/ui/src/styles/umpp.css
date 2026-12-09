@@ -90,3 +90,7 @@
 /* open and save through the system's panels (FileBar) */
 .um-dirty { color: var(--ui-accent, currentColor); }
 .um-unsaved { flex: none; display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-bottom: 1px solid var(--ui-border); background: var(--ui-panel); }
+
+.um-filetabs { overflow-x: auto; white-space: nowrap; }
+.um-tab-missing { font-style: italic; color: var(--ui-warn, #d9a441) !important; }
+.um-missing-inc { display: flex; gap: 8px; align-items: center; margin: 4px 0; }

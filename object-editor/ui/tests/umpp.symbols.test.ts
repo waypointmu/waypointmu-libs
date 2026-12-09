@@ -103,10 +103,10 @@ describe('undefined candidates', () => {
     expect(u.confidence).toBe('high');
     expect(u.uses).toBe(12);
     expect(u.useAt[0]).toMatchObject({ file: 'main.umpp', line: 1 });
-    // attribute names are not candidates; they are in the weak list
+    // attribute names are not candidates: they are listed as attributes
     expect(rep.undefinedSyms.map((x) => x.name)).toEqual(['ACME_OBJ']);
-    expect(rep.weak.map((x) => x.name)).toContain('CMD_THING_0');
-    expect(rep.weak.map((x) => x.name)).toContain('FN_SHOW');
+    expect(rep.attributes.map((x) => x.name)).toContain('CMD_THING_0');
+    expect(rep.attributes.map((x) => x.name)).toContain('FN_SHOW');
   });
   it('detects the other object positions', () => {
     const t = ['@set OBJ_A/FLAG=1', '@trigger OBJ_B/GO', '@fo OBJ_C=say hi', '&X me=[get(OBJ_D/DATA)][xget(OBJ_E,DATA)][name(OBJ_F)]', '@dolist OBJ_G=say ##'].join('\n');
@@ -188,5 +188,26 @@ describe('undefined candidates', () => {
     const e = describeDefines(run(NPC, { overrides: { ACME_OBJ: '#9' } }, { values: { ACME_OBJ: '#9' } }).rep);
     expect(e.values[0]).toMatch(/^ACME_OBJ = #9/);
     expect(e.warnings).toEqual([]);
+  });
+});
+
+describe('attribute names are not offered as defines', () => {
+  const src = [
+    '&CMD_NPC_LIST NPCSYS_OBJ=$+npc/list:@pemit %#=[default(%#/NPC_CONSENT,none)]',
+    '&CMD_NPC_STOP NPCSYS_OBJ=$+npc/stop:&NPC_CONSENT %#=none;@set %#/NPC_CONSENT=no_command',
+    '@set NPCSYS_OBJ/CREDITS=no_command',
+    'think [xget(NPCSYS_OBJ,NPC_RATING)] [hasattr(NPCSYS_OBJ,NPC_MINOR)]',
+  ].join('\n');
+  it('names that only stand where an attribute goes are listed apart, not as defines', () => {
+    const { rep } = run(src);
+    const names = [...rep.undefinedSyms, ...rep.weak].map((x) => x.name);
+    expect(names).toContain('NPCSYS_OBJ');
+    for (const a of ['CMD_NPC_LIST', 'CMD_NPC_STOP', 'NPC_CONSENT', 'CREDITS', 'NPC_RATING', 'NPC_MINOR']) expect(names).not.toContain(a);
+    expect(rep.attributes.map((x) => x.name)).toEqual(expect.arrayContaining(['CMD_NPC_LIST', 'NPC_CONSENT', 'NPC_RATING', 'NPC_MINOR']));
+  });
+  it('a name used both as an object and as an attribute stays a candidate, with the reason', () => {
+    const { rep } = run('&X FOO_OBJ=1\n@set FOO_OBJ/FOO_OBJ=1\n@chown FOO_OBJ=me\n&FOO_OBJ me=2');
+    const u = rep.undefinedSyms.find((x) => x.name === 'FOO_OBJ');
+    expect(u).toBeTruthy();
   });
 });

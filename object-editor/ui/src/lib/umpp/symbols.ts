@@ -108,6 +108,8 @@ export interface SymbolReport {
   weak: WeakSymbol[];
   flags: FlagSymbol[];
   ignored: string[];
+  /** capitalised names that only ever stand where an attribute name goes (&NAME, obj/NAME, get(obj,NAME)): never offered as defines */
+  attributes: { name: string; uses: number }[];
 }
 
 const IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -132,6 +134,12 @@ const reObjFn = new RegExp(`(?<![A-Za-z0-9_])(?:${OBJECT_FUNCTIONS.join('|')})\\
 const reSlash = new RegExp(`(?<![A-Za-z0-9_%<])(${reCap})/(?=[A-Za-z_<*0-9])`, 'g');
 const reAmp = new RegExp(`^\\s*&\\S+\\s+(${reCap})\\s*=`);
 const reVerb = new RegExp(`^\\s*@([A-Za-z_]+)(?:/[A-Za-z_]+)*\\s+(${reCap})(?=[/=\\s]|$)`);
+/** Where an attribute name goes: `&NAME obj=`, `obj/NAME`, and the attribute argument of the attribute functions. */
+const reAmpAttr = /^\s*&([A-Za-z_][A-Za-z0-9_.-]*)/;
+const reSlashAttr = new RegExp(`(?<=[A-Za-z0-9_%#!@]/)(${reCap})(?![A-Za-z0-9_])`, 'g');
+const ATTR_SECOND = ['xget', 'hasattr', 'hasattrp', 'hasattrval', 'hasattrpval', 'nattr', 'nattrp', 'attrib_get', 'attrib_set', 'wildgrep', 'udefault'];
+const reAttrArg2 = new RegExp(`(?<![A-Za-z0-9_])(?:${ATTR_SECOND.join('|')})\\([^,()]*,\\s*(${reCap})(?=\\s*[,)])`, 'gi');
+const reAttrArg1 = new RegExp(`(?<![A-Za-z0-9_])(?:v|r|setq_attr)\\(\\s*(${reCap})(?=\\s*[,)])`, 'gi');
 const reToken = /(?<![A-Za-z0-9_%<#])[A-Z][A-Z0-9_]*(?![A-Za-z0-9_])/g;
 
 const compile = (patterns: string[] | undefined): RegExp[] => {
@@ -157,7 +165,7 @@ export const exprNames = (arg: string): string[] => {
 };
 
 export function analyzeSymbols(result: ParseResult, input: SymbolInput = {}): SymbolReport {
-  const empty: SymbolReport = { defined: [], undefinedSyms: [], assigned: [], weak: [], flags: [], ignored: [...(input.ignoredNames ?? [])].sort() };
+  const empty: SymbolReport = { defined: [], undefinedSyms: [], assigned: [], weak: [], flags: [], ignored: [...(input.ignoredNames ?? [])].sort(), attributes: [] };
   const tr = result.trace;
   if (!tr) return empty;
   const values = input.values ?? {};
@@ -260,11 +268,11 @@ export function analyzeSymbols(result: ParseResult, input: SymbolInput = {}): Sy
   flags.sort((a, b) => a.name.localeCompare(b.name));
 
   // ---- used, never defined: from the commands as they would be uploaded
-  type Acc = { all: number; obj: number; attrOnly: number; at: UseLoc[]; reasons: Set<string> };
+  type Acc = { all: number; obj: number; attr: number; attrOnly: number; at: UseLoc[]; reasons: Set<string> };
   const acc = new Map<string, Acc>();
   const get = (n: string): Acc => {
     let a = acc.get(n);
-    if (!a) acc.set(n, (a = { all: 0, obj: 0, attrOnly: 0, at: [], reasons: new Set() }));
+    if (!a) acc.set(n, (a = { all: 0, obj: 0, attr: 0, attrOnly: 0, at: [], reasons: new Set() }));
     return a;
   };
   const lineOf = (file: string, from: number, to: number, name: string): number => {
@@ -293,12 +301,19 @@ export function analyzeSymbols(result: ParseResult, input: SymbolInput = {}): Sy
     if (m && !NOT_OBJECT_COMMANDS.has(m[1].toLowerCase())) note(m[2], `@${m[1].toLowerCase()} object`, m.index + m[0].lastIndexOf(m[2]), whys);
     for (const x of t.matchAll(reSlash)) note(x[1], 'OBJ/ATTR', x.index, whys);
     for (const x of t.matchAll(reObjFn)) note(x[1], 'function argument', x.index + x[0].lastIndexOf(x[1]), whys);
+    // the places in this command where an attribute name stands
+    const attrPos = new Set<number>();
+    const am = reAmpAttr.exec(t);
+    if (am) attrPos.add(am.index + am[0].lastIndexOf(am[1]));
+    for (const x of t.matchAll(reSlashAttr)) attrPos.add(x.index);
+    for (const re of [reAttrArg2, reAttrArg1]) for (const x of t.matchAll(re)) attrPos.add(x.index + x[0].lastIndexOf(x[1]));
     for (const x of t.matchAll(reToken)) {
       const name = x[0];
       if (t[x.index + name.length] === '(') continue;
       const inObj = objPos.has(`${name}@${x.index}`);
       const a = get(name);
       a.all++;
+      if (attrPos.has(x.index) && !inObj) a.attr++;
       if (inObj) {
         a.obj++;
         for (const w of whys.get(name) ?? []) a.reasons.add(w);
@@ -311,6 +326,7 @@ export function analyzeSymbols(result: ParseResult, input: SymbolInput = {}): Sy
   const weak: WeakSymbol[] = [];
   const done = new Set<string>();
   const flagNames = new Set(flags.filter((f) => !f.defined).map((f) => f.name));
+  const attributes: { name: string; uses: number }[] = [];
   for (const f of flags) {
     if (f.defined || ignored.has(f.name) || hasValue(f.name)) continue;
     done.add(f.name);
@@ -332,12 +348,20 @@ export function analyzeSymbols(result: ParseResult, input: SymbolInput = {}): Sy
       continue;
     }
     if (NOT_OBJECTS.has(name) || KNOWN_WORDS.has(name)) continue;
+    // a name that stands where an attribute goes, and never where an object goes, is an attribute
+    if (a.attr > 0 && a.obj === 0) {
+      attributes.push({ name, uses: a.all });
+      continue;
+    }
     if (a.obj > 0 && shaped(name)) {
       const only = a.obj === a.all;
       objects.push({
         name,
         confidence: only && a.all >= 2 ? 'high' : 'medium',
-        reasons: [`used as an object (${[...a.reasons].join(', ')}) ${a.obj} of ${a.all} time(s)`, only ? 'only ever in an object position' : 'also used in other positions'],
+        reasons: [
+          `used as an object (${[...a.reasons].join(', ')}) ${a.obj} of ${a.all} time(s)`,
+          only ? 'only ever in an object position' : a.attr > 0 ? `also used as an attribute name ${a.attr} time(s)` : 'also used in other positions',
+        ],
         uses: a.all,
         useAt: a.at,
       });
@@ -360,7 +384,8 @@ export function analyzeSymbols(result: ParseResult, input: SymbolInput = {}): Sy
     if (!events.has(n) && !assigned.some((x) => x.name === n)) assigned.push({ name: n, value: values[n], uses: 0, useAt: [] });
   }
   assigned.sort((a, b) => a.name.localeCompare(b.name));
-  return { defined, undefinedSyms: [...objects, ...undefinedSyms], assigned, weak: weak.slice(0, 300), flags, ignored: [...ignored].sort() };
+  attributes.sort((a, b) => b.uses - a.uses || a.name.localeCompare(b.name));
+  return { defined, undefinedSyms: [...objects, ...undefinedSyms], assigned, weak: weak.slice(0, 300), flags, ignored: [...ignored].sort(), attributes };
 }
 
 function flagEffect(defined: boolean, tests: FlagTest[]): string {

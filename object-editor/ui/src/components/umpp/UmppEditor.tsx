@@ -65,14 +65,26 @@ export interface UmppEditorProps {
   formatOptions?: import('../../lib/format').FormatOptions;
   /** Told after Expand / Collapse when commands were left as they were. */
   onFormatNotice?(message: string): void;
+  /** The file cannot be changed here (read from disk by the host). */
+  readOnly?: boolean;
+  /** F12 or Ctrl/Cmd-click on a name: go to the place it is #define'd. */
+  onGoToDefinition?(name: string): void;
+  /** Shift-F12: set a value that replaces the name's #define for uploads. */
+  onOverride?(name: string): void;
 }
 
 /** CodeMirror over an UMPP source: highlighting and a gutter marker for each diagnostic. */
-export default function UmppEditor({ value, onChange, highlight, markers, ariaLabel = 'Mushcode source', formatOptions, onFormatNotice, reveal }: UmppEditorProps) {
+export default function UmppEditor({ value, onChange, highlight, markers, ariaLabel = 'Mushcode source', formatOptions, onFormatNotice, reveal, readOnly, onGoToDefinition, onOverride }: UmppEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
-  const cb = useRef({ onChange, highlight, formatOptions, onFormatNotice });
-  cb.current = { onChange, highlight, formatOptions, onFormatNotice };
+  const cb = useRef({ onChange, highlight, formatOptions, onFormatNotice, onGoToDefinition, onOverride });
+  cb.current = { onChange, highlight, formatOptions, onFormatNotice, onGoToDefinition, onOverride };
+  /** The name under the cursor (or the click). */
+  const nameAt = (v: EditorView, pos: number): string | null => {
+    const w = v.state.wordAt(pos);
+    const t = w ? v.state.sliceDoc(w.from, w.to) : '';
+    return /^[A-Za-z_][A-Za-z0-9_]*$/.test(t) ? t : null;
+  };
   const hooks = useRef<() => FormatHooks>(() => ({
     options: () => cb.current.formatOptions,
     notice: (m) => cb.current.onFormatNotice?.(m),
@@ -93,6 +105,23 @@ export default function UmppEditor({ value, onChange, highlight, markers, ariaLa
             { key: 'Shift-Alt-f', run: (v) => (reformatRegion(v, 'expand', v.state.selection.main.empty ? 'all' : 'selection', hooks()), true), preventDefault: true },
             { key: 'Shift-Alt-c', run: (v) => (reformatRegion(v, 'compact', v.state.selection.main.empty ? 'all' : 'selection', hooks()), true), preventDefault: true },
           ]),
+          // F12 / Ctrl-click or Cmd-click: where the name is #define'd. Shift-F12: override its value.
+          keymap.of([
+            { key: 'F12', run: (v) => { const n = nameAt(v, v.state.selection.main.head); if (n) cb.current.onGoToDefinition?.(n); return true; }, preventDefault: true },
+            { key: 'Shift-F12', run: (v) => { const n = nameAt(v, v.state.selection.main.head); if (n) cb.current.onOverride?.(n); return true; }, preventDefault: true },
+          ]),
+          EditorView.domEventHandlers({
+            mousedown: (e, v) => {
+              if (!(e.metaKey || e.ctrlKey) || e.button !== 0) return false;
+              const pos = v.posAtCoords({ x: e.clientX, y: e.clientY });
+              const n = pos === null ? null : nameAt(v, pos);
+              if (!n) return false;
+              e.preventDefault();
+              cb.current.onGoToDefinition?.(n);
+              return true;
+            },
+          }),
+          ...(readOnly ? [EditorState.readOnly.of(true), EditorView.editable.of(true)] : []),
           keymap.of([...searchKeymap, ...historyKeymap, ...defaultKeymap]),
           history(),
           drawSelection(),

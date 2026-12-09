@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { AssignedSymbol, DefinedSymbol, FlagSymbol, SymbolReport, UndefinedSymbol, UseLoc, WeakSymbol } from '../../lib/umpp/symbols';
 
 export interface DefinesPanelProps {
@@ -11,6 +11,11 @@ export interface DefinesPanelProps {
   onUnignore(name: string): void;
   onTreatAsDefine(name: string): void;
   onJump(loc: UseLoc, name: string): void;
+  /** filter the list to this name (F12 on a name with no #define, Shift-F12); a new nonce repeats it */
+  focusName?: { name: string; nonce: number } | null;
+  /** #include files that were not found: the missing definitions may be in them */
+  missingIncludes?: string[];
+  onChooseInclude?(): void;
 }
 
 const where = (l: UseLoc): string => `${l.file}:${l.line}`;
@@ -80,8 +85,13 @@ function Uses({ name, count, at, onJump }: { name: string; count: number; at: Us
 
 const badgeText: Record<UndefinedSymbol['confidence'], string> = { high: 'likely', medium: 'possible', flag: 'tested by #ifdef', marked: 'marked by you' };
 
-export function DefinesPanel({ report, onValue, onReset, onIgnore, onUnignore, onTreatAsDefine, onJump }: DefinesPanelProps) {
+export function DefinesPanel({ report, onValue, onReset, onIgnore, onUnignore, onTreatAsDefine, onJump, focusName, missingIncludes = [], onChooseInclude }: DefinesPanelProps) {
   const [filter, setFilter] = useState('');
+  useEffect(() => {
+    if (focusName) setFilter(focusName.name);
+    // a new nonce is a new request
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusName?.nonce]);
   const [problems, setProblems] = useState(false);
   const f = filter.trim().toLowerCase();
   const match = (n: string): boolean => f === '' || n.toLowerCase().includes(f);
@@ -100,6 +110,12 @@ export function DefinesPanel({ report, onValue, onReset, onIgnore, onUnignore, o
         <label className="um-inline"><input type="checkbox" checked={problems} onChange={(e) => setProblems(e.target.checked)} />Show only problems</label>
       </div>
       {none && <p className="um-note">The scripts define and use no names yet.</p>}
+      {missingIncludes.length > 0 && (
+        <div className="um-status um-missing-inc" role="alert">
+          {missingIncludes.join(', ')} {missingIncludes.length === 1 ? 'was' : 'were'} not found, so any #define in {missingIncludes.length === 1 ? 'it is' : 'them are'} not seen.
+          {onChooseInclude && <button type="button" onClick={onChooseInclude}>Choose file...</button>}
+        </div>
+      )}
 
       <section aria-label="Not defined">
         <h3>Not defined ({report.undefinedSyms.length})</h3>
@@ -140,8 +156,8 @@ export function DefinesPanel({ report, onValue, onReset, onIgnore, onUnignore, o
               <code>{d.name}{d.args !== undefined ? `(${d.args})` : ''}</code>
               <span className="um-defvalue" title={d.value}>{d.value === '' ? '(empty)' : d.value}</span>
               {d.at ? (
-                <button type="button" className="um-link" aria-label={`Go to the definition of ${d.name} at ${where(d.at)}`} onClick={() => onJump(d.at!, d.name)}>
-                  {where(d.at)}{chain(d.at)}
+                <button type="button" className="um-link" aria-label={`Go to the definition of ${d.name} at ${where(d.at)}`} title="Go to the #define" onClick={() => onJump(d.at!, d.name)}>
+                  defined at {where(d.at)}{chain(d.at)}
                 </button>
               ) : (
                 <span className="um-note">{d.whereKind}</span>
@@ -192,6 +208,21 @@ export function DefinesPanel({ report, onValue, onReset, onIgnore, onUnignore, o
                 <Uses name={w.name} count={w.uses} at={w.useAt} onJump={onJump} />
                 <button type="button" aria-label={`Treat ${w.name} as a define`} onClick={() => onTreatAsDefine(w.name)}>Treat as a define</button>
                 <button type="button" aria-label={`Ignore ${w.name}`} onClick={() => onIgnore(w.name)}>Ignore</button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      {report.attributes.length > 0 && !problems && (
+        <details className="um-weak">
+          <summary>Attribute names, not defines ({report.attributes.length})</summary>
+          <p className="um-note">These only stand where an attribute name goes (&amp;NAME, obj/NAME, get(obj,NAME)), so they are not offered as defines.</p>
+          <ul className="um-deflist">
+            {report.attributes.filter((a) => match(a.name)).map((a) => (
+              <li key={a.name} className="um-defrow">
+                <code>{a.name}</code> <span className="um-note">used {a.uses} time{a.uses === 1 ? '' : 's'}</span>
+                <button type="button" aria-label={`Treat ${a.name} as a define`} onClick={() => onTreatAsDefine(a.name)}>Treat as a define</button>
               </li>
             ))}
           </ul>
