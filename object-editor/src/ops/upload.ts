@@ -42,7 +42,7 @@ export interface UmppCapabilities extends UmppResult {
 
 /** What the extension has on its machine. Every member is optional: a client without it says so. */
 export interface UmppHost {
-  character?(): string | undefined;
+  character?(sessionId: string): string | undefined;
   profiles?: {
     kind: 'shared' | 'file' | 'kv';
     load(): Promise<string | undefined>;
@@ -51,7 +51,7 @@ export interface UmppHost {
   };
   readFile?(path: string): Promise<string | undefined>;
   exec?(spec: ExecSpec): Promise<{ exitCode: number | null; stdout: string; stderr: string; timedOut: boolean }>;
-  reconnect?(user: string, password: string): Promise<void>;
+  reconnect?(sessionId: string, user: string, password: string): Promise<void>;
 }
 
 export interface UmppOps {
@@ -89,14 +89,14 @@ const MAX_TIMEOUT = 120_000;
 
 export function createUmppOps(deps: Deps, queues: Queues, host: UmppHost = {}): UmppOps {
   return {
-    async umppCapabilities() {
+    async umppCapabilities(sid) {
       return {
         ok: true,
         exec: !!host.exec,
         reconnect: !!host.reconnect,
         readFile: !!host.readFile,
         profiles: host.profiles ? host.profiles.kind : 'none',
-        character: host.character?.() ?? '',
+        character: host.character?.(sid) ?? '',
       };
     },
 
@@ -169,10 +169,10 @@ export function createUmppOps(deps: Deps, queues: Queues, host: UmppHost = {}): 
       }
     },
 
-    async umppReconnect(_sid, user, password) {
+    async umppReconnect(sid, user, password) {
       if (!host.reconnect) return unsupported('logging in again');
       try {
-        await host.reconnect(String(user), String(password));
+        await host.reconnect(sid, String(user), String(password));
         return { ok: true };
       } catch (e) {
         return { ok: false, error: scrub(msg(e), String(password)), code: 'error' };

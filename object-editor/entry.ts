@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The object editor extension: it offers its screen (ui/, built to editor.html; the package folder is dist/) to the world it
-// runs in and carries out what the screen asks with the editor's operations (src/ops), which read and
-// change the game through quiet reads. One realm per world, so it can only ever act on its own.
+// The object editor extension: it offers its screen (ui/, built to editor.html; the package folder is dist/) to the
+// whole client and carries out what the screen asks with the editor's operations (src/ops), which read and
+// change the game through quiet reads. It is a client-level, official package: one realm for every world, and the
+// screen's messages say which world they are for (wpmu.sessions names it; the engine refuses anyone else).
 import { createEditor, type UmppHost } from './src/ops/index.ts';
 
 declare const wpmu: any;
@@ -13,9 +14,9 @@ const STORED = 'screen';
 const PROFILES_FILE = 'umpp-profiles.json';
 const PROFILES_KEY = 'umpp-profiles';
 /**
- * ASSUMED client-level capabilities (docs/host-exec.md lists them for the engine side): wpmu.fs reaching
- * a folder the user granted with fs:read:<dir> / fs:write:<dir>, wpmu.exec.run gated by exec:<path>,
- * wpmu.session.reconnect, and wpmu.sessions.get(id).capture for the other worlds' sessions.
+ * Client-level capabilities of an official extension (waypointmu docs/design/28-client-level-packages.md):
+ * wpmu.fs reaching ~/.wpmu/objedit (fs:read / fs:write declared), wpmu.exec.run gated by exec:<path> (the
+ * user allows each program once), wpmu.sessions.reconnect(world, ...) and wpmu.sessions.get(world).capture.
  */
 const SHARED_DIR = '~/.wpmu/objedit';
 const SHARED_FILE = `${SHARED_DIR}/profiles.json`;
@@ -25,38 +26,32 @@ export function start(api: any): void {
     wpmu.log.warn('The object editor needs the WaypointMU desktop client, installed as waypointmu/object-editor or linked in developer mode.');
     return;
   }
-  const here: string = api.world;
-  // one capture per world: this one's own, and (client-level editor) any other world's through wpmu.sessions
+  // one capture per world, by the name the screen gives; the UMPP upload's machine access is per world too
   const editor = createEditor(
     {
-      captureFor: (sid: string) => {
-        const other = sid && sid !== here ? wpmu.sessions?.get?.(sid) : undefined;
-        const s = other ?? wpmu.session;
-        return s?.capture ? (cmds: any, opts: any) => s.capture(cmds, opts) : null;
+      captureFor: (world: string) => {
+        const s = world ? wpmu.sessions?.get?.(world) : undefined;
+        return s ? (cmds: any, opts: any) => s.capture(cmds, opts) : null;
       },
     },
     umppHost(api),
   );
-  api.on('connect', () => editor.forget(here));
 
-  // a game the client knows to be something else gets no editor; the window judges the rest
-  const mush = (): boolean => {
-    const g = wpmu.session.gameType();
-    return !g?.type || g.family === 'mush';
-  };
-  const post = (data: unknown): void => {
+  // a game the client knows to be something else gets no editor: the window offers the screen
+  // only to worlds of the families it names
+  const post = (data: unknown, world: string): void => {
     try {
-      wpmu.screen.post(SCREEN, data);
+      wpmu.screen.post(SCREEN, data, world);
     } catch (e) {
       wpmu.log.warn(`object editor: ${e}`);
     }
   };
   const stored = (): Record<string, string> => api.storage.get(STORED) ?? {};
 
-  const call = async (id: number, method: string, args: unknown[]): Promise<void> => {
+  const call = async (world: string, id: number, method: string, args: unknown[]): Promise<void> => {
     const ops = editor.ops as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>;
-    if (!Object.prototype.hasOwnProperty.call(ops, method) || !mush()) return;
-    post({ t: 'result', id, result: await ops[method](here, ...args) });
+    if (!Object.prototype.hasOwnProperty.call(ops, method)) return;
+    post({ t: 'result', id, result: await ops[method](world, ...args) }, world);
   };
 
   wpmu.screen.register({
@@ -65,23 +60,22 @@ export function start(api: any): void {
     page: 'editor.html',
     command: 'objedit',
     families: ['mush'],
-    open: (arg: string) => {
-      if (!mush()) return;
-      wpmu.screen.show(SCREEN).then(
-        () => post({ t: 'open', arg: String(arg ?? '') }),
+    open: (arg: string, world: string) => {
+      wpmu.screen.show(SCREEN, world).then(
+        () => post({ t: 'open', arg: String(arg ?? '') }, world),
         (e: unknown) => wpmu.log.warn(`object editor: ${e}`),
       );
     },
-    message: (m: any) => {
+    message: (m: any, world: string) => {
       if (m?.t === 'hello') {
-        post({ t: 'hello', storage: stored() });
+        post({ t: 'hello', storage: stored() }, world);
       } else if (m?.t === 'store' && typeof m.key === 'string' && m.key.startsWith('squat.')) {
         const all = stored();
         if (typeof m.value === 'string') all[m.key] = m.value;
         else delete all[m.key];
         api.storage.set(STORED, all);
       } else if (m?.t === 'call' && typeof m.id === 'number' && typeof m.method === 'string' && Array.isArray(m.args)) {
-        call(m.id, m.method, m.args).catch((e) => wpmu.log.error(`object editor: ${m.method}: ${e}`));
+        call(world, m.id, m.method, m.args).catch((e) => wpmu.log.error(`object editor: ${m.method}: ${e}`));
       }
     },
   });
@@ -98,9 +92,9 @@ const dirOf = (p: string): string => p.slice(0, Math.max(0, p.lastIndexOf('/')))
 function umppHost(api: any): UmppHost {
   const fs = wpmu.fs;
   const host: UmppHost = {
-    character: () => {
+    character: (world: string) => {
       try {
-        return wpmu.session.character?.();
+        return wpmu.sessions?.get?.(world)?.character?.();
       } catch {
         return undefined;
       }
@@ -171,9 +165,9 @@ function umppHost(api: any): UmppHost {
       return wpmu.exec.run(spec);
     };
   }
-  if (typeof wpmu.session.reconnect === 'function') {
-    host.reconnect = async (user, password) => {
-      await wpmu.session.reconnect({ login: { user, password } });
+  if (typeof wpmu.sessions?.reconnect === 'function') {
+    host.reconnect = async (world, user, password) => {
+      await wpmu.sessions.reconnect(world, { login: { user, password } });
     };
   }
   return host;
