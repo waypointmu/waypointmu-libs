@@ -5,19 +5,23 @@ import type { LogEntry, RunControl, UploadDeps, UploadPlan, UploadResult } from 
 import type { Profile } from '../../lib/umpp/profiles';
 import type { ParseResult } from '../../lib/umpp/types';
 import { UsersTable } from './UsersTable';
+import { describeDefines } from '../../lib/umpp/symbols';
+import type { SymbolReport } from '../../lib/umpp/symbols';
 
 export interface UploadDialogProps {
   parsed: Pick<ParseResult, 'commands'>;
   profile: Profile;
   /** accounts the open script names */
   scriptUsers?: string[];
+  /** the Defines analysis of this run: its effective values and names still undefined are shown */
+  symbols?: SymbolReport;
   worldName: string;
   deps: UploadDeps;
   onClose(): void;
 }
 
 /** Dry run, password questions, progress and the per-command log of one upload. */
-export function UploadDialog({ parsed, profile: saved, scriptUsers = [], worldName, deps, onClose }: UploadDialogProps) {
+export function UploadDialog({ parsed, profile: saved, scriptUsers = [], symbols, worldName, deps, onClose }: UploadDialogProps) {
   // the table can be changed for this run; the profile on disk is edited in Profiles...
   const [profile, setProfile] = useState<Profile>(saved);
   const [phase, setPhase] = useState<'ready' | 'running' | 'done'>('ready');
@@ -49,6 +53,7 @@ export function UploadDialog({ parsed, profile: saved, scriptUsers = [], worldNa
     // the passwords were for this run only
     setPasswords({});
   };
+  const defs = useMemo(() => (symbols ? describeDefines(symbols) : null), [symbols]);
   const hasUsers = profile.mode !== 'none' && (plan.mapping.length > 0 || scriptUsers.length > 0);
 
   const logText = (): string =>
@@ -86,6 +91,17 @@ export function UploadDialog({ parsed, profile: saved, scriptUsers = [], worldNa
             {p.message}{p.origin ? ` (${p.origin.file}:${p.origin.line})` : ''}
           </p>
         ))}
+        {defs && (defs.values.length > 0 || defs.warnings.length > 0) && (
+          <div aria-label="Defines in this upload">
+            {defs.values.length > 0 && (
+              <>
+                <p className="um-note">Defines given for this upload:</p>
+                <ul aria-label="Effective defines">{defs.values.map((v) => <li key={v}><code>{v}</code></li>)}</ul>
+              </>
+            )}
+            {defs.warnings.map((w) => <p key={w} className="um-note" role="status">Warning: {w}. It is uploaded as written.</p>)}
+          </div>
+        )}
         {profile.mode === 'none' && scriptUsers.length > 0 && <p className="um-note">This mode ignores the user table: everything is uploaded as the logged-in user.</p>}
         {hasUsers && (
           <fieldset>

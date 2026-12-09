@@ -49,11 +49,11 @@ describe('script users', () => {
 });
 
 describe('mapping in a profile', () => {
-  it('migrates version 1 (users without a game name keep working) and round-trips version 2', () => {
+  it('migrates version 1 (users without a game name keep working) and round-trips version 3', () => {
     const v1 = JSON.stringify({ version: 1, activeId: 'a', profiles: [{ id: 'a', name: 'A', mode: 'su', users: [{ name: 'Root', password: 'pw' }] }] });
     const l = parseProfiles(v1);
     expect(l.migrated).toBe(true);
-    expect(l.data.version).toBe(2);
+    expect(l.data.version).toBe(3);
     const p = l.data.profiles[0];
     expect(p.users).toEqual([{ name: 'Root', password: 'pw' }]);
     expect(gameNameFor(p, 'root')).toBe('root');

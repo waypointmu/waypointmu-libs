@@ -52,10 +52,65 @@ export interface ParseOptions {
   blankSuppress?: boolean;
   /** -imacros file: parsed first (umpp.pl does not discard its output, whatever its help says). */
   imacros?: string[];
+  /**
+   * Values for this run only, by name. Each is defined before the file is read (like -D), and a
+   * `#define NAME ...` met later has its body replaced by the value (a function-like macro keeps its
+   * parameters; only the body is replaced). Not part of umpp.pl, apart from the -D part.
+   */
+  overrides?: Record<string, string>;
+  /** Record where every macro is defined, undefined, tested and used (ParseResult.trace). Never changes the output. */
+  trace?: boolean;
   /** The clock __DATE__, __TIME__ and __ISO_DATE__ read. Default: now. */
   now?: Date;
   /** Append the command umpp.pl always ends with ("@wait 0=@wait 0=@wait 0=think/noeval Upload Complete."). */
   trailer?: boolean;
+}
+
+/** Where something happened: a file and a line, and the #include lines that led there. */
+export interface Site {
+  file: string;
+  line: number;
+  includedFrom: { file: string; line: number }[];
+}
+
+export type DefineKind = 'source' | 'option' | 'override' | 'builtin';
+
+/** One #define (or -D, or built-in) the run executed. */
+export interface DefineEvent extends Site {
+  name: string;
+  /** the body that is in effect */
+  value: string;
+  /** the body as written, when an override replaced it */
+  original?: string;
+  /** parameters of a function-like macro ("x,y") */
+  args?: string;
+  kind: DefineKind;
+  overridden?: boolean;
+  /** through #pragma filepp Define */
+  pragma?: boolean;
+}
+
+/** One #if / #ifdef / #ifndef / #elif the run met. */
+export interface CondEvent extends Site {
+  kind: 'if' | 'ifdef' | 'ifndef' | 'elif';
+  arg: string;
+  /** false: it was not evaluated (an earlier branch was taken, or it sits in a skipped block) */
+  evaluated: boolean;
+  /** the branch is taken */
+  taken?: boolean;
+  /** the names tested with defined()/#ifdef and whether they were defined at that moment */
+  tests: { name: string; defined: boolean }[];
+}
+
+/** What the run did with its macros; only with ParseOptions.trace. */
+export interface ParseTrace {
+  defines: DefineEvent[];
+  undefs: (Site & { name: string })[];
+  conds: CondEvent[];
+  /** every expansion of a macro, in order of processing */
+  uses: (Site & { name: string })[];
+  /** the text of each file that was read, by the name the run used for it */
+  sources: Record<string, string>;
 }
 
 /** One #include the run met. */
@@ -80,6 +135,7 @@ export interface ParseResult {
   macroArgs: Record<string, string>;
   /** True when umpp.pl would have exited early. */
   fatal: boolean;
+  trace?: ParseTrace;
 }
 
 /** What umpp.pl prints on stdout for these commands. */

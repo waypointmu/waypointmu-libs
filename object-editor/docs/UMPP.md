@@ -205,15 +205,17 @@ the upload dialog.
 
 ## 5. Profiles
 
-Plain JSON, `version: 1` (`lib/umpp/profiles.ts`):
+Plain JSON, `version: 3` (`lib/umpp/profiles.ts`; 3 added `defineValues`, `ignoredNames`, `defineNames`, `definePatterns`, see section 5a; older files are migrated with those empty or at their defaults):
 
 ```json
-{ "version": 1, "activeId": "cobra",
+{ "version": 3, "activeId": "cobra",
   "profiles": [{
     "id": "cobra", "name": "CobraMUSH test", "mode": "su",
     "rateMs": 150, "timeoutMs": 10000, "stopOnError": true,
     "errorPatterns": ["Permission denied", "..."],
-    "defines": [{"name": "INSTALL", "value": ""}], "includePaths": ["/home/me/code"],
+    "defines": [{"name": "INSTALL", "value": ""}],
+    "defineValues": {"ACME_OBJ": "#42"}, "ignoredNames": [], "defineNames": [],
+    "definePatterns": ["^[A-Z][A-Z0-9_]{2,}$"], "includePaths": ["/home/me/code"],
     "strictAdam": false, "wordBoundaries": false, "blankSuppress": false,
     "markerPattern": "^\\\\(?:COBRALAUNCH_USER|USERNAME|USER):...", "defaultUser": "",
     "users": [{"name": "Root"}, {"name": "TASpace", "password": "..."}],
@@ -235,6 +237,86 @@ page (the sandboxed iframe) never touches files: it asks the extension over the 
 Which place is in use is reported by `umppCapabilities().profiles` (`shared`, `file`, `kv`).
 
 The profile editor (create, duplicate, delete, per-user entries) is `components/umpp/ProfileEditor.tsx`.
+
+## 5a. Defines (the Defines tab)
+
+The tab summarises every macro the scripts use, over the whole run: the open file, the whole include
+tree, the profile's `-D` list and the values given in the tab. Code: `lib/umpp/symbols.ts` (analysis),
+`components/umpp/DefinesPanel.tsx`, `SourceViewer.tsx`. The parser records what it did when called
+with `trace: true` (`ParseResult.trace`: each define with file, line and include chain, each `#undef`,
+each `#if`/`#ifdef`/`#ifndef`/`#elif` with the names it tested and whether the branch was taken, each
+macro expansion with its place, and the text of every file read). Tracing never changes the output.
+
+**Sections** (the tab label counts the unresolved names: `Defines (3 undefined)`):
+
+* *Not defined*: names that look like defines and have no definition. Per row: confidence badge, "used
+  N times" (a list of the lines; each moves the editor), a value box (Enter or leaving the box commits),
+  Ignore, Not a define. A name that was given a value stays in the section as `assigned` (with Remove),
+  so the value can be changed; it counts its uses.
+* *Defined*: value, where (`file:line via main:3 > inc:1`, a link: in the open file the cursor moves and
+  selects the name; in an included file a read-only viewer opens under the tabs), `-D`/profile
+  definitions, redefinitions and `#undef`, uses, and an *Override* box. An overridden name shows the
+  `overridden` badge and Reset.
+* *Conditional flags*: every name a condition tests, whether it is defined, how many tested blocks are
+  on or off, and links to the tests. An undefined flag is also in *Not defined* (badge "tested by
+  #ifdef") because that is where its value is given.
+* Collapsed: *Other names used in capitals* (Treat as a define / Ignore) and *Ignored names* (Restore).
+* A filter box and "Show only problems" (hides defined names without trouble, defined flags and the
+  weak list).
+
+**Where values live.** In the active profile (`defineValues: {NAME: value}`), by name only: they apply
+to every script uploaded with that profile and survive switching files while the names match. Stale
+values (the name is no longer used) stay listed as `assigned, not used` until removed. Values are one
+line (newlines become spaces). Names must be macro names (letters, digits, `_`).
+
+**Semantics of a value** (`ParseOptions.overrides`). Before the file is read every override is defined
+like `-D NAME=value` (after the profile's own `-D` list, so it wins over it). Then, each time a
+`#define NAME ...` is met (in the file or an include), its body is replaced by the value; the original is
+kept in the trace for the "defined at" report and nothing is warned. Consequences:
+
+* For a name nothing defines this is exactly `umpp.pl -DNAME=value`.
+* A guard such as `#ifndef NAME` / `#define NAME x` / `#endif` sees NAME as defined, so the source
+  define is skipped: same as `umpp.pl -DNAME=value`. The report then lists the name as *assigned*
+  (no source location), not as defined.
+* Replacing the body of a `#define` that is not guarded has **no umpp.pl equivalent** (umpp.pl lets
+  the source win over `-D`). It is an extension of this editor; uploads made with the plain script give
+  the source value.
+* A function-like macro `#define F(a,b) ...` keeps its parameters; only the body is replaced. No
+  per-parameter handling.
+* A later `#undef NAME` still removes it (source semantics).
+* With no overrides the output is unchanged (the perl golden tests are the proof).
+
+**The "used but not defined" heuristic.** umpp.pl leaves an unknown word as it is, so nothing tells a
+forgotten macro from an ordinary word. The tab guesses from the commands as they would be uploaded
+(macros already expanded, so a defined macro never shows up here), with these rules:
+
+1. *Conditional flags* (strong): a name tested by `#ifdef`, `#ifndef`, `defined(NAME)`/`defined NAME`
+   in `#if`/`#elif`, or a bare word of an `#if` expression, that is not defined. The row says what the
+   false branch does (an `#ifdef` block is left out of the upload and its `#else` part used; an
+   `#ifndef` block is included).
+2. *Object position*: a word of capitals, digits and `_`, three characters or more (profile
+   `definePatterns`, default `^[A-Z][A-Z0-9_]{2,}$`) that is the object in `&ATTR OBJ=...`, `OBJ/ATTR`
+   anywhere, `@verb OBJ...` (any `@command` except `@dolist @switch @select @if @ifelse @wait @break
+   @assert @notify ...`), or the first argument of an object function (`u get xget name owner loc
+   lattr hasattr controls ...`). `high` when every occurrence of the name is in an object position
+   and it occurs twice or more, otherwise `possible`. Ranked: marked, high, possible, then by use
+   count. Not candidates: `ME HERE NEARBY ENACTOR EXECUTOR CASTER LOC OWNER ...`, dbrefs, a word
+   followed by `(` (a function), and the attribute in `&ATTR`/`OBJ/ATTR`.
+3. *Marked by you* ("Treat as a define"): listed whatever it looks like, if it is not defined.
+4. *Everything else* in capitals with an underscore (`CMD_NPC_LIST`, `DATA_X`) goes only to the
+   collapsed list *Other names used in capitals*; attribute names are in capitals too, so these are
+   never counted as undefined.
+
+Known false positives: a placeholder-looking real object name written in capitals (`&DATA CENTRAL_ROOM=`)
+is reported as `high`; Ignore it. Known false negatives: a placeholder used only inside text or as a
+lowercase or mixed-case word; one in a position this list does not know (for example the second
+argument of `locate()`, or `@dolist` lists); a placeholder without an underscore outside object
+positions. Use "Treat as a define" for those, or change `definePatterns` in Profiles. Names with
+fewer than three characters never match. Use counts count each occurrence; the lines list collapses a
+line that has several. Ignoring is by name and per profile (`ignoredNames`).
+
+Upload and Dry run show the effective values (overrides and assigned values) and warn about every
+unresolved, non-ignored name; a warning is never a blocker.
 
 ## 6. Security note: passwords
 
@@ -259,5 +341,5 @@ The profile editor (create, duplicate, delete, per-user entries) is `components/
 
 `ui/tests/umpp.parser.test.ts` (golden), `umpp.lib.test.ts` (`#if` evaluator, highlighting, gutter,
 includes), `umpp.uploader.test.ts` (fake game: order, rate, errors, stop/cancel, `@su`, reconnect,
-launcher, password scrubbing), `umpp.profiles.test.ts` (load/save/migrate/corrupt),
+launcher, password scrubbing), `umpp.profiles.test.ts` (load/save/migrate/corrupt, version 3 fields), `umpp.symbols.test.ts` (trace, overrides, the heuristic), `umpp.defines.ui.test.tsx` (the Defines tab),
 `umpp.ui.test.tsx` (screen), `umpp.includes.test.tsx` (include resolution order, Open folder, Choose file..., drop), `umpp.users.test.ts` / `umpp.users.ui.test.tsx` (user table), `umpp.region.test.ts` (expand/collapse of commands in a source, generated files), `editor.contextmenu.test.tsx`, `tests/upload.test.ts` (the operations).

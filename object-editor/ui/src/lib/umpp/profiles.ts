@@ -2,8 +2,10 @@
 // Upload profiles: how to preprocess a file and how to get it into one game. A profile is plain
 // data (JSON); this module validates, migrates and serialises it. Where it is kept is a ProfileStore.
 import { DEFAULT_MARKER_PATTERN } from './markers.ts';
+import { DEFAULT_DEFINE_PATTERNS, isDefineName } from './symbols.ts';
 
-export const PROFILES_VERSION = 2;
+/** 1: users without a game name; 2: the user table; 3: values for defines, ignored names, define patterns. */
+export const PROFILES_VERSION = 3;
 
 export type SwitchMode = 'none' | 'su' | 'reconnect' | 'launcher';
 export const SWITCH_MODES: SwitchMode[] = ['none', 'su', 'reconnect', 'launcher'];
@@ -30,6 +32,17 @@ export interface Profile {
   errorPatterns: string[];
   /** -Dmacro=defn */
   defines: { name: string; value: string }[];
+  /**
+   * Values for names, kept with the profile: for a name nothing defines the value it gets (like -D);
+   * for a defined one a value that replaces its #define in every upload ("overridden").
+   */
+  defineValues: Record<string, string>;
+  /** names the Defines tab does not warn about */
+  ignoredNames: string[];
+  /** names the user says are defines, whatever they look like */
+  defineNames: string[];
+  /** regular expressions a word must match to be offered as an undefined define */
+  definePatterns: string[];
   /** -Idir */
   includePaths: string[];
   /** -uf / -w / -b */
@@ -91,6 +104,10 @@ export function newProfile(id: string, name: string, over: Partial<Profile> = {}
     stopOnError: true,
     errorPatterns: [...DEFAULT_ERROR_PATTERNS],
     defines: [],
+    defineValues: {},
+    ignoredNames: [],
+    defineNames: [],
+    definePatterns: [...DEFAULT_DEFINE_PATTERNS],
     includePaths: [],
     strictAdam: false,
     wordBoundaries: false,
@@ -146,6 +163,24 @@ export function sanitizeProfile(raw: unknown, fallbackId: string, issues: string
         .filter((x): x is Record<string, unknown> => isObj(x) && typeof x.name === 'string' && x.name.trim() !== '')
         .map((x) => ({ name: (x.name as string).trim(), value: str(x.value, '') }))
     : [];
+  const defineValues: Record<string, string> = {};
+  if (isObj(raw.defineValues)) {
+    for (const [k, v] of Object.entries(raw.defineValues)) {
+      if (typeof v !== 'string') continue;
+      if (!isDefineName(k)) issues.push(`profile ${id}: ${JSON.stringify(k)} is not a macro name; its value was dropped`);
+      else defineValues[k] = v.replace(/[\r\n]+/g, ' ');
+    }
+  }
+  const names = (v: unknown): string[] => [...new Set(strs(v, []).filter(isDefineName))];
+  const patterns = strs(raw.definePatterns, d.definePatterns).filter((x) => {
+    try {
+      new RegExp(x);
+      return x !== '';
+    } catch {
+      issues.push(`profile ${id}: the pattern ${JSON.stringify(x)} is not a valid regular expression and was dropped`);
+      return false;
+    }
+  });
   return {
     id,
     name: str(raw.name, '') || id,
@@ -155,6 +190,10 @@ export function sanitizeProfile(raw: unknown, fallbackId: string, issues: string
     stopOnError: bool(raw.stopOnError, d.stopOnError),
     errorPatterns: strs(raw.errorPatterns, d.errorPatterns),
     defines,
+    defineValues,
+    ignoredNames: names(raw.ignoredNames),
+    defineNames: names(raw.defineNames),
+    definePatterns: patterns.length ? patterns : d.definePatterns,
     includePaths: strs(raw.includePaths, d.includePaths),
     strictAdam: bool(raw.strictAdam, false),
     wordBoundaries: bool(raw.wordBoundaries, false),

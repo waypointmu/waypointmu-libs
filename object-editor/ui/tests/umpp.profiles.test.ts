@@ -79,7 +79,7 @@ describe('profiles', () => {
     const old = parseProfiles(JSON.stringify([{ id: 'x', name: 'X', mode: 'su' }]));
     expect(old.migrated).toBe(true);
     expect(old.data.profiles[0].mode).toBe('su');
-    expect(old.data.version).toBe(2);
+    expect(old.data.version).toBe(3);
     const newer = parseProfiles(JSON.stringify({ version: 9, profiles: [{ id: 'y' }] }));
     expect(newer.issues.join()).toMatch(/newer version/);
     expect(newer.data.profiles[0].id).toBe('y');
@@ -110,5 +110,30 @@ describe('profiles', () => {
     expect(r).not.toContain('secret');
     expect(r).toContain('********');
     expect(serializeProfiles(f)).toContain('secret');
+  });
+});
+
+describe('define values (version 3)', () => {
+  it('migrates an older file: the new fields get defaults', () => {
+    const l = parseProfiles(JSON.stringify({ version: 2, activeId: 'a', profiles: [{ id: 'a', name: 'A', defines: [{ name: 'X', value: '1' }] }] }));
+    expect(l.migrated).toBe(true);
+    expect(l.data.version).toBe(3);
+    const p = l.data.profiles[0];
+    expect(p.defineValues).toEqual({});
+    expect(p.ignoredNames).toEqual([]);
+    expect(p.definePatterns).toEqual(['^[A-Z][A-Z0-9_]{2,}$']);
+    expect(p.defines).toEqual([{ name: 'X', value: '1' }]);
+  });
+  it('validates and round-trips values, names and patterns', () => {
+    const raw = { version: 3, activeId: 'a', profiles: [{ id: 'a', defineValues: { GOOD_ONE: '#5\nx', 'bad name': 'z', NUM: 3 }, ignoredNames: ['A_B', 'no way', 'A_B'], defineNames: ['MINE'], definePatterns: ['_OBJ$', '('] }] };
+    const l = parseProfiles(JSON.stringify(raw));
+    const p = l.data.profiles[0];
+    expect(p.defineValues).toEqual({ GOOD_ONE: '#5 x' });
+    expect(p.ignoredNames).toEqual(['A_B']);
+    expect(p.defineNames).toEqual(['MINE']);
+    expect(p.definePatterns).toEqual(['_OBJ$']);
+    expect(l.issues.join(' ')).toMatch(/not a macro name/);
+    expect(l.issues.join(' ')).toMatch(/not a valid regular expression/);
+    expect(parseProfiles(serializeProfiles(l.data)).data.profiles[0]).toEqual(p);
   });
 });
