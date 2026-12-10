@@ -43,6 +43,8 @@ describe('frame wiring', () => {
     expect(of('send')).toEqual([
       { type: 'send', world: 'a', data: { t: 'hello' } },
       { type: 'send', world: 'b', data: { t: 'hello' } },
+      // and the client itself, for the Offline Code Editor, which needs no world
+      { type: 'send', world: '', data: { t: 'hello' } },
     ]);
     expect(useSessions.getState().order).toEqual([]);
     expect(useUi.getState().view).toBe('terminal');
@@ -53,6 +55,13 @@ describe('frame wiring', () => {
     expect(storage.getItem('squat.editor.wrap')).toBe('1');
     expect(document.documentElement.dataset.theme).toBe('waypointmu');
     expect(document.documentElement.style.getPropertyValue('--bg')).toBe(waypointmu.bg);
+  });
+
+  it('"/objedit --offline" opens the mushcode screen with no world at all', () => {
+    act(() => frame.onHost(state({ worlds: [], fg: null as never })));
+    act(() => frame.onHost({ type: 'message', world: '', data: { t: 'hello', storage: {} } }));
+    act(() => frame.onHost({ type: 'message', world: '', data: { t: 'open', arg: '--offline' } }));
+    expect(useUi.getState().view).toBe('umpp');
   });
 
   it('"/objedit --offline" opens the mushcode screen (Tools > Offline Code Editor), not an object', () => {

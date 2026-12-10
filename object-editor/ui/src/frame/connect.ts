@@ -2,7 +2,7 @@
 // editor does to them (leaving, switching worlds, toasts, dialogs) goes back out.
 import { runUndoRedo } from '../lib/editcommands';
 import { parseEditCommand } from '../lib/editor/command';
-import { closeActiveEditorTab, activeCodeSession, activeEditorSession, enterEditor, runEditCommand } from '../lib/editor/view';
+import { closeActiveEditorTab, activeEditorSession, enterEditor, runEditCommand } from '../lib/editor/view';
 import { restoreWorkspace, startPersistence } from '../state/editorStore';
 import type { Controller } from '../state/controller-context';
 import { useOtherWorlds, useSessions, useSettings, useUi } from '../state/stores';
@@ -67,7 +67,7 @@ export function connect(post: (m: FrameMessage) => void, storage: FrameStorage, 
     // /objedit --offline (View > Tools > Offline Code Editor): the mushcode screen, not an object
     // (any game: it needs a world to upload to, not a MU*; the MU* warning is the Object Editor's)
     if (arg.trim().toLowerCase() === '--offline') {
-      if (activeCodeSession()) useUi.getState().setView('umpp');
+      useUi.getState().setView('umpp');
       return;
     }
     const cmd = parseEditCommand(arg ? `/objedit ${arg}` : '/objedit');
@@ -91,7 +91,7 @@ export function connect(post: (m: FrameMessage) => void, storage: FrameStorage, 
     applyTheme(s.theme);
     useSettings.getState().set({ ...s.settings, theme: s.theme.id, dialogSizes: dialogSizes() });
     for (const id of [...ready]) {
-      if (!s.worlds.some((w) => w.id === id)) {
+      if (id !== '' && !s.worlds.some((w) => w.id === id)) {
         ready.delete(id);
         greeted.delete(id);
       }
@@ -100,6 +100,11 @@ export function connect(post: (m: FrameMessage) => void, storage: FrameStorage, 
       if (greeted.has(w.id)) continue;
       greeted.add(w.id);
       post({ type: 'send', world: w.id, data: { t: 'hello' } });
+    }
+    // the Offline Code Editor needs no world: the extension is also greeted as the client ("" is no world)
+    if (!greeted.has('')) {
+      greeted.add('');
+      post({ type: 'send', world: '', data: { t: 'hello' } });
     }
     publish();
     if (!s.visible) {

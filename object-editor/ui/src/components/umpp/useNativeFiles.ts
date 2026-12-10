@@ -31,7 +31,9 @@ export interface Recent {
 const baseOf = (p: string): string => p.slice(p.lastIndexOf('/') + 1);
 
 export function useNativeFiles(w: WorkbenchState) {
-  const { engine, sid } = w;
+  const { engine } = w;
+  // no world is a valid answer: the Offline Code Editor works without one (the file panels need none)
+  const sid = w.sid ?? '';
   const [available, setAvailable] = useState(false);
   const [native, setNativeState] = useState<NativeFile | null>(() => sessionPool().native ?? null);
   const [recent, setRecent] = useState<Recent[]>([]);
@@ -52,13 +54,13 @@ export function useNativeFiles(w: WorkbenchState) {
   }, []);
 
   const refreshRecent = useCallback(async () => {
-    if (!engine?.fileRecent || !sid) return;
+    if (!engine?.fileRecent) return;
     const r = await engine.fileRecent(sid);
     if (live.current && r.ok) setRecent(r.files);
   }, [engine, sid]);
 
   useEffect(() => {
-    if (!engine?.fileCapabilities || !sid) return;
+    if (!engine?.fileCapabilities) return;
     void engine.fileCapabilities(sid).then((c) => {
       if (!live.current) return;
       setAvailable(!!(c.ok && c.available));
@@ -109,7 +111,7 @@ export function useNativeFiles(w: WorkbenchState) {
   }, [w, setNative]);
 
   const open = useCallback(() => guard(() => {
-    if (!engine?.fileOpen || !sid) return;
+    if (!engine?.fileOpen) return;
     setBusy(true);
     void engine.fileOpen(sid, { startKey: 'umpp' }).then((r) => {
       if (took(r, 'open the file')) adopt(r);
@@ -118,7 +120,7 @@ export function useNativeFiles(w: WorkbenchState) {
   }), [engine, sid, guard, adopt, refreshRecent]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const openRecent = useCallback((path: string) => guard(() => {
-    if (!engine?.fileOpenRecent || !sid || !path) return;
+    if (!engine?.fileOpenRecent || !path) return;
     setBusy(true);
     void engine.fileOpenRecent(sid, path).then((r) => {
       if (took(r, 'open the file')) adopt(r);
@@ -127,7 +129,7 @@ export function useNativeFiles(w: WorkbenchState) {
   }), [engine, sid, guard, adopt, refreshRecent]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const openFolder = useCallback(() => guard(() => {
-    if (!engine?.fileOpenFolder || !sid) return;
+    if (!engine?.fileOpenFolder) return;
     setBusy(true);
     void engine.fileOpenFolder(sid, { startKey: 'umpp' }).then((r) => {
       if (r.cancelled) return;
@@ -154,7 +156,7 @@ export function useNativeFiles(w: WorkbenchState) {
 
   /** Add include files (or the one a problem names) through the panel, at the last location. */
   const addIncludes = useCallback(async () => {
-    if (!engine?.fileOpen || !sid) return;
+    if (!engine?.fileOpen) return;
     const r = await engine.fileOpen(sid, { multiple: true, startKey: 'umpp' });
     if (!took(r, 'add the files')) return;
     w.setFiles((x) => ({ ...x, ...Object.fromEntries(r.files.map((f) => [f.name, f.text])) }));
@@ -164,7 +166,7 @@ export function useNativeFiles(w: WorkbenchState) {
 
   /** Save as: the panel; the file saved there is the one Save then writes. Resolves true when saved. */
   const saveAs = useCallback(async (): Promise<boolean> => {
-    if (!engine?.fileSaveAs || !sid) return false;
+    if (!engine?.fileSaveAs) return false;
     const enc = attached?.encoding ?? 'utf-8';
     const r = await engine.fileSaveAs(sid, { suggestedName: attached?.name ?? (w.name ? baseOf(w.name) : 'upload.mush'), text: w.text, encoding: enc, startKey: 'umpp' });
     if (r.cancelled) return false;
@@ -181,7 +183,7 @@ export function useNativeFiles(w: WorkbenchState) {
 
   /** Save in place; with no file path yet, or one this run was never allowed to write, it is Save as. */
   const save = useCallback(async (): Promise<boolean> => {
-    if (!engine?.fileSave || !sid || !available) return false;
+    if (!engine?.fileSave || !available) return false;
     if (!attached?.path) return saveAs();
     const r = await engine.fileSave(sid, { path: attached.path, text: w.text, encoding: attached.encoding });
     if (r.ok) {

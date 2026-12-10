@@ -41,44 +41,45 @@ export function start(api: any): void {
 
   // a game the client knows to be something else gets no editor: the window offers the screen
   // only to worlds of the families it names
-  const post = (data: unknown, world: string): void => {
+  // the screen's own id: a page answers over the screen it was opened as (the Object Editor's or the Offline Code Editor's)
+  const post = (screen: string, data: unknown, world: string): void => {
     try {
-      wpmu.screen.post(SCREEN, data, world);
+      wpmu.screen.post(screen, data, world);
     } catch (e) {
       wpmu.log.warn(`object editor: ${e}`);
     }
   };
   const stored = (): Record<string, string> => api.storage.get(STORED) ?? {};
 
-  const call = async (world: string, id: number, method: string, args: unknown[]): Promise<void> => {
+  const call = async (screen: string, world: string, id: number, method: string, args: unknown[]): Promise<void> => {
     const ops = editor.ops as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>;
     if (!Object.prototype.hasOwnProperty.call(ops, method)) return;
-    post({ t: 'result', id, result: await ops[method](world, ...args) }, world);
+    post(screen, { t: 'result', id, result: await ops[method](world, ...args) }, world);
   };
 
-  const message = (m: any, world: string): void => {
+  const message = (screen: string) => (m: any, world: string): void => {
     if (m?.t === 'hello') {
-      post({ t: 'hello', storage: stored() }, world);
+      post(screen, { t: 'hello', storage: stored() }, world);
     } else if (m?.t === 'store' && typeof m.key === 'string' && m.key.startsWith('squat.')) {
       const all = stored();
       if (typeof m.value === 'string') all[m.key] = m.value;
       else delete all[m.key];
       api.storage.set(STORED, all);
     } else if (m?.t === 'call' && typeof m.id === 'number' && typeof m.method === 'string' && Array.isArray(m.args)) {
-      call(world, m.id, m.method, m.args).catch((e) => wpmu.log.error(`object editor: ${m.method}: ${e}`));
+      call(screen, world, m.id, m.method, m.args).catch((e) => wpmu.log.error(`object editor: ${m.method}: ${e}`));
     }
   };
   const open = (id: string, forceArg?: string) => (arg: string, world: string): void => {
     wpmu.screen.show(id, world).then(
-      () => post({ t: 'open', arg: forceArg ?? String(arg ?? '') }, world),
+      () => post(id, { t: 'open', arg: forceArg ?? String(arg ?? '') }, world),
       (e: unknown) => wpmu.log.warn(`object editor: ${e}`),
     );
   };
 
   // The Object Editor: for MU* games only.
-  wpmu.screen.register({ id: SCREEN, title: 'Object Editor', page: 'editor.html', command: 'objedit', families: ['mush'], open: open(SCREEN), message });
+  wpmu.screen.register({ id: SCREEN, title: 'Object Editor', page: 'editor.html', command: 'objedit', families: ['mush'], open: open(SCREEN), message: message(SCREEN) });
   // The Offline Code Editor (mushcode files, preprocessed and uploaded): the same page, for every game and every world.
-  wpmu.screen.register({ id: OFFLINE_SCREEN, title: 'Offline Code Editor', page: 'editor.html', families: [], menu: { path: 'Tools', label: 'Offline Code Editor' }, open: open(OFFLINE_SCREEN, '--offline'), message });
+  wpmu.screen.register({ id: OFFLINE_SCREEN, title: 'Offline Code Editor', page: 'editor.html', families: [], menu: { path: 'Tools', label: 'Offline Code Editor' }, open: open(OFFLINE_SCREEN, '--offline'), message: message(OFFLINE_SCREEN) });
 }
 
 const dirOf = (p: string): string => p.slice(0, Math.max(0, p.lastIndexOf('/')));

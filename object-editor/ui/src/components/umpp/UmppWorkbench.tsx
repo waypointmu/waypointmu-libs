@@ -62,10 +62,10 @@ export default function UmppWorkbench() {
 
   // profiles and what this client can do
   useEffect(() => {
-    if (!engine || !sid) return;
+    if (!engine) return;
     let live = true;
-    void engine.umppCapabilities(sid).then((c) => live && setCaps(c.ok ? c : null));
-    void loadProfiles(profileStore(engine, sid)).then((r) => {
+    void engine.umppCapabilities(sid ?? '').then((c) => live && setCaps(c.ok ? c : null));
+    void loadProfiles(profileStore(engine, sid ?? '')).then((r) => {
       if (!live) return;
       setProfiles(r.data);
       setNotes([...r.issues, ...(r.keptCorrupt ? ['the unreadable profiles file was kept aside'] : [])]);
@@ -166,7 +166,7 @@ export default function UmppWorkbench() {
   const editProfile = (change: (p: Profile) => Profile): void => {
     const next = updateProfile(profiles, change(profile));
     setProfiles(next);
-    if (engine && sid) void saveProfiles(profileStore(engine, sid), next).catch((e) => useUi.getState().toast('error', e instanceof Error ? e.message : 'Could not save the profiles'));
+    if (engine) void saveProfiles(profileStore(engine, sid ?? ''), next).catch((e) => useUi.getState().toast('error', e instanceof Error ? e.message : 'Could not save the profiles'));
   };
   const mainName = name || 'input';
   const jump = (loc: UseLoc, n: string): void => {
@@ -218,9 +218,9 @@ export default function UmppWorkbench() {
   const saveAll = async (next: ProfilesFile): Promise<void> => {
     setProfiles(next);
     setEditing(false);
-    if (engine && sid) {
+    if (engine) {
       try {
-        await saveProfiles(profileStore(engine, sid), next);
+        await saveProfiles(profileStore(engine, sid ?? ''), next);
         useUi.getState().toast('info', 'Upload profiles saved');
       } catch (e) {
         useUi.getState().toast('error', e instanceof Error ? e.message : 'Could not save the profiles');
