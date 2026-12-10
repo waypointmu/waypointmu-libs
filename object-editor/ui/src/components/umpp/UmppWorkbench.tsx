@@ -24,6 +24,7 @@ import type { Picked } from '../../lib/umpp/pool';
 import '../../styles/umpp.css';
 
 import { PaneFind } from './PaneFind';
+import { UmppHelp } from './UmppHelp';
 
 const UmppEditor = lazy(() => import('./UmppEditor'));
 
@@ -153,6 +154,7 @@ export default function UmppWorkbench() {
   /** the file shown in the editor: null is the main file, else the path of an included file */
   const [active, setActive] = useState<string | null>(null);
   const [finding, setFinding] = useState(false);
+  const [helping, setHelping] = useState(false);
   const paneRef = useRef<HTMLDivElement>(null);
   const [filterTo, setFilterTo] = useState<{ name: string; nonce: number } | null>(null);
 
@@ -290,6 +292,7 @@ export default function UmppWorkbench() {
             {profiles.profiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </label>
+        <button type="button" onClick={() => setHelping(true)}>UMPP Help</button>
         <button type="button" onClick={() => setEditing(true)}>Profiles...</button>
         <button type="button" className="um-primary" disabled={!plan || plan.total === 0 || !connected || !engine} onClick={() => setUploading(true)}>
           Upload...
@@ -392,6 +395,7 @@ export default function UmppWorkbench() {
         {result ? `${result.commands.length} command(s), ${problems.filter((p) => p.severity === 'warning').length} warning(s)${result.fatal ? ', stopped by an error' : ''}` : ''}
         {!connected && session ? ' - not connected' : ''}
       </div>
+      {helping && <UmppHelp onClose={() => setHelping(false)} />}
       {editing && <ProfileEditor data={profiles} caps={caps} scriptUsers={scriptUsers} onSave={(n) => void saveAll(n)} onClose={() => setEditing(false)} />}
       {uploading && plan && engine && sid && (
         <UploadDialog parsed={result!} symbols={report ?? undefined} scriptUsers={scriptUsers} profile={profile} worldName={session?.name ?? ''} deps={uploadDeps(engine, sid, caps)} onClose={() => setUploading(false)} />

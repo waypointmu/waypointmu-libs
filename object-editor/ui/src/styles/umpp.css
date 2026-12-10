@@ -98,3 +98,10 @@
 .um-find { flex: none; display: flex; gap: 6px; align-items: center; padding: 4px 6px; background: var(--ui-panel); border-bottom: 1px solid var(--ui-border); }
 .um-find input { flex: 1; min-width: 0; }
 ::highlight(um-find) { background: rgba(255, 200, 60, 0.35); color: inherit; }
+
+.um-help { line-height: 1.5; max-width: 80ch; }
+.um-help h3 { margin: 1.2em 0 0.3em; }
+.um-help p, .um-help ul, .um-help ol { margin: 0.4em 0; }
+.um-help-code { background: var(--ui-panel); border: 1px solid var(--ui-border); border-radius: 4px; padding: 6px 10px; overflow-x: auto; }
+.um-help-table { border-collapse: collapse; margin: 0.5em 0; }
+.um-help-table th, .um-help-table td { border: 1px solid var(--ui-border); padding: 3px 8px; text-align: left; vertical-align: top; }

@@ -260,3 +260,18 @@ describe('find in the result pane', () => {
   });
 });
 
+describe('UMPP Help', () => {
+  it('a button in the bar opens the help; it explains #define, #include and the user marker; Escape closes it', async () => {
+    const user = userEvent.setup();
+    await open(user);
+    await user.click(screen.getByRole('button', { name: 'UMPP Help' }));
+    const help = await screen.findByLabelText('UMPP help');
+    expect(within(help).getByRole('heading', { name: '#define: macros' })).toBeInTheDocument();
+    expect(within(help).getByRole('heading', { name: '#include: other files' })).toBeInTheDocument();
+    expect(within(help).getByText(/COBRALAUNCH_USER: TANPCSystem/)).toBeInTheDocument();
+    expect(within(help).getByRole('table')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByLabelText('UMPP help')).toBeNull();
+  });
+});
+
