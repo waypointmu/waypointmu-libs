@@ -21,6 +21,18 @@ export function pickEditorSession(s: Pick<SessionsState, 'fg' | 'order' | 'sessi
   return s.order.find((id) => live(id)) ?? null;
 }
 
+/**
+ * The world the Offline Code Editor uploads to by default: the foreground one when it is live, else the first live one.
+ * Any game and any kind of connection (a relayed one too): this is not the Object Editor and needs no MU* type.
+ */
+export function pickCodeSession(s: Pick<SessionsState, 'fg' | 'order' | 'sessions'>): string | null {
+  const live = (id: string | null): boolean => !!id && !!s.sessions[id] && s.sessions[id].state !== 'ended';
+  if (live(s.fg)) return s.fg;
+  return s.order.find((id) => live(id)) ?? null;
+}
+
+export const activeCodeSession = (): string | null => pickCodeSession(useSessions.getState());
+
 export const activeEditorSession = (): string | null => pickEditorSession(useSessions.getState());
 
 /** Show the editor view and restore the last tabs of the active world. The terminal keeps running underneath. */

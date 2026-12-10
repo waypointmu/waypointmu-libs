@@ -8,6 +8,8 @@ import { createEditor, type FileDialogHost, type UmppHost } from './src/ops/inde
 declare const wpmu: any;
 
 const SCREEN = 'object-editor';
+/** The same page opened on the mushcode screen: not tied to a game family. */
+const OFFLINE_SCREEN = 'offline-code-editor';
 /** Where the screen's drafts, tabs and preferences are kept in the package's storage. */
 const STORED = 'screen';
 /** The UMPP upload profiles: a file in the package's private folder (wpmu.fs), else its key/value store. */
@@ -54,31 +56,29 @@ export function start(api: any): void {
     post({ t: 'result', id, result: await ops[method](world, ...args) }, world);
   };
 
-  wpmu.screen.register({
-    id: SCREEN,
-    title: 'Object Editor',
-    page: 'editor.html',
-    command: 'objedit',
-    families: ['mush'],
-    open: (arg: string, world: string) => {
-      wpmu.screen.show(SCREEN, world).then(
-        () => post({ t: 'open', arg: String(arg ?? '') }, world),
-        (e: unknown) => wpmu.log.warn(`object editor: ${e}`),
-      );
-    },
-    message: (m: any, world: string) => {
-      if (m?.t === 'hello') {
-        post({ t: 'hello', storage: stored() }, world);
-      } else if (m?.t === 'store' && typeof m.key === 'string' && m.key.startsWith('squat.')) {
-        const all = stored();
-        if (typeof m.value === 'string') all[m.key] = m.value;
-        else delete all[m.key];
-        api.storage.set(STORED, all);
-      } else if (m?.t === 'call' && typeof m.id === 'number' && typeof m.method === 'string' && Array.isArray(m.args)) {
-        call(world, m.id, m.method, m.args).catch((e) => wpmu.log.error(`object editor: ${m.method}: ${e}`));
-      }
-    },
-  });
+  const message = (m: any, world: string): void => {
+    if (m?.t === 'hello') {
+      post({ t: 'hello', storage: stored() }, world);
+    } else if (m?.t === 'store' && typeof m.key === 'string' && m.key.startsWith('squat.')) {
+      const all = stored();
+      if (typeof m.value === 'string') all[m.key] = m.value;
+      else delete all[m.key];
+      api.storage.set(STORED, all);
+    } else if (m?.t === 'call' && typeof m.id === 'number' && typeof m.method === 'string' && Array.isArray(m.args)) {
+      call(world, m.id, m.method, m.args).catch((e) => wpmu.log.error(`object editor: ${m.method}: ${e}`));
+    }
+  };
+  const open = (id: string, forceArg?: string) => (arg: string, world: string): void => {
+    wpmu.screen.show(id, world).then(
+      () => post({ t: 'open', arg: forceArg ?? String(arg ?? '') }, world),
+      (e: unknown) => wpmu.log.warn(`object editor: ${e}`),
+    );
+  };
+
+  // The Object Editor: for MU* games only.
+  wpmu.screen.register({ id: SCREEN, title: 'Object Editor', page: 'editor.html', command: 'objedit', families: ['mush'], open: open(SCREEN), message });
+  // The Offline Code Editor (mushcode files, preprocessed and uploaded): the same page, for every game and every world.
+  wpmu.screen.register({ id: OFFLINE_SCREEN, title: 'Offline Code Editor', page: 'editor.html', families: [], open: open(OFFLINE_SCREEN, '--offline'), message });
 }
 
 const dirOf = (p: string): string => p.slice(0, Math.max(0, p.lastIndexOf('/')));

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSessions, useUi } from '../../state/stores';
-import { activeEditorSession } from '../../lib/editor/view';
+import { pickCodeSession } from '../../lib/editor/view';
 import { parseWithFiles } from '../../lib/umpp/resolve';
 import type { Files } from '../../lib/umpp/resolve';
 import { markersFor } from '../../lib/umpp/gutter';
@@ -33,7 +33,11 @@ type Tab = 'commands' | 'problems' | 'defines' | 'dry';
 /** Open a mushcode file, see it highlighted and preprocessed, and upload it. */
 export default function UmppWorkbench() {
   const engine = useUi((s) => s.engine);
-  const sid = activeEditorSession();
+  // the world the code is read for and uploaded to: the one chosen here, else the foreground one (any game)
+  const fgSid = useSessions(pickCodeSession);
+  const [target, setTarget] = useState<string | null>(null);
+  const liveWorlds = useSessions((s) => s.order.filter((id) => s.sessions[id] && s.sessions[id].state !== 'ended').map((id) => ({ id, name: s.sessions[id].name })));
+  const sid = target && liveWorlds.some((w) => w.id === target) ? target : fgSid;
   const session = useSessions((s) => (sid ? s.sessions[sid] : undefined));
   const init = useRef(sessionPool()).current;
   const [name, setName] = useState(init.main);
@@ -286,6 +290,14 @@ export default function UmppWorkbench() {
         )}
         <input ref={picker} type="file" multiple hidden aria-label="Choose include files" onChange={(e) => { void ingest(fromInput(e.target.files), 'includes'); e.target.value = ''; }} />
         <span className="um-grow" />
+        {liveWorlds.length > 1 && (
+          <label>
+            Upload to{' '}
+            <select aria-label="Upload to world" value={sid ?? ''} onChange={(e) => setTarget(e.target.value)}>
+              {liveWorlds.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+            </select>
+          </label>
+        )}
         <label>
           Profile{' '}
           <select aria-label="Profile" value={profile.id} onChange={(e) => setProfiles({ ...profiles, activeId: e.target.value })}>

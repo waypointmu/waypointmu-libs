@@ -62,6 +62,15 @@ describe('frame wiring', () => {
     expect(useUi.getState().view).toBe('umpp');
   });
 
+  it('"/objedit --offline" works in a world whose game type is unknown (a relayed one): no MU* warning', () => {
+    const unknown = { ...world('c', '3'), gameType: undefined, gameFamily: undefined } as SessionInfo;
+    act(() => frame.onHost(state({ worlds: [unknown], fg: 'c' })));
+    act(() => frame.onHost({ type: 'message', world: 'c', data: { t: 'hello', storage: {} } }));
+    act(() => frame.onHost({ type: 'message', world: 'c', data: { t: 'open', arg: '--offline' } }));
+    expect(useUi.getState().view).toBe('umpp');
+    expect(useUi.getState().toasts.some((t) => /MU\*/.test(t.text))).toBe(false);
+  });
+
   it('writes storage back to the world a key names, and preferences to every world', () => {
     act(() => frame.onHost(state()));
     sent.length = 0;
