@@ -38,7 +38,7 @@
     radial-gradient(ellipse 50% 35% at 95% -5%, rgba(185, 167, 255, 0.1), transparent 70%),
     -webkit-image-set(
         url('../../assets/brand/art/home-backdrop.webp') 1x,
-        url('../../assets/brand/art/home-backdrop@2x.webp') 2x
+        url('../../assets/brand/art/home-backdrop-2x.webp') 2x
       )
       center / cover no-repeat,
     linear-gradient(180deg, #0f1733 0%, #0b1020 45%, #070b17 100%);
@@ -229,7 +229,7 @@
 :root[data-theme='waypointmu'] .brand-home::before {
   background: -webkit-image-set(
       url('../../assets/brand/art/home-hero.webp') 1x,
-      url('../../assets/brand/art/home-hero@2x.webp') 2x
+      url('../../assets/brand/art/home-hero-2x.webp') 2x
     )
     right bottom / min(72%, 900px) auto no-repeat;
 }
