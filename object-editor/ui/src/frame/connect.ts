@@ -64,6 +64,12 @@ export function connect(post: (m: FrameMessage) => void, storage: FrameStorage, 
     if (!opening || !ready.has(opening.world)) return;
     const { arg } = opening;
     opening = null;
+    // /objedit --offline (View > Tools > Offline Code Editor): the mushcode screen, not an object
+    if (arg.trim().toLowerCase() === '--offline') {
+      enterEditor();
+      useUi.getState().setView('umpp');
+      return;
+    }
     const cmd = parseEditCommand(arg ? `/objedit ${arg}` : '/objedit');
     if (cmd) void runEditCommand(cmd);
   };

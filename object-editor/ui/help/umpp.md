@@ -11,6 +11,10 @@ UMPP (the Ultimate MUSH Pre-Processor) turns a source file into the plain MUSH c
 
 You write your softcode in a file, one command per line, with comments, macros and other files pulled in. UMPP does the typing for you: it removes the comments, joins the lines that belong together, replaces macros, includes the other files and drops what a condition turns off. What is left is a list of commands, which the editor sends to the game.
 
+## Opening it
+
+Use **Tools > Offline Code Editor**, the **Offline Code Editor** button in the Object Editor's world row, or type `/objedit --offline` in a world.
+
 ## The screen
 
 - **Open..., Open folder..., Open recent..., Save, Save as...** The file you work on. Opening a file also reads the files next to it, so `#include` can find them. **Include files** adds files from elsewhere.

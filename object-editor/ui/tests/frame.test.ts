@@ -55,6 +55,13 @@ describe('frame wiring', () => {
     expect(document.documentElement.style.getPropertyValue('--bg')).toBe(waypointmu.bg);
   });
 
+  it('"/objedit --offline" opens the mushcode screen (Tools > Offline Code Editor), not an object', () => {
+    act(() => frame.onHost(state()));
+    act(() => frame.onHost({ type: 'message', world: 'b', data: { t: 'hello', storage: {} } }));
+    act(() => frame.onHost({ type: 'message', world: 'b', data: { t: 'open', arg: '--offline' } }));
+    expect(useUi.getState().view).toBe('umpp');
+  });
+
   it('writes storage back to the world a key names, and preferences to every world', () => {
     act(() => frame.onHost(state()));
     sent.length = 0;

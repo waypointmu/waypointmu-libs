@@ -399,3 +399,8 @@ override box is. Code: `UmppEditor.tsx` (keys, click), `UmppWorkbench.tsx` (tabs
 over the result pane (Commands, Problems, Defines, Dry run): every match is painted (CSS Custom Highlight
 where the webview has it), the current one is selected and scrolled to, Enter / Shift+Enter step, Esc
 closes. Code: `PaneFind.tsx`.
+
+**Opening it.** The "Offline Code Editor" button in the editor's world row, **Tools > Offline Code Editor** in the client's
+menu bar, or `/objedit --offline` typed in a world: the last two open the Object Editor's screen straight on the
+mushcode view (`lib`: `frame/connect.ts`, `openPending`). The menu item is the client's (`menu.go`, `MenuBar.tsx`,
+`screens/objectEditor.ts`); like the editor it needs the foreground world to be a MU* with the package on.
