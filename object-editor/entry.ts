@@ -78,7 +78,7 @@ export function start(api: any): void {
   // The Object Editor: for MU* games only.
   wpmu.screen.register({ id: SCREEN, title: 'Object Editor', page: 'editor.html', command: 'objedit', families: ['mush'], open: open(SCREEN), message });
   // The Offline Code Editor (mushcode files, preprocessed and uploaded): the same page, for every game and every world.
-  wpmu.screen.register({ id: OFFLINE_SCREEN, title: 'Offline Code Editor', page: 'editor.html', families: [], open: open(OFFLINE_SCREEN, '--offline'), message });
+  wpmu.screen.register({ id: OFFLINE_SCREEN, title: 'Offline Code Editor', page: 'editor.html', families: [], menu: { path: 'Tools', label: 'Offline Code Editor' }, open: open(OFFLINE_SCREEN, '--offline'), message });
 }
 
 const dirOf = (p: string): string => p.slice(0, Math.max(0, p.lastIndexOf('/')));
