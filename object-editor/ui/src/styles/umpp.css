@@ -105,3 +105,6 @@
 .um-help-code { background: var(--ui-panel); border: 1px solid var(--ui-border); border-radius: 4px; padding: 6px 10px; overflow-x: auto; }
 .um-help-table { border-collapse: collapse; margin: 0.5em 0; }
 .um-help-table th, .um-help-table td { border: 1px solid var(--ui-border); padding: 3px 8px; text-align: left; vertical-align: top; }
+
+.um-idle { max-width: 60ch; margin: 12vh auto; padding: 0 16px; line-height: 1.5; }
+.um-idle button { margin-top: 6px; }

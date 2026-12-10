@@ -6,7 +6,26 @@ import EditorWorkspace from '../components/editor/EditorWorkspace';
 const UmppWorkbench = lazy(() => import('../components/umpp/UmppWorkbench'));
 import { ControllerContext } from '../state/controller-context';
 import type { Controller } from '../state/controller-context';
-import { useSettings, useUi } from '../state/stores';
+import { useSessions, useSettings, useUi } from '../state/stores';
+import { pickCodeSession } from '../lib/editor/view';
+
+/** What the screen shows when it is open but no view is: never a blank page. */
+function Idle() {
+  const sid = useSessions(pickCodeSession);
+  return (
+    <div className="um-idle" role="status">
+      <p>
+        The Object Editor opens for MU* games (CobraMUSH, PennMUSH, TinyMUX...) once the game type is known. For a relayed or
+        undetected world, set Game type in its Connection settings.
+      </p>
+      <p>The Offline Code Editor works for any world: edit mushcode files, check them and upload them.</p>
+      <button type="button" disabled={!sid} onClick={() => useUi.getState().setView('umpp')}>
+        Open the Offline Code Editor
+      </button>
+      {!sid && <p className="um-note">Open a world first: the code is uploaded to the world in front.</p>}
+    </div>
+  );
+}
 
 export function FrameApp({ controller }: { controller: Controller }) {
   const view = useUi((s) => s.view);
@@ -15,6 +34,7 @@ export function FrameApp({ controller }: { controller: Controller }) {
   return (
     <ControllerContext.Provider value={controller}>
       <div className="app" style={{ '--font': fontFamily, '--font-size': `${fontSize}px` } as CSSProperties}>
+        {view === 'terminal' && <Idle />}
         {view === 'editor' && <EditorWorkspace />}
         {view === 'umpp' && (
           <Suspense fallback={null}>

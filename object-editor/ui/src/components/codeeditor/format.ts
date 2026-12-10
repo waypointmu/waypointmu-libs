@@ -78,7 +78,11 @@ export function reformatRegion(view: EditorView, mode: 'expand' | 'compact', sco
     return false;
   }
   const d = plan.diagnostics;
-  hooks.notice?.(d.length ? `Left ${d.length === 1 ? 'one command' : `${d.length} commands`} unchanged (line ${d[0].line}: ${d[0].message.replace(/^left as is: /, '')})` : '');
+  hooks.notice?.(
+    d.length
+      ? `Not ${mode === 'expand' ? 'expanded' : 'collapsed'}: ${d.length === 1 ? 'one command was' : `${d.length} commands were`} left as it is. Line ${d[0].line}: ${d[0].message.replace(/^left as is: /, '')}${d.length > 1 ? ` (and ${d.length - 1} more)` : ''}. Fix that and try again.`
+      : '',
+  );
   return applyReplacement(view, plan.from, plan.before, plan.after);
 }
 

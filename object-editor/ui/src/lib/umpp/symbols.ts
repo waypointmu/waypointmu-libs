@@ -6,6 +6,7 @@
 // umpp.pl cannot know which undefined words were meant as macros: it leaves them in the text. So the
 // "not defined" list is a guess, made from the commands as they would be uploaded (macros already
 // expanded), with a confidence label and a way for the user to correct it.
+import { markerUser } from './markers.ts';
 import type { ParseResult, Site } from './types.ts';
 
 export interface SymbolPrefs {
@@ -15,6 +16,8 @@ export interface SymbolPrefs {
   defineNames?: string[];
   /** regular expressions a candidate must match; default DEFAULT_DEFINE_PATTERNS */
   definePatterns?: string[];
+  /** the profile's user-marker pattern: the lines that name the account the code after them is uploaded as (\COBRALAUNCH_USER: Root) are not code and are not read for names */
+  markerPattern?: string;
 }
 
 export interface SymbolInput extends SymbolPrefs {
@@ -286,6 +289,9 @@ export function analyzeSymbols(result: ParseResult, input: SymbolInput = {}): Sy
   for (const cmd of result.commands) {
     const t = cmd.text;
     if (t.startsWith('@@')) continue;
+    // a user marker (\COBRALAUNCH_USER: Root, \USERNAME: x, whatever the profile's pattern says) and any other
+    // backslash-and-CAPITALS directive line is the upload's own syntax: its words are not names the scripts use
+    if (markerUser(t, input.markerPattern) !== null || /^\\[A-Z][A-Z0-9_]*:/.test(t)) continue;
     const objPos = new Map<string, number>();
     const note = (n: string | undefined, why: string, pos: number | undefined, acc2: Map<string, Set<string>>): void => {
       if (!n || pos === undefined) return;

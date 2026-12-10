@@ -150,9 +150,9 @@ export default function UmppWorkbench() {
   const report = useMemo(
     () =>
       result
-        ? analyzeSymbols(result, { values: profile.defineValues, ignoredNames: profile.ignoredNames, defineNames: profile.defineNames, definePatterns: profile.definePatterns, optionsFrom: 'profile' })
+        ? analyzeSymbols(result, { values: profile.defineValues, ignoredNames: profile.ignoredNames, defineNames: profile.defineNames, definePatterns: profile.definePatterns, markerPattern: profile.markerPattern, optionsFrom: 'profile' })
         : null,
-    [result, profile.defineValues, profile.ignoredNames, profile.defineNames, profile.definePatterns],
+    [result, profile.defineValues, profile.ignoredNames, profile.defineNames, profile.definePatterns, profile.markerPattern],
   );
   const [reveal, setReveal] = useState<{ line: number; name?: string; nonce: number } | null>(null);
   /** the file shown in the editor: null is the main file, else the path of an included file */
@@ -347,7 +347,7 @@ export default function UmppWorkbench() {
                 readOnly={shownReadOnly}
                 ariaLabel={shownFile === null ? 'Mushcode source' : `Mushcode source of ${shownFile}`}
                 formatOptions={getFormatOptions()}
-                onFormatNotice={setFmtNote}
+                onFormatNotice={(m) => { setFmtNote(m); if (m) useUi.getState().toast('warn', m); }}
                 highlight={{ macros, strictAdam: profile.strictAdam, markerPattern: profile.markerPattern }}
                 markers={markers}
                 reveal={reveal}

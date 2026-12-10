@@ -211,3 +211,17 @@ describe('attribute names are not offered as defines', () => {
     expect(u).toBeTruthy();
   });
 });
+
+describe('user marker lines are not code', () => {
+  const src = '\\COBRALAUNCH_USER: Root\n&A NPCSYS_OBJ=1\n\\COBRALAUNCH_USER: TANPCSystem\n&B NPCSYS_OBJ=2\n\\USERNAME: bob\n\\LOGIN_AS: carol\n';
+  it('the account named by a marker line is not read for names (COBRALAUNCH_USER is not a define)', () => {
+    const { rep } = run(src);
+    const all = [...rep.undefinedSyms, ...rep.weak, ...rep.attributes].map((x) => x.name);
+    for (const w of ['COBRALAUNCH_USER', 'USERNAME', 'LOGIN_AS']) expect(all).not.toContain(w);
+    expect(all).toContain('NPCSYS_OBJ'); // the code after the markers still counts
+  });
+  it('a profile with its own marker pattern skips those lines too', () => {
+    const { rep } = run('\\ACT_AS: Root\n&A NPCSYS_OBJ=1\n', {}, { markerPattern: String.raw`^\\ACT_AS:[ \t]*(\S+)[ \t]*$` });
+    expect([...rep.undefinedSyms, ...rep.weak].map((x) => x.name)).not.toContain('ACT_AS');
+  });
+});
