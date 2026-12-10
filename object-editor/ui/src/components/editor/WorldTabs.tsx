@@ -71,10 +71,10 @@ export function WorldTabs({ sid }: { sid: string | null }) {
       <button
         type="button"
         className="ew-termbtn"
-        title="Open a mushcode file (.umpp, .mush) to preview and upload it"
+        title="Edit mushcode files offline (.umpp, .mush, .minc): preview, check and upload them"
         onClick={() => useUi.getState().setView('umpp')}
       >
-        Upload file
+        Offline Code Editor
       </button>
       <button
         type="button"

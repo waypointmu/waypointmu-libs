@@ -5,7 +5,7 @@ highlighted, preprocesses it with a JavaScript port of the owner's `umpp.pl` (Ul
 Pre-Processor 1.4 beta) and uploads the resulting commands to the connected game.
 
 Code: `ui/src/lib/umpp/` (parser, uploader, profiles), `ui/src/components/umpp/` (screen),
-`src/ops/upload.ts` and `entry.ts` (the privileged side). Open it with the "Upload file" button in
+`src/ops/upload.ts` and `entry.ts` (the privileged side). Open it with the "Offline Code Editor" button in
 the editor's world row.
 
 ## 1. The parser
