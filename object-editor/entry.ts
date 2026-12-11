@@ -25,7 +25,7 @@ const SHARED_FILE = `${SHARED_DIR}/profiles.json`;
 
 export function start(api: any): void {
   if (!wpmu.screen?.available()) {
-    wpmu.log.warn('The object editor needs the WaypointMU desktop client, installed as waypointmu/object-editor or linked in developer mode.');
+    wpmu.log.warn('The object editor needs the WaypointMU desktop client, installed as waypointmu/object-editor-client or linked in developer mode.');
     return;
   }
   // one capture per world, by the name the screen gives; the UMPP upload's machine access is per world too

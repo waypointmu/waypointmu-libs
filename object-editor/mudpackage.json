@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "id": "waypointmu/object-editor",
+  "id": "waypointmu/object-editor-client",
   "kind": "extension",
   "version": "1.1.5",
   "title": "MUSH Object Editor",
