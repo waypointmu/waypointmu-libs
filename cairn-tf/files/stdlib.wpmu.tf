@@ -24,6 +24,11 @@
 
 /loaded stdlib.wpmu.tf
 
+;;; /require_once <file>: load a file unless it has been loaded already, by any means. The file needs no
+;;; /loaded line: the interpreter records every file it loads, by full path. (/load -o and /require -o
+;;; are the same thing; tf's own /require and /loaded still work for libraries written for tf.)
+/def -i require_once = /load -o %{*}
+
 ;;; Step 2: offer the libraries that are missing, then go on. lib_missing() leaves out the ones
 ;;; the person declined (/lib decide <id> ask undoes that).
 /def -i wpmu_boot_start = \
