@@ -76,10 +76,21 @@ export function start(api: any): void {
     );
   };
 
+  // A client that cannot keep a package's screen away from itself (wpmu.screen.available() is only the engine's
+  // answer; the client may still refuse the registration) says so here, once and quietly, instead of failing the load.
+  const register = (screen: Parameters<typeof wpmu.screen.register>[0]): boolean => {
+    try {
+      wpmu.screen.register(screen);
+      return true;
+    } catch (e) {
+      wpmu.log.info(`The ${screen.title} cannot show its screen in this client (${e})`);
+      return false;
+    }
+  };
   // The Object Editor: for MU* games only.
-  wpmu.screen.register({ id: SCREEN, title: 'Object Editor', page: 'editor.html', command: 'objedit', families: ['mush'], open: open(SCREEN), message: message(SCREEN) });
+  register({ id: SCREEN, title: 'Object Editor', page: 'editor.html', command: 'objedit', families: ['mush'], open: open(SCREEN), message: message(SCREEN) });
   // The Offline Code Editor (mushcode files, preprocessed and uploaded): the same page, for every game and every world.
-  wpmu.screen.register({ id: OFFLINE_SCREEN, title: 'Offline Code Editor', page: 'editor.html', families: [], menu: { path: 'Tools', label: 'Offline Code Editor' }, open: open(OFFLINE_SCREEN, '--offline'), message: message(OFFLINE_SCREEN) });
+  register({ id: OFFLINE_SCREEN, title: 'Offline Code Editor', page: 'editor.html', families: [], menu: { path: 'Tools', label: 'Offline Code Editor' }, open: open(OFFLINE_SCREEN, '--offline'), message: message(OFFLINE_SCREEN) });
 }
 
 const dirOf = (p: string): string => p.slice(0, Math.max(0, p.lastIndexOf('/')));
