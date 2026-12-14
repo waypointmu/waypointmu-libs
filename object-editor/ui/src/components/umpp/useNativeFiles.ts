@@ -164,6 +164,21 @@ export function useNativeFiles(w: WorkbenchState) {
     void refreshRecent();
   }, [engine, sid, w, refreshRecent]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** Read a folder into the include pool only: the open file, and any include already edited, stay as they are. */
+  const addFolder = useCallback(async () => {
+    if (!engine?.fileOpenFolder) return;
+    setBusy(true);
+    try {
+      const r = await engine.fileOpenFolder(sid, { startKey: 'umpp' });
+      if (r.cancelled) return;
+      if (!r.ok) return toast('error', r.error ?? 'Could not open the folder');
+      w.setFiles((x) => ({ ...r.files, ...x }));
+      w.setPoolNote(`${Object.keys(r.files).length} file(s) read for includes${r.truncated ? ' (more than the limit: some left out)' : ''}`);
+    } finally {
+      if (live.current) setBusy(false);
+    }
+  }, [engine, sid, w]); // eslint-disable-line react-hooks/exhaustive-deps
+
   /** Save as: the panel; the file saved there is the one Save then writes. Resolves true when saved. */
   const saveAs = useCallback(async (): Promise<boolean> => {
     if (!engine?.fileSaveAs) return false;
@@ -211,7 +226,7 @@ export function useNativeFiles(w: WorkbenchState) {
     go();
   }, [pending, save]);
 
-  return { available, dirty, attached, recent, busy, pending: !!pending, open, openRecent, openFolder, addIncludes, save, saveAs, guard, resolve, abs };
+  return { available, dirty, attached, recent, busy, pending: !!pending, open, openRecent, openFolder, addIncludes, addFolder, save, saveAs, guard, resolve, abs };
 }
 
 export type NativeFiles = ReturnType<typeof useNativeFiles>;

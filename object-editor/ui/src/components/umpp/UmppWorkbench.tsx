@@ -319,7 +319,7 @@ export default function UmppWorkbench() {
         <p className="um-drop">Open a .umpp, .mush or .txt file to preview and upload it. Use "Open folder..." to give it the whole folder, so its includes are found, or add them with "Include files". You can also drop files or a folder here.</p>
       ) : (
         <>
-        <IncludesStrip includes={result?.includes ?? []} onChoose={chooseIncludes} />
+        <IncludesStrip includes={result?.includes ?? []} onChoose={chooseIncludes} onFolder={nf.available ? () => void nf.addFolder() : undefined} />
         <div className="um-body">
           <div className="um-left">
             {fileTabs.length > 1 && (
@@ -423,14 +423,20 @@ function redactedProfile(p: ProfilesFile['profiles'][number]) {
 
 const missingInclude = (message: string): string | null => /^Include file "(.*)" not found$/.exec(message)?.[1] ?? null;
 
-/** Each #include of the run with whether a file was found for it. */
-function IncludesStrip({ includes, onChoose }: { includes: IncludeUse[]; onChoose(): void }) {
+/** Each #include of the run with whether a file was found for it, and how to load the ones that were not. */
+function IncludesStrip({ includes, onChoose, onFolder }: { includes: IncludeUse[]; onChoose(): void; onFolder?: () => void }) {
   const seen = new Set<string>();
   const list = includes.filter((i) => (seen.has(i.name) ? false : (seen.add(i.name), true)));
   if (list.length === 0) return null;
+  const absent = list.filter((i) => !i.resolved && !i.ambiguous).length;
   return (
     <div className="um-includes" role="group" aria-label="Includes">
       <b>Includes</b>
+      {onFolder && absent > 0 && (
+        <span className="um-inc-missing">
+          {absent} not loaded. <button type="button" onClick={onFolder}>Load from their folder...</button>
+        </span>
+      )}
       <ul>
         {list.map((i) => (
           <li key={i.name} className={i.resolved ? 'um-inc-found' : 'um-inc-missing'}>

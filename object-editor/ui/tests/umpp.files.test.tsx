@@ -223,6 +223,23 @@ describe('workbench with native file panels', () => {
   });
 });
 
+describe('includes that were not loaded', () => {
+  it('are named, and one folder pick loads them without replacing the open file', async () => {
+    const { engine, next } = setup();
+    next.open = opened('/w/main.mush', MAIN, { 'main.mush': MAIN });
+    (engine.fileOpenFolder as ReturnType<typeof vi.fn>).mockResolvedValue({ ok: true, folder: '/w', files: { 'main.mush': 'think stale\n', 'inc.minc': INC }, truncated: false, skipped: 0 });
+    const user = userEvent.setup();
+    render(<UmppWorkbench />);
+    await openMain(user);
+    typeAtEnd('edited\n');
+    await screen.findByText('1 not loaded.', { exact: false });
+    await user.click(screen.getByRole('button', { name: 'Load from their folder...' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Load from their folder...' })).toBeNull());
+    expect(viewOf().state.doc.toString()).toBe(MAIN + 'edited\n');
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+});
+
 describe('workbench without native file panels', () => {
   it('keeps the file inputs and shows no Save', async () => {
     setup({ available: false });
