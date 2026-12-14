@@ -351,7 +351,7 @@ export interface UmppApi {
   umppProfilesAside(sessionId: string, text: string): Promise<UmppResult>;
   umppReadFile(sessionId: string, path: string): Promise<UmppResult & { found?: boolean; text?: string }>;
   umppExec(sessionId: string, spec: UmppExecSpec): Promise<UmppExecResult>;
-  umppReconnect(sessionId: string, user: string, password: string): Promise<UmppResult>;
+  umppReconnect(sessionId: string, user: string, password: string, template?: string): Promise<UmppResult>;
 }
 
 // ---- Open and save through the system's file panels (docs/UMPP.md "Open and save"). Mirrors

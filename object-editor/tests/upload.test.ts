@@ -80,6 +80,15 @@ test('a failing reconnect never repeats the password', async () => {
   assert.equal((await withHost(sim, {}).umppReconnect('s', 'Root', 'x')).code, 'unsupported');
 });
 
+test('reconnect hands the profile login line to the host', async () => {
+  const sim = new Sim();
+  const seen: unknown[][] = [];
+  const ops = withHost(sim, { reconnect: async (...a: unknown[]) => void seen.push(a) });
+  await ops.umppReconnect('s', 'Root', 'pw', 'cd {user} {password}');
+  await ops.umppReconnect('s', 'Root', 'pw');
+  assert.deepEqual(seen, [['s', 'Root', 'pw', 'cd {user} {password}'], ['s', 'Root', 'pw', '']]);
+});
+
 test('readFile reports found and not found', async () => {
   const sim = new Sim();
   const ops = withHost(sim, { readFile: async (p) => (p === '/a/b.inc' ? 'think b' : undefined) });

@@ -37,8 +37,8 @@ export function uploadDeps(api: UmppApi, sid: string, caps: UmppCapabilities | n
     };
   }
   if (caps?.reconnect) {
-    deps.reconnect = async (user, password) => {
-      const r = await api.umppReconnect(sid, user, password);
+    deps.reconnect = async (user, password, template) => {
+      const r = await api.umppReconnect(sid, user, password, template);
       return { ok: r.ok, ...(r.ok ? {} : { error: r.error ?? 'failed' }) };
     };
   }

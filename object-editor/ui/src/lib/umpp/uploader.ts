@@ -209,7 +209,7 @@ export interface UploadDeps {
   /** The launcher mode: run the profile's cobralaunch. Absent: that mode is not available. */
   exec?(spec: ExecSpec): Promise<ExecResult>;
   /** The reconnect mode: close the session and log in again. Absent: that mode is not available. */
-  reconnect?(user: string, password: string): Promise<{ ok: boolean; error?: string }>;
+  reconnect?(user: string, password: string, template: string): Promise<{ ok: boolean; error?: string }>;
   sleep?(ms: number): Promise<void>;
   now?(): number;
 }
@@ -367,7 +367,7 @@ export async function runUpload(plan: UploadPlan, deps: UploadDeps, opts: RunOpt
     const t0 = now();
     let r: { ok: boolean; error?: string };
     try {
-      r = await deps.reconnect(user, pw);
+      r = await deps.reconnect(user, pw, profile.reconnect.login);
     } catch (e) {
       r = { ok: false, error: e instanceof Error ? e.message : String(e) };
     }

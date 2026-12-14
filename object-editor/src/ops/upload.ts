@@ -52,7 +52,7 @@ export interface UmppHost {
   };
   readFile?(path: string): Promise<string | undefined>;
   exec?(spec: ExecSpec): Promise<{ exitCode: number | null; stdout: string; stderr: string; timedOut: boolean }>;
-  reconnect?(sessionId: string, user: string, password: string): Promise<void>;
+  reconnect?(sessionId: string, user: string, password: string, template?: string): Promise<void>;
   /** The system's open and save panels (wpmu.dialog), for the workbench's file operations (files.ts). */
   dialog?: FileDialogHost;
 }
@@ -67,7 +67,8 @@ export interface UmppOps {
   umppProfilesAside(sessionId: string, text: string): Promise<UmppResult>;
   umppReadFile(sessionId: string, path: string): Promise<UmppResult & { found: boolean; text: string }>;
   umppExec(sessionId: string, spec: ExecSpec): Promise<ExecResult>;
-  umppReconnect(sessionId: string, user: string, password: string): Promise<UmppResult>;
+  /** template is the login line, {user} and {password} filled in by the client ("" for the usual connect). */
+  umppReconnect(sessionId: string, user: string, password: string, template?: string): Promise<UmppResult>;
 }
 
 export const UMPP_METHODS = [
@@ -172,10 +173,10 @@ export function createUmppOps(deps: Deps, queues: Queues, host: UmppHost = {}): 
       }
     },
 
-    async umppReconnect(sid, user, password) {
+    async umppReconnect(sid, user, password, template) {
       if (!host.reconnect) return unsupported('logging in again');
       try {
-        await host.reconnect(sid, String(user), String(password));
+        await host.reconnect(sid, String(user), String(password), typeof template === 'string' ? template : '');
         return { ok: true };
       } catch (e) {
         return { ok: false, error: scrub(msg(e), String(password)), code: 'error' };

@@ -230,8 +230,8 @@ function umppHost(api: any): UmppHost {
     };
   }
   if (typeof wpmu.sessions?.reconnect === 'function') {
-    host.reconnect = async (world, user, password) => {
-      await wpmu.sessions.reconnect(world, { login: { user, password } });
+    host.reconnect = async (world, user, password, template) => {
+      await wpmu.sessions.reconnect(world, { login: { user, password, ...(template ? { template } : {}) } });
     };
   }
   return host;
