@@ -4,6 +4,7 @@
     "waypoint-mapper",
     "waypoint-vitals",
     "waypoint-chat",
-    "waypoint-art-kit"
+    "waypoint-art-kit",
+    "waypoint-favlayouts"
   ]
 }
