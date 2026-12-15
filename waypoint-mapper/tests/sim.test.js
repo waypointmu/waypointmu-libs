@@ -59,3 +59,18 @@ test("Mudlet JSON: export and import again keeps rooms, exits, doors, weights an
   back.undo();
   assert.equal(back.size, 0);
 });
+
+test("a 200,000-room Mudlet JSON map imports", () => {
+  const rooms = [];
+  for (let i = 1; i <= 200000; i++) {
+    rooms.push({ id: i, name: `Room ${i}`, coordinates: [i % 450, Math.floor(i / 450), 0],
+      exits: i < 200000 ? [{ exitId: i + 1, name: "east" }] : [] });
+  }
+  const m = new MapData();
+  const t0 = performance.now();
+  const r = importMudlet(m, { areas: [{ id: 1, name: "Huge", rooms }] });
+  const ms = performance.now() - t0;
+  assert.equal(r.rooms, 200000);
+  assert.equal(route(m, "1", "500").length, 499);
+  console.log(`# 200000-room import: ${ms.toFixed(0)} ms`);
+});

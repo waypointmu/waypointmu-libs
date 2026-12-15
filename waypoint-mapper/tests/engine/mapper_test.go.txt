@@ -201,6 +201,13 @@ func TestMapperDrawsTheEvenniaTour(t *testing.T) {
 		t.Fatalf("the kit's symbols are not on the mapview: %d symbols", len(art))
 	}
 
+	if out := os.Getenv("MAPPER_DUMP"); out != "" {
+		b, _ := json.Marshal(n.Props)
+		if err := os.WriteFile(out, b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
 	// autosave, per world
 	m.wait(3 * time.Second)
 	var saved string

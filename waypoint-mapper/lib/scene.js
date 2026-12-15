@@ -47,6 +47,7 @@ export function roomEntry(map, r, opts = {}) {
     if (r.color) e.slots[`terrain_${kind}`] = r.color;
   }
   if (r.symbol) e.label = r.symbol;
+  else if (opts.art) { /* a glyph over the art's drawing is hard to read */ }
   else if (r.exits.u && r.exits.d) e.label = "↕";
   else if (r.exits.u) e.label = "▲";
   else if (r.exits.d) e.label = "▼";
@@ -64,7 +65,7 @@ export function linksOf(map, r) {
     if (!o || o.x === null || o.area !== r.area || o.z !== r.z || o.id === r.id) continue;
     const door = x.locked ? 3 : x.door;
     out.push({ id: linkId(r.id, o.id), from: r.id, to: o.id, dir: k,
-      slots: door >= 2 ? { door: door === 3 ? "locked" : "closed" } : {},
+      slots: door === 3 ? { door: "locked", stroke: "#c0503f" } : door === 2 ? { door: "closed", stroke: "#d8a13a" } : { stroke: "#5d8296" },
       ...(OFFSETS[k] ? {} : { special: true }) });
   }
   return out;
