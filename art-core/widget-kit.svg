@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 596 728">
+  <rect width="596" height="728" rx="14" fill="#091426"/>
+  <g transform="translate(20 236)"><rect id="bar.track" x="0" y="0" width="240" height="16" rx="8" fill="#091426" stroke="#22405f" stroke-width="1.2"/></g>
+  <g transform="translate(20 270)"><rect id="bar.hp" x="2" y="2" width="190" height="12" rx="6" fill="#f0616d" /></g>
+  <g transform="translate(20 300)"><rect id="bar.mp" x="2" y="2" width="150" height="12" rx="6" fill="#4d8dff" /></g>
+  <g transform="translate(20 330)"><rect id="bar.mv" x="2" y="2" width="210" height="12" rx="6" fill="#3ecf8e" /></g>
+  <g id="icon.hp" transform="translate(44 44)"><path d="M0 17C-28 -2 -19 -25 0 -8C19 -25 28 -2 0 17Z" fill="#f0616d"/></g>
+  <g id="icon.mp" transform="translate(116 44)"><path d="M0 -20C12 -4 16 3 16 9A16 16 0 0 1 -16 9C-16 3 -12 -4 0 -20Z" fill="#4d8dff"/></g>
+  <g id="icon.mv" transform="translate(188 44)"><path d="M5 -21L-15 4H-2L-5 21L15 -5H2Z" fill="#3ecf8e" stroke="#3ecf8e" stroke-width="2.5" stroke-linejoin="round"/></g>
+  <g id="party.card" transform="translate(20 360)"><rect width="280" height="72" rx="12" fill="#0f1f38" stroke="#22405f" stroke-width="1.2"/><circle cx="38" cy="36" r="23" fill="#17304f" stroke="#3ecf8e" stroke-width="2.2"/><rect x="74" y="37" width="192" height="8" rx="4" fill="#091426"/><rect x="74" y="50" width="192" height="6" rx="3" fill="#091426"/></g>
+  <g transform="translate(20 360)"><text id="party.card.initial" x="38" y="43" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="20" font-weight="650" fill="#e6f1f8">M</text></g>
+  <g transform="translate(20 360)"><text id="party.card.name" x="74" y="27" text-anchor="start" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14.5" font-weight="650" fill="#e6f1f8">Mirela</text></g>
+  <g transform="translate(20 360)"><text id="party.card.detail" x="266" y="27" text-anchor="end" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="11.5" font-weight="400" fill="#8aa5bd">Cleric 24</text></g>
+  <g transform="translate(20 360)"><rect id="party.card.hp" x="74" y="37" width="150" height="8" rx="4" fill="#f0616d" /></g>
+  <g transform="translate(20 360)"><rect id="party.card.mp" x="74" y="50" width="120" height="6" rx="3" fill="#4d8dff" /></g>
+  <g id="party.leader" transform="translate(260 44)"><circle r="21" fill="#f5b84b" stroke="#0f1f38" stroke-width="3"/><path d="M-12 9L-14 -8L-5 0L0 -12L5 0L14 -8L12 9Z" fill="#06121f"/></g>
+  <g transform="translate(20 450)"><rect id="tabs.strip" x="0" y="0" width="360" height="34" rx="10" fill="#091426" stroke="#22405f" stroke-width="1.2"/></g>
+  <g transform="translate(20 502)"><rect id="tab.active" x="0" y="0" width="84" height="28" rx="8" fill="#17304f" stroke="#5fd0e0" stroke-width="1.3"/></g>
+  <g transform="translate(20 502)"><text id="tab.active.label" x="42" y="18.6" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="12.5" font-weight="650" fill="#e6f1f8">All</text></g>
+  <g transform="translate(20 548)"><text id="tab.idle.label" x="42" y="18.6" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="12.5" font-weight="500" fill="#8aa5bd">Group</text></g>
+  <g id="tab.unread" transform="translate(332 44)"><circle r="9" fill="#5fd0e0" stroke="#091426" stroke-width="1.8"/></g>
+  <g transform="translate(332 44)"><text id="tab.unread.count" x="0" y="3.7" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="10.5" font-weight="700" fill="#04131c">2</text></g>
+  <g id="row.plate" transform="translate(404 44)"><rect x="-21" y="-21" width="42" height="42" rx="11" fill="#17304f" stroke="#22405f" stroke-width="1.4"/></g>
+  <g id="item.weapon" transform="translate(476 44)"><path d="M15 -15V-6L-3 12L-12 3L6 -15Z" fill="#5fd0e0"/><path d="M-16 1L-1 16M-9 9L-15 15" fill="none" stroke="#e6f1f8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g id="item.armor" transform="translate(548 44)"><path d="M-6 -15Q0 -9 6 -15L16 -10L13 -1L9 -3V15H-9V-3L-13 -1L-16 -10Z" fill="none" stroke="#e6f1f8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="-4" y="-1" width="8" height="8" rx="2" fill="#5fd0e0"/></g>
+  <g id="item.helmet" transform="translate(44 116)"><path d="M-15 13V-1Q-15 -16 0 -16Q15 -16 15 -1V13H5V2H-5V13Z" fill="none" stroke="#e6f1f8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cy="-7" r="3.4" fill="#5fd0e0"/></g>
+  <g id="item.shield" transform="translate(116 116)"><path d="M0 -17L14 -11V0Q14 11 0 17Q-14 11 -14 0V-11Z" fill="none" stroke="#e6f1f8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M0 -8L7 -5V0Q7 6 0 9Q-7 6 -7 0V-5Z" fill="#5fd0e0"/></g>
+  <g id="item.potion" transform="translate(188 116)"><path d="M-9.5 4H9.5Q9.5 13.5 0 13.5Q-9.5 13.5 -9.5 4Z" fill="#5fd0e0"/><path d="M-4 -16V-5A13 13 0 1 0 4 -5V-16M-7 -16H7" fill="none" stroke="#e6f1f8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g id="item.food" transform="translate(260 116)"><path d="M-15 0Q-15 -12 0 -12Q15 -12 15 0V10Q15 13 12 13H-12Q-15 13 -15 10Z" fill="none" stroke="#e6f1f8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M-6 -5V1M0 -6V0M6 -5V1" fill="none" stroke="#5fd0e0" stroke-width="3" stroke-linecap="round"/></g>
+  <g id="item.scroll" transform="translate(332 116)"><path d="M-10 -15H10V9Q10 15 16 15H-4Q-10 15 -10 9Z" fill="none" stroke="#e6f1f8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M-3 -6H4M-3 1H4" fill="none" stroke="#5fd0e0" stroke-width="3" stroke-linecap="round"/></g>
+  <g id="item.key" transform="translate(404 116)"><circle cx="-8" cy="-8" r="8" fill="none" stroke="#e6f1f8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M-2 -2L15 15M8 8L14 2" fill="none" stroke="#e6f1f8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="-8" cy="-8" r="3" fill="#5fd0e0"/></g>
+  <g id="item.ring" transform="translate(476 116)"><circle cy="5" r="11.5" fill="none" stroke="#e6f1f8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M0 -18L7 -11L0 -4L-7 -11Z" fill="#5fd0e0"/></g>
+  <g id="item.gem" transform="translate(548 116)"><path d="M-8 -14H8L16 -4L0 16L-16 -4Z" fill="none" stroke="#e6f1f8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M-6 -4H6L0 7Z" fill="#5fd0e0"/></g>
+  <g id="item.coins" transform="translate(44 188)"><ellipse cx="0" cy="-9" rx="14" ry="6.5" fill="#5fd0e0"/><path d="M-14 0Q-14 6.5 0 6.5Q14 6.5 14 0M-14 9Q-14 15.5 0 15.5Q14 15.5 14 9M-14 -9V9M14 -9V9" fill="none" stroke="#e6f1f8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g id="item.bag" transform="translate(116 188)"><path d="M-6 -16H6L4 -8Q16 -1 16 8Q16 16 8 16H-8Q-16 16 -16 8Q-16 -1 -4 -8Z" fill="none" stroke="#e6f1f8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cy="4" r="4.6" fill="#5fd0e0"/></g>
+  <g id="item.torch" transform="translate(188 188)"><path d="M0 -19C9 -10 11 -5 9 -1A9 9 0 0 1 -9 -1C-11 -6 -5 -9 -5 -13Q-1 -10 0 -7Q3 -12 0 -19Z" fill="#5fd0e0"/><path d="M-6 9H6L2.5 18H-2.5Z" fill="none" stroke="#e6f1f8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g id="item.misc" transform="translate(260 188)"><path d="M0 -16L15 -8V8L0 16L-15 8V-8ZM-15 -8L0 0L15 -8M0 0V16" fill="none" stroke="#e6f1f8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cy="-8" r="3.2" fill="#5fd0e0"/></g>
+</svg>

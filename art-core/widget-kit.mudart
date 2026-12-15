@@ -1,0 +1,5890 @@
+{
+ "format": 1,
+ "source": "widget-kit.svg",
+ "source_sha256": "9e43ad2bcd70286651b1073f74b15a5d4f8dc3941ffba998de5f346fb696f17f",
+ "viewBox": [
+  0,
+  0,
+  596,
+  728
+ ],
+ "layers": [
+  {
+   "id": null,
+   "box": [
+    0,
+    0,
+    596,
+    728
+   ],
+   "visible": true,
+   "dynamic": false,
+   "svg": "<rect width=\"596\" height=\"728\" rx=\"14\" fill=\"#091426\"/>"
+  },
+  {
+   "id": "bar.track",
+   "box": [
+    20,
+    236,
+    240,
+    16
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<rect x=\"0\" y=\"0\" width=\"{{width}}\" height=\"{{height}}\" rx=\"8\" fill=\"{{bg}}\" stroke=\"{{line}}\" stroke-width=\"1.2\"/>",
+   "slots": {
+    "bg": "#091426",
+    "height": 16,
+    "line": "#22405f",
+    "width": 240
+   },
+   "origin": [
+    120,
+    8
+   ],
+   "transform": [
+    1,
+    0,
+    0,
+    1,
+    20,
+    236
+   ],
+   "hit": {
+    "path": "M8 0L232 0C236.418 0 240 3.582 240 8L240 8C240 12.418 236.418 16 232 16L8 16C3.582 16 0 12.418 0 8L0 8C0 3.582 3.582 0 8 0Z"
+   },
+   "tags": [
+    "kit",
+    "vitals"
+   ]
+  },
+  {
+   "id": "bar.hp",
+   "box": [
+    22,
+    272,
+    190,
+    12
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<rect x=\"2\" y=\"2\" width=\"{{width}}\" height=\"{{height}}\" rx=\"6\" fill=\"{{hp}}\" stroke=\"{{stroke}}\"/>",
+   "slots": {
+    "hp": "#f0616d",
+    "height": 12,
+    "stroke": "none",
+    "width": 190
+   },
+   "origin": [
+    97,
+    8
+   ],
+   "transform": [
+    1,
+    0,
+    0,
+    1,
+    20,
+    270
+   ],
+   "hit": {
+    "path": "M8 2L186 2C189.314 2 192 4.686 192 8L192 8C192 11.314 189.314 14 186 14L8 14C4.686 14 2 11.314 2 8L2 8C2 4.686 4.686 2 8 2Z"
+   },
+   "tags": [
+    "kit",
+    "vitals"
+   ]
+  },
+  {
+   "id": "bar.mp",
+   "box": [
+    22,
+    302,
+    150,
+    12
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<rect x=\"2\" y=\"2\" width=\"{{width}}\" height=\"{{height}}\" rx=\"6\" fill=\"{{mp}}\" stroke=\"{{stroke}}\"/>",
+   "slots": {
+    "mp": "#4d8dff",
+    "height": 12,
+    "stroke": "none",
+    "width": 150
+   },
+   "origin": [
+    77,
+    8
+   ],
+   "transform": [
+    1,
+    0,
+    0,
+    1,
+    20,
+    300
+   ],
+   "hit": {
+    "path": "M8 2L146 2C149.314 2 152 4.686 152 8L152 8C152 11.314 149.314 14 146 14L8 14C4.686 14 2 11.314 2 8L2 8C2 4.686 4.686 2 8 2Z"
+   },
+   "tags": [
+    "kit",
+    "vitals"
+   ]
+  },
+  {
+   "id": "bar.mv",
+   "box": [
+    22,
+    332,
+    210,
+    12
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<rect x=\"2\" y=\"2\" width=\"{{width}}\" height=\"{{height}}\" rx=\"6\" fill=\"{{mv}}\" stroke=\"{{stroke}}\"/>",
+   "slots": {
+    "mv": "#3ecf8e",
+    "height": 12,
+    "stroke": "none",
+    "width": 210
+   },
+   "origin": [
+    107,
+    8
+   ],
+   "transform": [
+    1,
+    0,
+    0,
+    1,
+    20,
+    330
+   ],
+   "hit": {
+    "path": "M8 2L206 2C209.314 2 212 4.686 212 8L212 8C212 11.314 209.314 14 206 14L8 14C4.686 14 2 11.314 2 8L2 8C2 4.686 4.686 2 8 2Z"
+   },
+   "tags": [
+    "kit",
+    "vitals"
+   ]
+  },
+  {
+   "id": "icon.hp",
+   "box": [
+    26.2163,
+    30.0609,
+    35.5674,
+    30.9391
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<g transform=\"translate(44 44)\" stroke=\"{{stroke}}\"><path d=\"M0 17C-28 -2 -19 -25 0 -8C19 -25 28 -2 0 17Z\" fill=\"{{hp}}\"/></g>",
+   "slots": {
+    "hp": "#f0616d",
+    "stroke": "none"
+   },
+   "origin": [
+    44,
+    45.5304
+   ],
+   "hit": {
+    "path": "M44 61C16 42 25 19 44 36C63 19 72 42 44 61Z"
+   },
+   "tags": [
+    "kit",
+    "vitals"
+   ]
+  },
+  {
+   "id": "icon.mp",
+   "box": [
+    100,
+    24,
+    32,
+    45
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<g transform=\"translate(116 44)\" stroke=\"{{stroke}}\"><path d=\"M0 -20C12 -4 16 3 16 9A16 16 0 0 1 -16 9C-16 3 -12 -4 0 -20Z\" fill=\"{{mp}}\"/></g>",
+   "slots": {
+    "mp": "#4d8dff",
+    "stroke": "none"
+   },
+   "origin": [
+    116,
+    46.5
+   ],
+   "hit": {
+    "path": "M116 24C128 40 132 47 132 53C132 61.837 124.837 69 116 69C107.163 69 100 61.837 100 53C100 47 104 40 116 24Z"
+   },
+   "tags": [
+    "kit",
+    "vitals"
+   ]
+  },
+  {
+   "id": "icon.mv",
+   "box": [
+    173,
+    23,
+    30,
+    42
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<g transform=\"translate(188 44)\"><path d=\"M5 -21L-15 4H-2L-5 21L15 -5H2Z\" fill=\"{{mv}}\" stroke=\"{{mv}}\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/></g>",
+   "slots": {
+    "mv": "#3ecf8e"
+   },
+   "origin": [
+    188,
+    44
+   ],
+   "hit": {
+    "path": "M193 23L173 48L186 48L183 65L203 39L190 39Z"
+   },
+   "tags": [
+    "kit",
+    "vitals"
+   ]
+  },
+  {
+   "id": "party.card",
+   "box": [
+    20,
+    360,
+    280,
+    72
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<g transform=\"translate(20 360)\"><rect width=\"280\" height=\"72\" rx=\"12\" fill=\"{{surface}}\" stroke=\"{{line}}\" stroke-width=\"1.2\"/><circle cx=\"38\" cy=\"36\" r=\"23\" fill=\"{{surface_hi}}\" stroke=\"{{party}}\" stroke-width=\"2.2\"/><rect x=\"74\" y=\"37\" width=\"192\" height=\"8\" rx=\"4\" fill=\"{{bg}}\"/><rect x=\"74\" y=\"50\" width=\"192\" height=\"6\" rx=\"3\" fill=\"{{bg}}\"/></g>",
+   "slots": {
+    "surface": "#0f1f38",
+    "surface_hi": "#17304f",
+    "bg": "#091426",
+    "line": "#22405f",
+    "party": "#3ecf8e"
+   },
+   "origin": [
+    160,
+    396
+   ],
+   "hit": {
+    "path": "M32 360L288 360C294.627 360 300 365.373 300 372L300 420C300 426.627 294.627 432 288 432L32 432C25.373 432 20 426.627 20 420L20 372C20 365.373 25.373 360 32 360ZM81 396C81 408.703 70.703 419 58 419C45.297 419 35 408.703 35 396C35 383.297 45.297 373 58 373C70.703 373 81 383.297 81 396ZM98 397L282 397C284.209 397 286 398.791 286 401L286 401C286 403.209 284.209 405 282 405L98 405C95.791 405 94 403.209 94 401L94 401C94 398.791 95.791 397 98 397ZM97 410L283 410C284.657 410 286 411.343 286 413L286 413C286 414.657 284.657 416 283 416L97 416C95.343 416 94 414.657 94 413L94 413C94 411.343 95.343 410 97 410Z"
+   },
+   "tags": [
+    "kit",
+    "party"
+   ]
+  },
+  {
+   "id": "party.card.initial",
+   "box": [
+    52.5,
+    387,
+    11,
+    20
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<text x=\"38\" y=\"43\" text-anchor=\"middle\" font-family=\"system-ui,-apple-system,Segoe UI,Roboto,sans-serif\" font-size=\"20\" font-weight=\"650\" fill=\"{{ink}}\" stroke=\"{{stroke}}\">{{text}}</text>",
+   "slots": {
+    "ink": "#e6f1f8",
+    "stroke": "none",
+    "text": "M"
+   },
+   "origin": [
+    38,
+    37
+   ],
+   "transform": [
+    1,
+    0,
+    0,
+    1,
+    20,
+    360
+   ],
+   "tags": [
+    "kit",
+    "party"
+   ]
+  },
+  {
+   "id": "party.card.name",
+   "box": [
+    94,
+    375.4,
+    47.85,
+    14.5
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<text x=\"74\" y=\"27\" text-anchor=\"start\" font-family=\"system-ui,-apple-system,Segoe UI,Roboto,sans-serif\" font-size=\"14.5\" font-weight=\"650\" fill=\"{{ink}}\" stroke=\"{{stroke}}\">{{text}}</text>",
+   "slots": {
+    "ink": "#e6f1f8",
+    "stroke": "none",
+    "text": "Mirela"
+   },
+   "origin": [
+    97.925,
+    22.65
+   ],
+   "transform": [
+    1,
+    0,
+    0,
+    1,
+    20,
+    360
+   ],
+   "tags": [
+    "kit",
+    "party"
+   ]
+  },
+  {
+   "id": "party.card.detail",
+   "box": [
+    229.075,
+    377.8,
+    56.925,
+    11.5
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<text x=\"266\" y=\"27\" text-anchor=\"end\" font-family=\"system-ui,-apple-system,Segoe UI,Roboto,sans-serif\" font-size=\"11.5\" font-weight=\"400\" fill=\"{{ink_dim}}\" stroke=\"{{stroke}}\">{{text}}</text>",
+   "slots": {
+    "ink_dim": "#8aa5bd",
+    "stroke": "none",
+    "text": "Cleric 24"
+   },
+   "origin": [
+    237.5375,
+    23.55
+   ],
+   "transform": [
+    1,
+    0,
+    0,
+    1,
+    20,
+    360
+   ],
+   "tags": [
+    "kit",
+    "party"
+   ]
+  },
+  {
+   "id": "party.card.hp",
+   "box": [
+    94,
+    397,
+    150,
+    8
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<rect x=\"74\" y=\"37\" width=\"{{width}}\" height=\"{{height}}\" rx=\"4\" fill=\"{{hp}}\" stroke=\"{{stroke}}\"/>",
+   "slots": {
+    "hp": "#f0616d",
+    "height": 8,
+    "stroke": "none",
+    "width": 150
+   },
+   "origin": [
+    149,
+    41
+   ],
+   "transform": [
+    1,
+    0,
+    0,
+    1,
+    20,
+    360
+   ],
+   "hit": {
+    "path": "M78 37L220 37C222.209 37 224 38.791 224 41L224 41C224 43.209 222.209 45 220 45L78 45C75.791 45 74 43.209 74 41L74 41C74 38.791 75.791 37 78 37Z"
+   },
+   "tags": [
+    "kit",
+    "party"
+   ]
+  },
+  {
+   "id": "party.card.mp",
+   "box": [
+    94,
+    410,
+    120,
+    6
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<rect x=\"74\" y=\"50\" width=\"{{width}}\" height=\"{{height}}\" rx=\"3\" fill=\"{{mp}}\" stroke=\"{{stroke}}\"/>",
+   "slots": {
+    "mp": "#4d8dff",
+    "height": 6,
+    "stroke": "none",
+    "width": 120
+   },
+   "origin": [
+    134,
+    53
+   ],
+   "transform": [
+    1,
+    0,
+    0,
+    1,
+    20,
+    360
+   ],
+   "hit": {
+    "path": "M77 50L191 50C192.657 50 194 51.343 194 53L194 53C194 54.657 192.657 56 191 56L77 56C75.343 56 74 54.657 74 53L74 53C74 51.343 75.343 50 77 50Z"
+   },
+   "tags": [
+    "kit",
+    "party"
+   ]
+  },
+  {
+   "id": "party.leader",
+   "box": [
+    239,
+    23,
+    42,
+    42
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<g transform=\"translate(260 44)\"><circle r=\"21\" fill=\"{{warn}}\" stroke=\"{{surface}}\" stroke-width=\"3\"/><path d=\"M-12 9L-14 -8L-5 0L0 -12L5 0L14 -8L12 9Z\" fill=\"{{marker_ink}}\"/></g>",
+   "slots": {
+    "warn": "#f5b84b",
+    "marker_ink": "#06121f",
+    "surface": "#0f1f38"
+   },
+   "origin": [
+    260,
+    44
+   ],
+   "hit": {
+    "path": "M281 44C281 55.598 271.598 65 260 65C248.402 65 239 55.598 239 44C239 32.402 248.402 23 260 23C271.598 23 281 32.402 281 44ZM248 53L246 36L255 44L260 32L265 44L274 36L272 53Z"
+   },
+   "tags": [
+    "kit",
+    "party"
+   ]
+  },
+  {
+   "id": "tabs.strip",
+   "box": [
+    20,
+    450,
+    360,
+    34
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<rect x=\"0\" y=\"0\" width=\"{{width}}\" height=\"{{height}}\" rx=\"10\" fill=\"{{bg}}\" stroke=\"{{line}}\" stroke-width=\"1.2\"/>",
+   "slots": {
+    "bg": "#091426",
+    "height": 34,
+    "line": "#22405f",
+    "width": 360
+   },
+   "origin": [
+    180,
+    17
+   ],
+   "transform": [
+    1,
+    0,
+    0,
+    1,
+    20,
+    450
+   ],
+   "hit": {
+    "path": "M10 0L350 0C355.523 0 360 4.477 360 10L360 24C360 29.523 355.523 34 350 34L10 34C4.477 34 0 29.523 0 24L0 10C0 4.477 4.477 0 10 0Z"
+   },
+   "tags": [
+    "kit",
+    "chat"
+   ]
+  },
+  {
+   "id": "tab.active",
+   "box": [
+    20,
+    502,
+    84,
+    28
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<rect x=\"0\" y=\"0\" width=\"{{width}}\" height=\"{{height}}\" rx=\"8\" fill=\"{{surface_hi}}\" stroke=\"{{accent}}\" stroke-width=\"1.3\"/>",
+   "slots": {
+    "surface_hi": "#17304f",
+    "height": 28,
+    "accent": "#5fd0e0",
+    "width": 84
+   },
+   "origin": [
+    42,
+    14
+   ],
+   "transform": [
+    1,
+    0,
+    0,
+    1,
+    20,
+    502
+   ],
+   "hit": {
+    "path": "M8 0L76 0C80.418 0 84 3.582 84 8L84 20C84 24.418 80.418 28 76 28L8 28C3.582 28 0 24.418 0 20L0 8C0 3.582 3.582 0 8 0Z"
+   },
+   "tags": [
+    "kit",
+    "chat"
+   ]
+  },
+  {
+   "id": "tab.active.label",
+   "box": [
+    51.6875,
+    510.6,
+    20.625,
+    12.5
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<text x=\"42\" y=\"18.6\" text-anchor=\"middle\" font-family=\"system-ui,-apple-system,Segoe UI,Roboto,sans-serif\" font-size=\"12.5\" font-weight=\"650\" fill=\"{{ink}}\" stroke=\"{{stroke}}\">{{text}}</text>",
+   "slots": {
+    "ink": "#e6f1f8",
+    "stroke": "none",
+    "text": "All"
+   },
+   "origin": [
+    42,
+    14.85
+   ],
+   "transform": [
+    1,
+    0,
+    0,
+    1,
+    20,
+    502
+   ],
+   "tags": [
+    "kit",
+    "chat"
+   ]
+  },
+  {
+   "id": "tab.idle.label",
+   "box": [
+    44.8125,
+    556.6,
+    34.375,
+    12.5
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<text x=\"42\" y=\"18.6\" text-anchor=\"middle\" font-family=\"system-ui,-apple-system,Segoe UI,Roboto,sans-serif\" font-size=\"12.5\" font-weight=\"500\" fill=\"{{ink_dim}}\" stroke=\"{{stroke}}\">{{text}}</text>",
+   "slots": {
+    "ink_dim": "#8aa5bd",
+    "stroke": "none",
+    "text": "Group"
+   },
+   "origin": [
+    42,
+    14.85
+   ],
+   "transform": [
+    1,
+    0,
+    0,
+    1,
+    20,
+    548
+   ],
+   "tags": [
+    "kit",
+    "chat"
+   ]
+  },
+  {
+   "id": "tab.unread",
+   "box": [
+    323,
+    35,
+    18,
+    18
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<g transform=\"translate(332 44)\"><circle r=\"9\" fill=\"{{accent}}\" stroke=\"{{bg}}\" stroke-width=\"1.8\"/></g>",
+   "slots": {
+    "accent": "#5fd0e0",
+    "bg": "#091426"
+   },
+   "origin": [
+    332,
+    44
+   ],
+   "hit": {
+    "path": "M341 44C341 48.971 336.971 53 332 53C327.029 53 323 48.971 323 44C323 39.029 327.029 35 332 35C336.971 35 341 39.029 341 44Z"
+   },
+   "tags": [
+    "kit",
+    "chat"
+   ]
+  },
+  {
+   "id": "tab.unread.count",
+   "box": [
+    329.1125,
+    39.3,
+    5.775,
+    10.5
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<text x=\"0\" y=\"3.7\" text-anchor=\"middle\" font-family=\"system-ui,-apple-system,Segoe UI,Roboto,sans-serif\" font-size=\"10.5\" font-weight=\"700\" fill=\"{{accent_ink}}\" stroke=\"{{stroke}}\">{{text}}</text>",
+   "slots": {
+    "accent_ink": "#04131c",
+    "stroke": "none",
+    "text": "2"
+   },
+   "origin": [
+    0,
+    0.55
+   ],
+   "transform": [
+    1,
+    0,
+    0,
+    1,
+    332,
+    44
+   ],
+   "tags": [
+    "kit",
+    "chat"
+   ]
+  },
+  {
+   "id": "row.plate",
+   "box": [
+    383,
+    23,
+    42,
+    42
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<g transform=\"translate(404 44)\"><rect x=\"-21\" y=\"-21\" width=\"42\" height=\"42\" rx=\"11\" fill=\"{{surface_hi}}\" stroke=\"{{line}}\" stroke-width=\"1.4\"/></g>",
+   "slots": {
+    "surface_hi": "#17304f",
+    "line": "#22405f"
+   },
+   "origin": [
+    404,
+    44
+   ],
+   "hit": {
+    "path": "M394 23L414 23C420.075 23 425 27.925 425 34L425 54C425 60.075 420.075 65 414 65L394 65C387.925 65 383 60.075 383 54L383 34C383 27.925 387.925 23 394 23Z"
+   },
+   "tags": [
+    "kit",
+    "item"
+   ]
+  },
+  {
+   "id": "item.weapon",
+   "box": [
+    460,
+    29,
+    31,
+    31
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<g transform=\"translate(476 44)\"><path d=\"M15 -15V-6L-3 12L-12 3L6 -15Z\" fill=\"{{accent}}\"/><path d=\"M-16 1L-1 16M-9 9L-15 15\" fill=\"none\" stroke=\"{{ink}}\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>",
+   "slots": {
+    "accent": "#5fd0e0",
+    "ink": "#e6f1f8"
+   },
+   "origin": [
+    475.5,
+    44.5
+   ],
+   "hit": {
+    "path": "M491 29L491 38L473 56L464 47L482 29ZM460 45L475 60M467 53L461 59"
+   },
+   "tags": [
+    "kit",
+    "item"
+   ]
+  },
+  {
+   "id": "item.armor",
+   "box": [
+    532,
+    29,
+    32,
+    30
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<g transform=\"translate(548 44)\"><path d=\"M-6 -15Q0 -9 6 -15L16 -10L13 -1L9 -3V15H-9V-3L-13 -1L-16 -10Z\" fill=\"none\" stroke=\"{{ink}}\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"-4\" y=\"-1\" width=\"8\" height=\"8\" rx=\"2\" fill=\"{{accent}}\"/></g>",
+   "slots": {
+    "accent": "#5fd0e0",
+    "ink": "#e6f1f8"
+   },
+   "origin": [
+    548,
+    44
+   ],
+   "hit": {
+    "path": "M542 29C546 33 550 33 554 29L564 34L561 43L557 41L557 59L539 59L539 41L535 43L532 34ZM546 43L550 43C551.105 43 552 43.895 552 45L552 49C552 50.105 551.105 51 550 51L546 51C544.895 51 544 50.105 544 49L544 45C544 43.895 544.895 43 546 43Z"
+   },
+   "tags": [
+    "kit",
+    "item"
+   ]
+  },
+  {
+   "id": "item.helmet",
+   "box": [
+    29,
+    100,
+    30,
+    29
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<g transform=\"translate(44 116)\"><path d=\"M-15 13V-1Q-15 -16 0 -16Q15 -16 15 -1V13H5V2H-5V13Z\" fill=\"none\" stroke=\"{{ink}}\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cy=\"-7\" r=\"3.4\" fill=\"{{accent}}\"/></g>",
+   "slots": {
+    "accent": "#5fd0e0",
+    "ink": "#e6f1f8"
+   },
+   "origin": [
+    44,
+    114.5
+   ],
+   "hit": {
+    "path": "M29 129L29 115C29 105 34 100 44 100C54 100 59 105 59 115L59 129L49 129L49 118L39 118L39 129ZM47.4 109C47.4 110.878 45.878 112.4 44 112.4C42.122 112.4 40.6 110.878 40.6 109C40.6 107.122 42.122 105.6 44 105.6C45.878 105.6 47.4 107.122 47.4 109Z"
+   },
+   "tags": [
+    "kit",
+    "item"
+   ]
+  },
+  {
+   "id": "item.shield",
+   "box": [
+    102,
+    99,
+    28,
+    34
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<g transform=\"translate(116 116)\"><path d=\"M0 -17L14 -11V0Q14 11 0 17Q-14 11 -14 0V-11Z\" fill=\"none\" stroke=\"{{ink}}\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M0 -8L7 -5V0Q7 6 0 9Q-7 6 -7 0V-5Z\" fill=\"{{accent}}\"/></g>",
+   "slots": {
+    "accent": "#5fd0e0",
+    "ink": "#e6f1f8"
+   },
+   "origin": [
+    116,
+    116
+   ],
+   "hit": {
+    "path": "M116 99L130 105L130 116C130 123.333 125.333 129 116 133C106.667 129 102 123.333 102 116L102 105ZM116 108L123 111L123 116C123 120 120.667 123 116 125C111.333 123 109 120 109 116L109 111Z"
+   },
+   "tags": [
+    "kit",
+    "item"
+   ]
+  },
+  {
+   "id": "item.potion",
+   "box": [
+    175,
+    100,
+    26,
+    36.3693
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<g transform=\"translate(188 116)\"><path d=\"M-9.5 4H9.5Q9.5 13.5 0 13.5Q-9.5 13.5 -9.5 4Z\" fill=\"{{accent}}\"/><path d=\"M-4 -16V-5A13 13 0 1 0 4 -5V-16M-7 -16H7\" fill=\"none\" stroke=\"{{ink}}\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>",
+   "slots": {
+    "accent": "#5fd0e0",
+    "ink": "#e6f1f8"
+   },
+   "origin": [
+    188,
+    118.1847
+   ],
+   "hit": {
+    "path": "M178.5 120L197.5 120C197.5 126.333 194.333 129.5 188 129.5C181.667 129.5 178.5 126.333 178.5 120ZM184 100L184 111C177.912 112.969 174.162 119.074 175.159 125.394C176.155 131.714 181.602 136.369 188 136.369C194.398 136.369 199.845 131.714 200.841 125.394C201.838 119.074 198.088 112.969 192 111L192 100M181 100L195 100"
+   },
+   "tags": [
+    "kit",
+    "item"
+   ]
+  },
+  {
+   "id": "item.food",
+   "box": [
+    245,
+    104,
+    30,
+    25
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<g transform=\"translate(260 116)\"><path d=\"M-15 0Q-15 -12 0 -12Q15 -12 15 0V10Q15 13 12 13H-12Q-15 13 -15 10Z\" fill=\"none\" stroke=\"{{ink}}\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M-6 -5V1M0 -6V0M6 -5V1\" fill=\"none\" stroke=\"{{accent}}\" stroke-width=\"3\" stroke-linecap=\"round\"/></g>",
+   "slots": {
+    "ink": "#e6f1f8",
+    "accent": "#5fd0e0"
+   },
+   "origin": [
+    260,
+    116.5
+   ],
+   "hit": {
+    "path": "M245 116C245 108 250 104 260 104C270 104 275 108 275 116L275 126C275 128 274 129 272 129L248 129C246 129 245 128 245 126ZM254 111L254 117M260 110L260 116M266 111L266 117"
+   },
+   "tags": [
+    "kit",
+    "item"
+   ]
+  },
+  {
+   "id": "item.scroll",
+   "box": [
+    322,
+    101,
+    26,
+    30
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<g transform=\"translate(332 116)\"><path d=\"M-10 -15H10V9Q10 15 16 15H-4Q-10 15 -10 9Z\" fill=\"none\" stroke=\"{{ink}}\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M-3 -6H4M-3 1H4\" fill=\"none\" stroke=\"{{accent}}\" stroke-width=\"3\" stroke-linecap=\"round\"/></g>",
+   "slots": {
+    "ink": "#e6f1f8",
+    "accent": "#5fd0e0"
+   },
+   "origin": [
+    335,
+    116
+   ],
+   "hit": {
+    "path": "M322 101L342 101L342 125C342 129 344 131 348 131L328 131C324 131 322 129 322 125ZM329 110L336 110M329 117L336 117"
+   },
+   "tags": [
+    "kit",
+    "item"
+   ]
+  },
+  {
+   "id": "item.key",
+   "box": [
+    388,
+    100,
+    31,
+    31
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<g transform=\"translate(404 116)\"><circle cx=\"-8\" cy=\"-8\" r=\"8\" fill=\"none\" stroke=\"{{ink}}\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M-2 -2L15 15M8 8L14 2\" fill=\"none\" stroke=\"{{ink}}\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"-8\" cy=\"-8\" r=\"3\" fill=\"{{accent}}\"/></g>",
+   "slots": {
+    "accent": "#5fd0e0",
+    "ink": "#e6f1f8"
+   },
+   "origin": [
+    403.5,
+    115.5
+   ],
+   "hit": {
+    "path": "M404 108C404 112.418 400.418 116 396 116C391.582 116 388 112.418 388 108C388 103.582 391.582 100 396 100C400.418 100 404 103.582 404 108ZM402 114L419 131M412 124L418 118M399 108C399 109.657 397.657 111 396 111C394.343 111 393 109.657 393 108C393 106.343 394.343 105 396 105C397.657 105 399 106.343 399 108Z"
+   },
+   "tags": [
+    "kit",
+    "item"
+   ]
+  },
+  {
+   "id": "item.ring",
+   "box": [
+    464.5,
+    98,
+    23,
+    34.5
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<g transform=\"translate(476 116)\"><circle cy=\"5\" r=\"11.5\" fill=\"none\" stroke=\"{{ink}}\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M0 -18L7 -11L0 -4L-7 -11Z\" fill=\"{{accent}}\"/></g>",
+   "slots": {
+    "accent": "#5fd0e0",
+    "ink": "#e6f1f8"
+   },
+   "origin": [
+    476,
+    115.25
+   ],
+   "hit": {
+    "path": "M487.5 121C487.5 127.351 482.351 132.5 476 132.5C469.649 132.5 464.5 127.351 464.5 121C464.5 114.649 469.649 109.5 476 109.5C482.351 109.5 487.5 114.649 487.5 121ZM476 98L483 105L476 112L469 105Z"
+   },
+   "tags": [
+    "kit",
+    "item"
+   ]
+  },
+  {
+   "id": "item.gem",
+   "box": [
+    532,
+    102,
+    32,
+    30
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<g transform=\"translate(548 116)\"><path d=\"M-8 -14H8L16 -4L0 16L-16 -4Z\" fill=\"none\" stroke=\"{{ink}}\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M-6 -4H6L0 7Z\" fill=\"{{accent}}\"/></g>",
+   "slots": {
+    "accent": "#5fd0e0",
+    "ink": "#e6f1f8"
+   },
+   "origin": [
+    548,
+    117
+   ],
+   "hit": {
+    "path": "M540 102L556 102L564 112L548 132L532 112ZM542 112L554 112L548 123Z"
+   },
+   "tags": [
+    "kit",
+    "item"
+   ]
+  },
+  {
+   "id": "item.coins",
+   "box": [
+    30,
+    172.5,
+    28,
+    31
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<g transform=\"translate(44 188)\"><ellipse cx=\"0\" cy=\"-9\" rx=\"14\" ry=\"6.5\" fill=\"{{accent}}\"/><path d=\"M-14 0Q-14 6.5 0 6.5Q14 6.5 14 0M-14 9Q-14 15.5 0 15.5Q14 15.5 14 9M-14 -9V9M14 -9V9\" fill=\"none\" stroke=\"{{ink}}\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>",
+   "slots": {
+    "accent": "#5fd0e0",
+    "ink": "#e6f1f8"
+   },
+   "origin": [
+    44,
+    188
+   ],
+   "hit": {
+    "path": "M58 179C58 182.59 51.732 185.5 44 185.5C36.268 185.5 30 182.59 30 179C30 175.41 36.268 172.5 44 172.5C51.732 172.5 58 175.41 58 179ZM30 188C30 192.333 34.667 194.5 44 194.5C53.333 194.5 58 192.333 58 188M30 197C30 201.333 34.667 203.5 44 203.5C53.333 203.5 58 201.333 58 197M30 179L30 197M58 179L58 197"
+   },
+   "tags": [
+    "kit",
+    "item"
+   ]
+  },
+  {
+   "id": "item.bag",
+   "box": [
+    100,
+    172,
+    32,
+    32
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<g transform=\"translate(116 188)\"><path d=\"M-6 -16H6L4 -8Q16 -1 16 8Q16 16 8 16H-8Q-16 16 -16 8Q-16 -1 -4 -8Z\" fill=\"none\" stroke=\"{{ink}}\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cy=\"4\" r=\"4.6\" fill=\"{{accent}}\"/></g>",
+   "slots": {
+    "accent": "#5fd0e0",
+    "ink": "#e6f1f8"
+   },
+   "origin": [
+    116,
+    188
+   ],
+   "hit": {
+    "path": "M110 172L122 172L120 180C128 184.667 132 190 132 196C132 201.333 129.333 204 124 204L108 204C102.667 204 100 201.333 100 196C100 190 104 184.667 112 180ZM120.6 192C120.6 194.541 118.541 196.6 116 196.6C113.459 196.6 111.4 194.541 111.4 192C111.4 189.459 113.459 187.4 116 187.4C118.541 187.4 120.6 189.459 120.6 192Z"
+   },
+   "tags": [
+    "kit",
+    "item"
+   ]
+  },
+  {
+   "id": "item.torch",
+   "box": [
+    178.5918,
+    169,
+    19.1169,
+    37
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<g transform=\"translate(188 188)\"><path d=\"M0 -19C9 -10 11 -5 9 -1A9 9 0 0 1 -9 -1C-11 -6 -5 -9 -5 -13Q-1 -10 0 -7Q3 -12 0 -19Z\" fill=\"{{accent}}\"/><path d=\"M-6 9H6L2.5 18H-2.5Z\" fill=\"none\" stroke=\"{{ink}}\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>",
+   "slots": {
+    "accent": "#5fd0e0",
+    "ink": "#e6f1f8"
+   },
+   "origin": [
+    188.1503,
+    187.5
+   ],
+   "hit": {
+    "path": "M188 169C197 178 199 183 197 187C197 191.971 192.971 196 188 196C183.029 196 179 191.971 179 187C177 182 183 179 183 175C185.667 177 187.333 179 188 181C190 177.667 190 173.667 188 169ZM182 197L194 197L190.5 206L185.5 206Z"
+   },
+   "tags": [
+    "kit",
+    "item"
+   ]
+  },
+  {
+   "id": "item.misc",
+   "box": [
+    245,
+    172,
+    30,
+    32
+   ],
+   "visible": true,
+   "dynamic": true,
+   "svg": "<g transform=\"translate(260 188)\"><path d=\"M0 -16L15 -8V8L0 16L-15 8V-8ZM-15 -8L0 0L15 -8M0 0V16\" fill=\"none\" stroke=\"{{ink}}\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cy=\"-8\" r=\"3.2\" fill=\"{{accent}}\"/></g>",
+   "slots": {
+    "accent": "#5fd0e0",
+    "ink": "#e6f1f8"
+   },
+   "origin": [
+    260,
+    188
+   ],
+   "hit": {
+    "path": "M260 172L275 180L275 196L260 204L245 196L245 180ZM245 180L260 188L275 180M260 188L260 204M263.2 180C263.2 181.767 261.767 183.2 260 183.2C258.233 183.2 256.8 181.767 256.8 180C256.8 178.233 258.233 176.8 260 176.8C261.767 176.8 263.2 178.233 263.2 180Z"
+   },
+   "tags": [
+    "kit",
+    "item"
+   ]
+  }
+ ],
+ "cells": [
+  {
+   "cols": 75,
+   "rows": 46,
+   "parts": [
+    {
+     "layer": 0,
+     "x": 0,
+     "y": 0,
+     "lines": [
+      [
+       [
+        "▟",
+        "#081424",
+        null
+       ],
+       [
+        " ",
+        null,
+        "#081424"
+       ],
+       [
+        "                                                                       ",
+        null,
+        "#081428"
+       ],
+       [
+        " ",
+        null,
+        "#081424"
+       ],
+       [
+        "▙",
+        "#081424",
+        null
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                                           ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "▜",
+        "#081424",
+        null
+       ],
+       [
+        " ",
+        null,
+        "#081424"
+       ],
+       [
+        "                                                                       ",
+        null,
+        "#081428"
+       ],
+       [
+        " ",
+        null,
+        "#081424"
+       ],
+       [
+        "▛",
+        "#081424",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 1,
+     "x": 2,
+     "y": 15,
+     "lines": [
+      [
+       [
+        "▐",
+        "{{bg}}",
+        null
+       ],
+       [
+        "                             ",
+        null,
+        "{{bg}}"
+       ],
+       [
+        "▛",
+        "{{bg}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 2,
+     "x": 3,
+     "y": 17,
+     "lines": [
+      [
+       [
+        "                       ",
+        null,
+        "{{hp}}"
+       ],
+       [
+        "▌",
+        "{{hp}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 3,
+     "x": 3,
+     "y": 19,
+     "lines": [
+      [
+       [
+        "                  ",
+        null,
+        "{{mp}}"
+       ],
+       [
+        "▌",
+        "{{mp}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 4,
+     "x": 3,
+     "y": 21,
+     "lines": [
+      [
+       [
+        "▀",
+        "{{mv}}",
+        null
+       ],
+       [
+        "                        ",
+        null,
+        "{{mv}}"
+       ],
+       [
+        "▀",
+        "{{mv}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 5,
+     "x": 3,
+     "y": 2,
+     "lines": [
+      [
+       [
+        "▐",
+        "{{hp}}",
+        null
+       ],
+       [
+        "   ",
+        null,
+        "{{hp}}"
+       ],
+       [
+        "▌",
+        "{{hp}}",
+        null
+       ]
+      ],
+      [
+       1,
+       [
+        "▀",
+        "{{hp}}",
+        null
+       ],
+       [
+        " ",
+        null,
+        "{{hp}}"
+       ],
+       [
+        "▀",
+        "{{hp}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 6,
+     "x": 12,
+     "y": 1,
+     "lines": [
+      [
+       2,
+       [
+        "▄",
+        "{{mp}}",
+        null
+       ]
+      ],
+      [
+       1,
+       [
+        "▟",
+        "{{mp}}",
+        null
+       ],
+       [
+        " ",
+        null,
+        "{{mp}}"
+       ],
+       [
+        "▙▖",
+        "{{mp}}",
+        null
+       ]
+      ],
+      [
+       [
+        "▝",
+        "{{mp}}",
+        null
+       ],
+       [
+        "   ",
+        null,
+        "{{mp}}"
+       ],
+       [
+        "▌",
+        "{{mp}}",
+        null
+       ]
+      ],
+      [
+       1,
+       [
+        "▝▀▘",
+        "{{mp}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 7,
+     "x": 22,
+     "y": 1,
+     "lines": [
+      [
+       1,
+       [
+        "▗▖",
+        "{{mv}}",
+        null
+       ]
+      ],
+      [
+       [
+        "▄",
+        "{{mv}}",
+        null
+       ],
+       [
+        " ",
+        null,
+        "{{mv}}"
+       ],
+       [
+        "▙",
+        "{{mv}}",
+        null
+       ],
+       [
+        "▖",
+        "{{mv}}",
+        null
+       ]
+      ],
+      [
+       1,
+       [
+        " ",
+        null,
+        "{{mv}}"
+       ],
+       [
+        "▘",
+        "{{mv}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 8,
+     "x": 2,
+     "y": 22,
+     "lines": [
+      [
+       1,
+       [
+        "▗▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄",
+        "{{surface}}",
+        null
+       ]
+      ],
+      [
+       [
+        "▐",
+        "{{surface}}",
+        null
+       ],
+       [
+        "   ",
+        null,
+        "{{surface}}"
+       ],
+       [
+        "▀▀",
+        "{{surface}}",
+        "{{surface_hi}}"
+       ],
+       [
+        "▀",
+        "{{surface}}",
+        "#205c5c"
+       ],
+       [
+        "                             ",
+        null,
+        "{{surface}}"
+       ]
+      ],
+      [
+       [
+        "▐",
+        "{{surface}}",
+        null
+       ],
+       [
+        " ",
+        null,
+        "{{surface}}"
+       ],
+       [
+        "▘",
+        "{{surface}}",
+        "#20605c"
+       ],
+       [
+        "    ▝",
+        "{{party}}",
+        "{{surface_hi}}"
+       ],
+       [
+        "▖                           ",
+        "{{party}}",
+        "{{surface}}"
+       ]
+      ],
+      [
+       [
+        "▐",
+        "{{surface}}",
+        null
+       ],
+       [
+        " ",
+        null,
+        "{{surface}}"
+       ],
+       [
+        "▖",
+        "{{surface}}",
+        "#24645c"
+       ],
+       [
+        "    ▗",
+        "{{party}}",
+        "{{surface_hi}}"
+       ],
+       [
+        "▘ ",
+        "{{party}}",
+        "{{surface}}"
+       ],
+       [
+        "▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀  ",
+        "{{bg}}",
+        "{{surface}}"
+       ]
+      ],
+      [
+       [
+        "▐",
+        "{{surface}}",
+        null
+       ],
+       [
+        "   ▀▀",
+        "{{surface_hi}}",
+        "{{surface}}"
+       ],
+       [
+        "▀   ",
+        "#205c60",
+        "{{surface}}"
+       ],
+       [
+        "▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀  ",
+        "{{bg}}",
+        "{{surface}}"
+       ]
+      ],
+      [
+       1,
+       [
+        "▝▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀",
+        "{{surface}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 9,
+     "x": 2,
+     "y": 25,
+     "lines": [
+      [
+       [
+        "{{text}}",
+        "{{ink}}",
+        null,
+        11
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 10,
+     "x": 12,
+     "y": 24,
+     "lines": [
+      [
+       [
+        "{{text}}",
+        "{{ink}}",
+        null,
+        12
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 11,
+     "x": 18,
+     "y": 24,
+     "lines": [
+      [
+       [
+        "{{text}}",
+        "{{ink_dim}}",
+        null,
+        18
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 12,
+     "x": 12,
+     "y": 25,
+     "lines": [
+      [
+       [
+        "▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘",
+        "{{hp}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 13,
+     "x": 12,
+     "y": 26,
+     "lines": [
+      [
+       [
+        "▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘",
+        "{{mp}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 14,
+     "x": 30,
+     "y": 1,
+     "lines": [
+      [
+       1,
+       [
+        "▄▄▄",
+        "{{warn}}",
+        null
+       ],
+       [
+        "▖",
+        "{{surface}}",
+        null
+       ]
+      ],
+      [
+       [
+        "▌",
+        "{{surface}}",
+        "{{warn}}"
+       ],
+       [
+        "▀▘▀▜",
+        "{{warn}}",
+        "{{marker_ink}}"
+       ],
+       [
+        "▌",
+        "{{surface}}",
+        null
+       ]
+      ],
+      [
+       [
+        "▝",
+        "{{warn}}",
+        "{{surface}}"
+       ],
+       [
+        "▗",
+        "{{warn}}",
+        "#786038"
+       ],
+       [
+        "▀▀",
+        "{{marker_ink}}",
+        "{{warn}}"
+       ],
+       [
+        "▗",
+        "{{surface}}",
+        "{{warn}}"
+       ],
+       [
+        "▘",
+        "{{surface}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 15,
+     "x": 2,
+     "y": 28,
+     "lines": [
+      [
+       [
+        "▗",
+        "#14243c",
+        null
+       ],
+       [
+        "▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▖",
+        "{{bg}}",
+        null
+       ]
+      ],
+      [
+       [
+        "▐",
+        "{{bg}}",
+        null
+       ],
+       [
+        "                                            ",
+        null,
+        "{{bg}}"
+       ],
+       [
+        "▌",
+        "{{bg}}",
+        "#102038"
+       ]
+      ],
+      [
+       [
+        "▝▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘",
+        "{{bg}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 16,
+     "x": 2,
+     "y": 31,
+     "lines": [
+      [
+       1,
+       [
+        "▄▄▄▄▄▄▄▄▄▖",
+        "{{surface_hi}}",
+        null
+       ]
+      ],
+      [
+       [
+        "▐",
+        "{{surface_hi}}",
+        null
+       ],
+       [
+        "          ",
+        null,
+        "{{surface_hi}}"
+       ]
+      ],
+      [
+       [
+        "▝",
+        "#306c84",
+        null
+       ],
+       [
+        "▀▀▀▀▀▀▀▀▀▀",
+        "{{surface_hi}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 17,
+     "x": 2,
+     "y": 32,
+     "lines": [
+      [
+       [
+        "{{text}}",
+        "{{ink}}",
+        null,
+        11
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 18,
+     "x": 2,
+     "y": 35,
+     "lines": [
+      [
+       [
+        "{{text}}",
+        "{{ink_dim}}",
+        null,
+        11
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 19,
+     "x": 40,
+     "y": 2,
+     "lines": [
+      [
+       [
+        "▗",
+        "{{bg}}",
+        null
+       ],
+       [
+        " ",
+        null,
+        "{{accent}}"
+       ],
+       [
+        "▄",
+        "{{accent}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 20,
+     "x": 40,
+     "y": 2,
+     "lines": [
+      [
+       [
+        "{{text}}",
+        "{{accent_ink}}",
+        null,
+        3
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 21,
+     "x": 48,
+     "y": 1,
+     "lines": [
+      [
+       [
+        "▗▄▄▄▄",
+        "{{surface_hi}}",
+        null
+       ],
+       [
+        "▖",
+        "{{line}}",
+        null
+       ]
+      ],
+      [
+       [
+        "     ",
+        null,
+        "{{surface_hi}}"
+       ],
+       [
+        "▌",
+        "{{surface_hi}}",
+        null
+       ]
+      ],
+      [
+       [
+        "▜",
+        "{{surface_hi}}",
+        null
+       ],
+       [
+        "    ",
+        null,
+        "{{surface_hi}}"
+       ],
+       [
+        "▌",
+        "{{surface_hi}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 22,
+     "x": 57,
+     "y": 2,
+     "lines": [
+      [
+       [
+        "⢀",
+        "{{ink}}",
+        null
+       ],
+       1,
+       [
+        "▄",
+        "{{accent}}",
+        null
+       ],
+       [
+        " ",
+        null,
+        "{{accent}}"
+       ],
+       [
+        "▀",
+        "{{accent}}",
+        null
+       ]
+      ],
+      [
+       1,
+       [
+        "⠕",
+        "{{ink}}",
+        null
+       ],
+       [
+        "▀",
+        "{{accent}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 23,
+     "x": 66,
+     "y": 1,
+     "lines": [
+      [
+       1,
+       [
+        "⢀⣀⣀⡀",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠈⢧",
+        "{{ink}}",
+        null
+       ],
+       [
+        "▗▖",
+        "{{accent}}",
+        null
+       ],
+       [
+        "⡼",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       1,
+       [
+        "⠸⠤⠤⠇",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 24,
+     "x": 3,
+     "y": 6,
+     "lines": [
+      [
+       [
+        "⢠⠖⠒⠲⡄",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⢸⢰⠒⡆⡇",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠈⠉",
+        "{{ink}}",
+        null
+       ],
+       1,
+       [
+        "⠉⠁",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 25,
+     "x": 12,
+     "y": 6,
+     "lines": [
+      [
+       [
+        "⢠⠤⠒⠢⡄",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠸",
+        "{{ink}}",
+        null
+       ],
+       [
+        "▝",
+        "{{accent}}",
+        null
+       ],
+       [
+        " ",
+        null,
+        "{{accent}}"
+       ],
+       [
+        "▘",
+        "{{accent}}",
+        null
+       ],
+       [
+        "⡇",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       1,
+       [
+        "⠉⠒⠋",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 26,
+     "x": 22,
+     "y": 6,
+     "lines": [
+      [
+       [
+        "⠐⡖⡖",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⡏",
+        "{{ink}}",
+        null
+       ],
+       [
+        "▄",
+        "{{accent}}",
+        null
+       ],
+       [
+        "⠙⡆",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠳⠤⠔⠁",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 27,
+     "x": 30,
+     "y": 6,
+     "lines": [
+      [
+       [
+        "⢀⡤",
+        "{{ink}}",
+        null
+       ],
+       [
+        "⢤",
+        "{{accent}}",
+        null
+       ],
+       [
+        "⠤⡄",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⢸",
+        "{{ink}}",
+        null
+       ],
+       [
+        "⠘⠘⠃",
+        "{{accent}}",
+        null
+       ],
+       [
+        "⢸",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠈⠉⠉⠉⠉",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 28,
+     "x": 40,
+     "y": 6,
+     "lines": [
+      [
+       [
+        "⢰",
+        "{{ink}}",
+        null
+       ],
+       [
+        "⣒⡒",
+        "{{accent}}",
+        null
+       ],
+       [
+        "⡆",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⢸",
+        "{{ink}}",
+        null
+       ],
+       [
+        "⠒⠂",
+        "{{accent}}",
+        null
+       ],
+       [
+        "⡇",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠈⠒⠒⠓",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 29,
+     "x": 48,
+     "y": 6,
+     "lines": [
+      [
+       [
+        "⢠⠖⢲",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠈⠓⠋⢢⠔",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       4,
+       [
+        "⠑",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 30,
+     "x": 58,
+     "y": 6,
+     "lines": [
+      [
+       1,
+       [
+        "▗▖",
+        "{{accent}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⣞⠁⠈⡇",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠈⠓⠚⠁",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 31,
+     "x": 66,
+     "y": 6,
+     "lines": [
+      [
+       1,
+       [
+        "⡔⠒⠒⡄",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠈⢢",
+        "{{ink}}",
+        null
+       ],
+       [
+        "▝▘",
+        "{{accent}}",
+        null
+       ],
+       [
+        "⠊",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       2,
+       [
+        "⠑⠁",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 32,
+     "x": 3,
+     "y": 11,
+     "lines": [
+      [
+       [
+        "⢰",
+        "{{ink}}",
+        null
+       ],
+       [
+        "▀▀▀",
+        "{{accent}}",
+        null
+       ],
+       [
+        "⡆",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠸⣝⣒⣪⠇",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 33,
+     "x": 12,
+     "y": 10,
+     "lines": [
+      [
+       1,
+       [
+        "⢀⣀⡀",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⢀⡴⠃⠣⡄",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⢸⣀",
+        "{{ink}}",
+        null
+       ],
+       [
+        "▀",
+        "{{accent}}",
+        null
+       ],
+       [
+        "⣀⡽",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 34,
+     "x": 22,
+     "y": 11,
+     "lines": [
+      [
+       [
+        "▗",
+        "{{accent}}",
+        null
+       ],
+       [
+        " ",
+        null,
+        "{{accent}}"
+       ],
+       [
+        "▙",
+        "{{accent}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠰⣒",
+        "{{ink}}",
+        null
+       ],
+       [
+        "▘",
+        "{{accent}}",
+        null
+       ]
+      ],
+      [
+       1,
+       [
+        "⠉",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 35,
+     "x": 30,
+     "y": 10,
+     "lines": [
+      [
+       2,
+       [
+        "⢀⡀",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⢰⠪⢅⡨⢵",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠘⠤⣸⠤⠚",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "cols": 56,
+   "rows": 34,
+   "parts": [
+    {
+     "layer": 0,
+     "x": 0,
+     "y": 0,
+     "lines": [
+      [
+       [
+        "▟",
+        "#081424",
+        null
+       ],
+       [
+        " ",
+        null,
+        "#081424"
+       ],
+       [
+        "                                                    ",
+        null,
+        "#081428"
+       ],
+       [
+        " ",
+        null,
+        "#081424"
+       ],
+       [
+        "▙",
+        "#081424",
+        null
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                                        ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "▜",
+        "#081424",
+        null
+       ],
+       [
+        " ",
+        null,
+        "#081424"
+       ],
+       [
+        "                                                    ",
+        null,
+        "#081428"
+       ],
+       [
+        " ",
+        null,
+        "#081424"
+       ],
+       [
+        "▛",
+        "#081424",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 1,
+     "x": 2,
+     "y": 11,
+     "lines": [
+      [
+       [
+        "                      ",
+        null,
+        "{{bg}}"
+       ],
+       [
+        "▘",
+        "{{bg}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 2,
+     "x": 2,
+     "y": 12,
+     "lines": [
+      [
+       [
+        "▗▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▖",
+        "{{hp}}",
+        null
+       ]
+      ],
+      [
+       [
+        "▝▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘",
+        "{{hp}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 3,
+     "x": 2,
+     "y": 14,
+     "lines": [
+      [
+       [
+        "▀▀▀▀▀▀▀▀▀▀▀▀▀▀",
+        "{{mp}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 4,
+     "x": 2,
+     "y": 15,
+     "lines": [
+      [
+       [
+        "▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▖",
+        "{{mv}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 5,
+     "x": 2,
+     "y": 1,
+     "lines": [
+      [
+       [
+        "▗▄▄▄",
+        "{{hp}}",
+        null
+       ]
+      ],
+      [
+       1,
+       [
+        "▀▛▘",
+        "{{hp}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 6,
+     "x": 9,
+     "y": 1,
+     "lines": [
+      [
+       1,
+       [
+        "▟▄",
+        "{{mp}}",
+        null
+       ]
+      ],
+      [
+       [
+        "▐",
+        "{{mp}}",
+        null
+       ],
+       [
+        "  ",
+        null,
+        "{{mp}}"
+       ],
+       [
+        "▌",
+        "{{mp}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 7,
+     "x": 16,
+     "y": 1,
+     "lines": [
+      [
+       1,
+       [
+        "▟",
+        "#3cc88c",
+        null
+       ],
+       [
+        "▖",
+        "{{mv}}",
+        null
+       ]
+      ],
+      [
+       [
+        "▝",
+        "{{mv}}",
+        null
+       ],
+       [
+        " ",
+        null,
+        "{{mv}}"
+       ],
+       [
+        "▘",
+        "{{mv}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 8,
+     "x": 2,
+     "y": 17,
+     "lines": [
+      [
+       [
+        "  ",
+        null,
+        "{{surface}}"
+       ],
+       [
+        "▀▀▀",
+        "{{surface}}",
+        "{{surface_hi}}"
+       ],
+       [
+        "                     ",
+        null,
+        "{{surface}}"
+       ]
+      ],
+      [
+       [
+        " ",
+        null,
+        "{{surface}}"
+       ],
+       [
+        "▌   ",
+        "#20645c",
+        "{{surface_hi}}"
+       ],
+       [
+        " ",
+        null,
+        "#1c4c54"
+       ],
+       [
+        " ",
+        null,
+        "{{surface}}"
+       ],
+       [
+        "▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀",
+        "{{surface}}",
+        "{{bg}}"
+       ],
+       [
+        " ",
+        null,
+        "{{surface}}"
+       ]
+      ],
+      [
+       [
+        "  ▀▀▀  ",
+        "{{surface_hi}}",
+        "{{surface}}"
+       ],
+       [
+        "▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀  ",
+        "{{bg}}",
+        "{{surface}}"
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 9,
+     "x": 0,
+     "y": 18,
+     "lines": [
+      [
+       [
+        "{{text}}",
+        "{{ink}}",
+        null,
+        11
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 10,
+     "x": 9,
+     "y": 17,
+     "lines": [
+      [
+       [
+        "{{text}}",
+        "{{ink}}",
+        null,
+        12
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 11,
+     "x": 9,
+     "y": 17,
+     "lines": [
+      [
+       [
+        "{{text}}",
+        "{{ink_dim}}",
+        null,
+        18
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 12,
+     "x": 9,
+     "y": 18,
+     "lines": [
+      [
+       [
+        "▄▄▄▄▄▄▄▄▄▄▄▄▄▄",
+        "{{hp}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 13,
+     "x": 9,
+     "y": 19,
+     "lines": [
+      [
+       [
+        "▀▀▀▀▀▀▀▀▀▀▀",
+        "{{mp}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 14,
+     "x": 22,
+     "y": 1,
+     "lines": [
+      [
+       [
+        "▗",
+        "{{warn}}",
+        null
+       ],
+       [
+        " ▖",
+        "{{marker_ink}}",
+        "{{warn}}"
+       ],
+       [
+        "▝",
+        "{{surface}}",
+        "{{warn}}"
+       ],
+       [
+        "▖",
+        "{{surface}}",
+        null
+       ]
+      ],
+      [
+       [
+        "▝",
+        "{{warn}}",
+        null
+       ],
+       [
+        "▝▀▘",
+        "{{marker_ink}}",
+        "{{warn}}"
+       ],
+       [
+        "▘",
+        "{{surface}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 15,
+     "x": 2,
+     "y": 21,
+     "lines": [
+      [
+       [
+        "                                 ",
+        null,
+        "{{bg}}"
+       ],
+       [
+        "▌",
+        "{{bg}}",
+        null
+       ]
+      ],
+      [
+       [
+        "▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘",
+        "{{bg}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 16,
+     "x": 2,
+     "y": 23,
+     "lines": [
+      [
+       [
+        "▄▄▄▄▄▄▄▄",
+        "{{surface_hi}}",
+        null
+       ]
+      ],
+      [
+       [
+        "       ",
+        null,
+        "{{surface_hi}}"
+       ],
+       [
+        "▀",
+        "{{surface_hi}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 17,
+     "x": 0,
+     "y": 24,
+     "lines": [
+      [
+       [
+        "{{text}}",
+        "{{ink}}",
+        null,
+        11
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 18,
+     "x": 0,
+     "y": 26,
+     "lines": [
+      [
+       [
+        "{{text}}",
+        "{{ink_dim}}",
+        null,
+        11
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 19,
+     "x": 30,
+     "y": 1,
+     "lines": [
+      [
+       1,
+       [
+        "▖",
+        "{{accent}}",
+        null
+       ]
+      ],
+      [
+       [
+        "▝▀",
+        "{{accent}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 20,
+     "x": 30,
+     "y": 2,
+     "lines": [
+      [
+       [
+        "{{text}}",
+        "{{accent_ink}}",
+        null,
+        3
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 21,
+     "x": 36,
+     "y": 1,
+     "lines": [
+      [
+       [
+        "    ",
+        null,
+        "{{surface_hi}}"
+       ]
+      ],
+      [
+       [
+        "    ",
+        null,
+        "{{surface_hi}}"
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 22,
+     "x": 43,
+     "y": 1,
+     "lines": [
+      [
+       1,
+       [
+        "▗▄",
+        "{{accent}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⡱",
+        "{{ink}}",
+        null
+       ],
+       [
+        "▀",
+        "{{accent}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 23,
+     "x": 49,
+     "y": 1,
+     "lines": [
+      [
+       [
+        "⠠⣔⠒⣢",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       1,
+       [
+        "⢹",
+        "{{ink}}",
+        null
+       ],
+       [
+        "▀",
+        "{{accent}}",
+        null
+       ],
+       [
+        "⡏",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 24,
+     "x": 2,
+     "y": 4,
+     "lines": [
+      [
+       [
+        "⢀⡤⠤⡀",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⢸⢠⢤⢹",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠈⠉⠈⠉",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 25,
+     "x": 9,
+     "y": 4,
+     "lines": [
+      [
+       [
+        "⢀⡠⢄⡀",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⢸",
+        "{{ink}}",
+        null
+       ],
+       [
+        "▐▘",
+        "{{accent}}",
+        null
+       ],
+       [
+        "⡇",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       1,
+       [
+        "⠉⠉",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 26,
+     "x": 16,
+     "y": 4,
+     "lines": [
+      [
+       1,
+       [
+        "⡤⡄",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⣴",
+        "{{ink}}",
+        null
+       ],
+       [
+        "▄",
+        "{{accent}}",
+        null
+       ],
+       [
+        "⢳",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠈⠒⠋",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 27,
+     "x": 23,
+     "y": 4,
+     "lines": [
+      [
+       [
+        "⣀⣀⡀",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⡟⠛",
+        "{{accent}}",
+        null
+       ],
+       [
+        "⢸",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠉⠉⠉",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 28,
+     "x": 30,
+     "y": 4,
+     "lines": [
+      [
+       [
+        "⡤⠤⡄",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⡟⠛",
+        "{{accent}}",
+        null
+       ],
+       [
+        "⡇",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠉⠉⠉",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 29,
+     "x": 36,
+     "y": 4,
+     "lines": [
+      [
+       [
+        "⣠⢤",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠙⠚⢄⠄",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       3,
+       [
+        "⠁",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 30,
+     "x": 43,
+     "y": 4,
+     "lines": [
+      [
+       1,
+       [
+        "▗",
+        "{{accent}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⢰⠉⢱",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠈⠉⠉",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 31,
+     "x": 49,
+     "y": 4,
+     "lines": [
+      [
+       1,
+       [
+        "⢀⣀⡀",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠈⢣⢀⠎",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       2,
+       [
+        "⠁",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 32,
+     "x": 2,
+     "y": 8,
+     "lines": [
+      [
+       [
+        "⢰",
+        "{{ink}}",
+        null
+       ],
+       [
+        "▀▀",
+        "{{accent}}",
+        null
+       ],
+       [
+        "⡆",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠘⠻⠝⠃",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 33,
+     "x": 9,
+     "y": 8,
+     "lines": [
+      [
+       [
+        "⣠⠟⠣⡄",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠳⠤⠤⠃",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 34,
+     "x": 17,
+     "y": 8,
+     "lines": [
+      [
+       [
+        " ",
+        null,
+        "{{accent}}"
+       ],
+       [
+        "▌",
+        "{{accent}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠯⠃",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 35,
+     "x": 23,
+     "y": 8,
+     "lines": [
+      [
+       [
+        "⡶⡩⢶",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠑⠗⠊",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "cols": 37,
+   "rows": 23,
+   "parts": [
+    {
+     "layer": 0,
+     "x": 0,
+     "y": 0,
+     "lines": [
+      [
+       [
+        " ",
+        null,
+        "#081424"
+       ],
+       [
+        "                                   ",
+        null,
+        "#081428"
+       ],
+       [
+        " ",
+        null,
+        "#081424"
+       ]
+      ],
+      [
+       [
+        "                                     ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                     ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                     ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                     ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                     ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                     ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                     ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                     ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                     ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                     ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                     ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                     ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                     ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                     ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                     ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                     ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                     ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                     ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                     ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                     ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                     ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        " ",
+        null,
+        "#081424"
+       ],
+       [
+        "                                   ",
+        null,
+        "#081428"
+       ],
+       [
+        " ",
+        null,
+        "#081424"
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 1,
+     "x": 1,
+     "y": 7,
+     "lines": [
+      [
+       [
+        "▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄",
+        "{{bg}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 2,
+     "x": 1,
+     "y": 8,
+     "lines": [
+      [
+       [
+        "▗▄▄▄▄▄▄▄▄▄▄▄",
+        "{{hp}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 3,
+     "x": 1,
+     "y": 9,
+     "lines": [
+      [
+       [
+        "▗▄▄▄▄▄▄▄▄▖",
+        "{{mp}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 4,
+     "x": 1,
+     "y": 10,
+     "lines": [
+      [
+       [
+        "▗▄▄▄▄▄▄▄▄▄▄▄▄▖",
+        "{{mv}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 5,
+     "x": 1,
+     "y": 1,
+     "lines": [
+      [
+       [
+        "▝",
+        "{{hp}}",
+        null
+       ],
+       [
+        " ",
+        null,
+        "{{hp}}"
+       ],
+       [
+        "▀",
+        "{{hp}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 6,
+     "x": 6,
+     "y": 1,
+     "lines": [
+      [
+       [
+        "▐",
+        "{{mp}}",
+        null
+       ],
+       [
+        " ",
+        null,
+        "{{mp}}"
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 7,
+     "x": 11,
+     "y": 1,
+     "lines": [
+      [
+       [
+        "▼",
+        "{{mv}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 8,
+     "x": 1,
+     "y": 11,
+     "lines": [
+      [
+       [
+        "▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▖",
+        "{{surface}}",
+        null
+       ]
+      ],
+      [
+       [
+        " ",
+        null,
+        "{{surface}}"
+       ],
+       [
+        "▌  ",
+        "#205454",
+        "{{surface_hi}}"
+       ],
+       [
+        " ",
+        null,
+        "{{surface}}"
+       ],
+       [
+        "▀▀▀▀▀▀▀▀▀▀▀▜",
+        "{{surface}}",
+        "{{bg}}"
+       ],
+       [
+        " ",
+        null,
+        "{{surface}}"
+       ]
+      ],
+      [
+       [
+        "▀▀",
+        "{{surface}}",
+        null
+       ],
+       [
+        "▀",
+        "#18404c",
+        null
+       ],
+       [
+        "▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘",
+        "{{surface}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 9,
+     "x": 0,
+     "y": 12,
+     "lines": [
+      [
+       [
+        "{{text}}",
+        "{{ink}}",
+        null,
+        7
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 10,
+     "x": 6,
+     "y": 12,
+     "lines": [
+      [
+       [
+        "{{text}}",
+        "{{ink}}",
+        null,
+        12
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 11,
+     "x": 0,
+     "y": 11,
+     "lines": [
+      [
+       [
+        "{{text}}",
+        "{{ink_dim}}",
+        null,
+        18
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 14,
+     "x": 15,
+     "y": 1,
+     "lines": [
+      [
+       [
+        "  ",
+        null,
+        "{{warn}}"
+       ],
+       [
+        "▘",
+        "{{warn}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 15,
+     "x": 1,
+     "y": 14,
+     "lines": [
+      [
+       [
+        "▟",
+        "{{bg}}",
+        null
+       ],
+       [
+        "                     ",
+        null,
+        "{{bg}}"
+       ],
+       [
+        "▌",
+        "{{bg}}",
+        null
+       ]
+      ],
+      [
+       [
+        "▝▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘",
+        "{{bg}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 16,
+     "x": 1,
+     "y": 16,
+     "lines": [
+      [
+       [
+        "▜",
+        "{{surface_hi}}",
+        null
+       ],
+       [
+        "    ",
+        null,
+        "{{surface_hi}}"
+       ],
+       [
+        "▘",
+        "{{surface_hi}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 17,
+     "x": 0,
+     "y": 16,
+     "lines": [
+      [
+       [
+        "{{text}}",
+        "{{ink}}",
+        null,
+        7
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 18,
+     "x": 0,
+     "y": 17,
+     "lines": [
+      [
+       [
+        "{{text}}",
+        "{{ink_dim}}",
+        null,
+        7
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 19,
+     "x": 20,
+     "y": 1,
+     "lines": [
+      [
+       [
+        "▝",
+        "{{accent}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 20,
+     "x": 19,
+     "y": 1,
+     "lines": [
+      [
+       [
+        "{{text}}",
+        "{{accent_ink}}",
+        null,
+        3
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 21,
+     "x": 23,
+     "y": 0,
+     "lines": [
+      [
+       1,
+       [
+        "▄▄",
+        "{{surface_hi}}",
+        null
+       ]
+      ],
+      [
+       [
+        "▐",
+        "#142c48",
+        null
+       ],
+       [
+        "  ",
+        null,
+        "{{surface_hi}}"
+       ],
+       [
+        "▌",
+        "{{surface_hi}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 22,
+     "x": 28,
+     "y": 1,
+     "lines": [
+      [
+       [
+        "⢰",
+        "{{ink}}",
+        null
+       ],
+       [
+        "▝▘",
+        "{{accent}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 23,
+     "x": 33,
+     "y": 0,
+     "lines": [
+      [
+       [
+        "⢀⣀",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⣏⣱⠁",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 24,
+     "x": 1,
+     "y": 3,
+     "lines": [
+      [
+       [
+        "⢰⡯⣷",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠈⠁⠉",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 25,
+     "x": 6,
+     "y": 3,
+     "lines": [
+      [
+       [
+        "⣖⢉⡆",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠈⠉",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 26,
+     "x": 10,
+     "y": 3,
+     "lines": [
+      [
+       [
+        "⢠⠿⡅",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠈⠓⠃",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 27,
+     "x": 15,
+     "y": 3,
+     "lines": [
+      [
+       [
+        "⡶⠶",
+        "{{accent}}",
+        null
+       ],
+       [
+        "⡆",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠉⠉⠁",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 28,
+     "x": 19,
+     "y": 3,
+     "lines": [
+      [
+       [
+        "⢸",
+        "{{ink}}",
+        null
+       ],
+       [
+        "⠿",
+        "{{accent}}",
+        null
+       ],
+       [
+        "⡇",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       1,
+       [
+        "⠉⠉",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 29,
+     "x": 24,
+     "y": 3,
+     "lines": [
+      [
+       [
+        "⠠⣠",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       2,
+       [
+        "⠁",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 30,
+     "x": 28,
+     "y": 3,
+     "lines": [
+      [
+       [
+        "⢠⠶⡄",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠈⠉⠁",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 31,
+     "x": 33,
+     "y": 3,
+     "lines": [
+      [
+       [
+        "⢎⢙⠄",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       1,
+       [
+        "⠁",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 32,
+     "x": 1,
+     "y": 5,
+     "lines": [
+      [
+       [
+        "⢠",
+        "{{ink}}",
+        null
+       ],
+       [
+        "▄▖",
+        "{{accent}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠘⠛⠛",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 33,
+     "x": 6,
+     "y": 5,
+     "lines": [
+      [
+       [
+        "⣰⢶⡀",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠓⠒⠃",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 34,
+     "x": 11,
+     "y": 5,
+     "lines": [
+      [
+       [
+        "▄",
+        "{{accent}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠹⠃",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 35,
+     "x": 15,
+     "y": 5,
+     "lines": [
+      [
+       [
+        "⡤⣒⡄",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠑⠋⠁",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "cols": 46,
+   "rows": 28,
+   "parts": [
+    {
+     "layer": 0,
+     "x": 0,
+     "y": 0,
+     "lines": [
+      [
+       [
+        " ",
+        null,
+        "#081424"
+       ],
+       [
+        "                                            ",
+        null,
+        "#081428"
+       ],
+       [
+        " ",
+        null,
+        "#081424"
+       ]
+      ],
+      [
+       [
+        "                                              ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                              ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                              ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                              ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                              ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                              ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                              ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                              ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                              ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                              ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                              ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                              ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                              ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                              ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                              ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                              ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                              ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                              ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                              ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                              ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                              ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                              ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                              ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                              ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                              ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        "                                              ",
+        null,
+        "#081428"
+       ]
+      ],
+      [
+       [
+        " ",
+        null,
+        "#081424"
+       ],
+       [
+        "                                            ",
+        null,
+        "#081428"
+       ],
+       [
+        " ",
+        null,
+        "#081424"
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 1,
+     "x": 1,
+     "y": 9,
+     "lines": [
+      [
+       [
+        "▝▀",
+        "{{bg}}",
+        null
+       ],
+       [
+        "                ",
+        null,
+        "{{bg}}"
+       ],
+       [
+        "▀",
+        "{{bg}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 2,
+     "x": 2,
+     "y": 10,
+     "lines": [
+      [
+       [
+        "▄▄▄▄▄▄▄▄▄▄▄▄▄▄▖",
+        "{{hp}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 3,
+     "x": 2,
+     "y": 11,
+     "lines": [
+      [
+       [
+        "▄▄▄▄▄▄▄▄▄▄▄",
+        "{{mp}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 5,
+     "x": 2,
+     "y": 1,
+     "lines": [
+      [
+       [
+        " ",
+        null,
+        "{{hp}}"
+       ],
+       [
+        "▟▌",
+        "{{hp}}",
+        null
+       ]
+      ],
+      [
+       1,
+       [
+        "▘",
+        "{{hp}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 6,
+     "x": 8,
+     "y": 1,
+     "lines": [
+      [
+       [
+        "▟▙",
+        "{{mp}}",
+        null
+       ]
+      ],
+      [
+       [
+        "▀▀",
+        "{{mp}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 7,
+     "x": 13,
+     "y": 1,
+     "lines": [
+      [
+       [
+        "▗",
+        "{{mv}}",
+        null
+       ],
+       [
+        "▀",
+        "{{mv}}",
+        "{{mv}}"
+       ],
+       [
+        "▖",
+        "{{mv}}",
+        null
+       ]
+      ],
+      [
+       1,
+       [
+        "▘",
+        "{{mv}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 8,
+     "x": 1,
+     "y": 14,
+     "lines": [
+      [
+       [
+        "▐",
+        "{{surface}}",
+        null
+       ],
+       [
+        " ▖▄▗                 ",
+        "{{surface_hi}}",
+        "{{surface}}"
+       ]
+      ],
+      [
+       [
+        "▐",
+        "{{surface}}",
+        null
+       ],
+       [
+        "▝",
+        "#246060",
+        "{{surface}}"
+       ],
+       [
+        "   ",
+        null,
+        "{{surface_hi}}"
+       ],
+       [
+        "▘",
+        "#20605c",
+        "{{surface}}"
+       ],
+       [
+        "▌              ",
+        "{{surface}}",
+        "{{bg}}"
+       ],
+       [
+        " ",
+        null,
+        "{{surface}}"
+       ]
+      ],
+      [
+       [
+        "▝▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀",
+        "{{surface}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 9,
+     "x": 0,
+     "y": 15,
+     "lines": [
+      [
+       [
+        "{{text}}",
+        "{{ink}}",
+        null,
+        9
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 10,
+     "x": 7,
+     "y": 14,
+     "lines": [
+      [
+       [
+        "{{text}}",
+        "{{ink}}",
+        null,
+        12
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 11,
+     "x": 5,
+     "y": 14,
+     "lines": [
+      [
+       [
+        "{{text}}",
+        "{{ink_dim}}",
+        null,
+        18
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 14,
+     "x": 18,
+     "y": 1,
+     "lines": [
+      [
+       [
+        "▗",
+        "{{warn}}",
+        null
+       ],
+       [
+        "▀▀",
+        "{{warn}}",
+        "{{marker_ink}}"
+       ],
+       [
+        "▌",
+        "{{warn}}",
+        null
+       ]
+      ],
+      [
+       1,
+       [
+        "▀▀",
+        "{{warn}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 15,
+     "x": 1,
+     "y": 17,
+     "lines": [
+      [
+       [
+        "▗▄",
+        "{{bg}}",
+        null
+       ],
+       [
+        "                         ",
+        null,
+        "{{bg}}"
+       ],
+       [
+        "▄▖",
+        "{{bg}}",
+        null
+       ]
+      ],
+      [
+       [
+        "▝▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘",
+        "{{bg}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 16,
+     "x": 1,
+     "y": 19,
+     "lines": [
+      [
+       [
+        "▗",
+        "{{surface_hi}}",
+        null
+       ],
+       [
+        "     ",
+        null,
+        "{{surface_hi}}"
+       ],
+       [
+        "▄",
+        "{{surface_hi}}",
+        null
+       ]
+      ],
+      [
+       [
+        "▝▀▀▀▀▀▀",
+        "{{surface_hi}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 17,
+     "x": 0,
+     "y": 19,
+     "lines": [
+      [
+       [
+        "{{text}}",
+        "{{ink}}",
+        null,
+        9
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 18,
+     "x": 0,
+     "y": 21,
+     "lines": [
+      [
+       [
+        "{{text}}",
+        "{{ink_dim}}",
+        null,
+        9
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 19,
+     "x": 25,
+     "y": 1,
+     "lines": [
+      [
+       [
+        "▄",
+        "{{accent}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 20,
+     "x": 24,
+     "y": 1,
+     "lines": [
+      [
+       [
+        "{{text}}",
+        "{{accent_ink}}",
+        null,
+        3
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 21,
+     "x": 29,
+     "y": 1,
+     "lines": [
+      [
+       [
+        "▐",
+        "{{surface_hi}}",
+        null
+       ],
+       [
+        "   ",
+        null,
+        "{{surface_hi}}"
+       ]
+      ],
+      [
+       [
+        "▝▀▀▀",
+        "{{surface_hi}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 22,
+     "x": 35,
+     "y": 1,
+     "lines": [
+      [
+       [
+        "⠠",
+        "{{ink}}",
+        null
+       ],
+       [
+        "▄▛",
+        "{{accent}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠐⠑",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 23,
+     "x": 41,
+     "y": 1,
+     "lines": [
+      [
+       [
+        "⢮⢩⠕",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠘⠚",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 24,
+     "x": 2,
+     "y": 3,
+     "lines": [
+      [
+       [
+        "⢀⣀⡀",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⣇⣤⣹",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 25,
+     "x": 7,
+     "y": 3,
+     "lines": [
+      [
+       1,
+       [
+        "⢀⡀",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠸⣁⣨⠇",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       1,
+       [
+        "⠈⠁",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 26,
+     "x": 13,
+     "y": 3,
+     "lines": [
+      [
+       [
+        "⢀⣀⡀",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⢰⠛⣦",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠈⠉⠁",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 27,
+     "x": 18,
+     "y": 4,
+     "lines": [
+      [
+       [
+        "⢰",
+        "{{ink}}",
+        null
+       ],
+       [
+        "⣹⣻",
+        "{{accent}}",
+        null
+       ],
+       [
+        "⡇",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 28,
+     "x": 24,
+     "y": 3,
+     "lines": [
+      [
+       [
+        "⢀⣀⡀",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⢸",
+        "{{ink}}",
+        null
+       ],
+       [
+        "⠭",
+        "{{accent}}",
+        null
+       ],
+       [
+        "⣇",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       1,
+       [
+        "⠉⠉",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 29,
+     "x": 29,
+     "y": 3,
+     "lines": [
+      [
+       1,
+       [
+        "⣀⡀",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠘⠓⢣⠄",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       3,
+       [
+        "⠁",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 30,
+     "x": 35,
+     "y": 4,
+     "lines": [
+      [
+       [
+        "⢰⡋⣳",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       1,
+       [
+        "⠉⠁",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 31,
+     "x": 41,
+     "y": 3,
+     "lines": [
+      [
+       [
+        "⢀⣀",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⢣⢀⠕",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       1,
+       [
+        "⠁",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 32,
+     "x": 2,
+     "y": 6,
+     "lines": [
+      [
+       [
+        "▗▄",
+        "{{accent}}",
+        null
+       ],
+       [
+        "⡀",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⢷⣒⡇",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 33,
+     "x": 7,
+     "y": 6,
+     "lines": [
+      [
+       1,
+       [
+        "⢤⡄",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⢸⣁⣈⡆",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 34,
+     "x": 14,
+     "y": 6,
+     "lines": [
+      [
+       [
+        "▗",
+        "{{accent}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⣤",
+        "{{ink}}",
+        "{{accent}}"
+       ]
+      ]
+     ]
+    },
+    {
+     "layer": 35,
+     "x": 18,
+     "y": 6,
+     "lines": [
+      [
+       [
+        "⢀⡠⠤⡀",
+        "{{ink}}",
+        null
+       ]
+      ],
+      [
+       [
+        "⠸⢌⡯⠇",
+        "{{ink}}",
+        null
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "states": {
+  "theme.default": {
+   "tag:kit": {
+    "accent": "#5fd0e0",
+    "accent_ink": "#04131c",
+    "bg": "#091426",
+    "hp": "#f0616d",
+    "ink": "#e6f1f8",
+    "ink_dim": "#8aa5bd",
+    "line": "#22405f",
+    "marker_ink": "#06121f",
+    "mp": "#4d8dff",
+    "mv": "#3ecf8e",
+    "party": "#3ecf8e",
+    "surface": "#0f1f38",
+    "surface_hi": "#17304f",
+    "warn": "#f5b84b"
+   }
+  },
+  "theme.dungeon": {
+   "tag:kit": {
+    "accent": "#f0a04b",
+    "accent_ink": "#1a0f04",
+    "bg": "#12100e",
+    "hp": "#f0616d",
+    "ink": "#eee5d6",
+    "ink_dim": "#a3937d",
+    "line": "#40362b",
+    "marker_ink": "#06121f",
+    "mp": "#5b86c9",
+    "mv": "#8fb354",
+    "party": "#a7c46a",
+    "surface": "#1d1915",
+    "surface_hi": "#2c251e",
+    "warn": "#f5b84b"
+   }
+  },
+  "theme.scifi": {
+   "tag:kit": {
+    "accent": "#c77dff",
+    "accent_ink": "#12001f",
+    "bg": "#07060f",
+    "hp": "#ff4f8b",
+    "ink": "#eeeaff",
+    "ink_dim": "#9d94c9",
+    "line": "#322a5e",
+    "marker_ink": "#06121f",
+    "mp": "#38d9ff",
+    "mv": "#3dffb5",
+    "party": "#3dffb5",
+    "surface": "#100e22",
+    "surface_hi": "#1b1738",
+    "warn": "#f5b84b"
+   }
+  },
+  "theme.parchment": {
+   "tag:kit": {
+    "accent": "#0f7480",
+    "accent_ink": "#fdf8ea",
+    "bg": "#efe4c9",
+    "hp": "#ad3a34",
+    "ink": "#3b2d1a",
+    "ink_dim": "#75613f",
+    "line": "#bfa877",
+    "marker_ink": "#fdf8ea",
+    "mp": "#2f5f9e",
+    "mv": "#4d7f2f",
+    "party": "#3d7a37",
+    "surface": "#e6d7b3",
+    "surface_hi": "#dcc99e",
+    "warn": "#a66a00"
+   }
+  },
+  "theme.contrast": {
+   "tag:kit": {
+    "accent": "#ffe600",
+    "accent_ink": "#000000",
+    "bg": "#000000",
+    "hp": "#ff5c5c",
+    "ink": "#ffffff",
+    "ink_dim": "#e0e0e0",
+    "line": "#ffffff",
+    "marker_ink": "#000000",
+    "mp": "#5cb3ff",
+    "mv": "#4dff88",
+    "party": "#4dff88",
+    "surface": "#000000",
+    "surface_hi": "#141414",
+    "warn": "#ffb000"
+   }
+  }
+ }
+}
