@@ -153,7 +153,7 @@ func TestMapperDrawsTheEvenniaTour(t *testing.T) {
 		m.wait(100 * time.Millisecond)
 		if msg.GMCP == "Room.Players" && len(data.([]any)) > 0 {
 			for _, mk := range m.list("markers") {
-				players = players || mk["id"] == "players"
+				players = players || mk["kind"] == "npc"
 			}
 		}
 		if msg.GMCP != "Room.Info" {
@@ -162,11 +162,9 @@ func TestMapperDrawsTheEvenniaTour(t *testing.T) {
 		rooms++
 		info := data.(map[string]any)
 		id := strconv.Itoa(int(info["num"].(float64)))
-		if got := m.text("room"); got != info["name"].(string)+"  #"+id {
-			t.Fatalf("message %d: header %q, want %v #%s\nlog:\n%s", rooms, got, info["name"], id, strings.Join(m.logs, "\n"))
-		}
-		if m.text("area") != info["area"].(string) {
-			t.Fatalf("area badge %q", m.text("area"))
+		mv, _ := m.node("m")
+		if c, _ := mv.Props["chrome"].(map[string]ui.Value); c["title"] != info["name"] || c["subtitle"] != "#"+id+"  ·  "+info["area"].(string) {
+			t.Fatalf("chrome %v", c)
 		}
 		you := false
 		for _, mk := range m.list("markers") {
@@ -252,6 +250,7 @@ func TestMapperWalksMenusAndCommands(t *testing.T) {
 	if strings.Join(m.sent, ",") != "e" {
 		t.Fatalf("first step: %v", m.sent)
 	}
+	m.node("stop") // on screen while walking
 	m.wait(time.Second)
 	if len(m.sent) != 1 {
 		t.Fatalf("a step was sent before the room was confirmed: %v", m.sent)
@@ -263,6 +262,9 @@ func TestMapperWalksMenusAndCommands(t *testing.T) {
 	at(4)
 	if m.text("status") != "Arrived." {
 		t.Fatalf("status %q", m.text("status"))
+	}
+	if n, _ := m.findNode("w", "stop"); n != nil {
+		t.Fatal("Stop is still shown after the walk ended")
 	}
 
 	// the locked trapdoor
@@ -311,7 +313,7 @@ func TestMapperWalksMenusAndCommands(t *testing.T) {
 	}
 
 	// mode switch, kept for the world
-	m.emit("mode-plain", "click", nil)
+	m.emit("m", "mode", map[string]ui.Value{"mode": "plain"})
 	n, _ := m.node("m")
 	if v, _ := n.Props["view"].(map[string]ui.Value); v["mode"] != "plain" {
 		t.Fatalf("view after Plain: %v", n.Props["view"])
@@ -319,11 +321,11 @@ func TestMapperWalksMenusAndCommands(t *testing.T) {
 
 	// floor buttons
 	m.emit("floor-up", "click", nil)
-	if m.text("floor") != "Floor 1" {
+	if m.text("floor") != "1" {
 		t.Fatalf("floor: %q", m.text("floor"))
 	}
-	m.emit("recentre", "click", nil)
-	if m.text("floor") != "Floor 0" {
+	m.typed("/mapper centre")
+	if m.text("floor") != "0" {
 		t.Fatalf("recentre: %q", m.text("floor"))
 	}
 
@@ -417,7 +419,7 @@ func TestMapperKeepsTheModeForTheWorld(t *testing.T) {
 	room := map[string]any{"num": 1, "name": "Square", "area": "T", "exits": map[string]any{}}
 	m.feed("Room.Info", room)
 	m.wait(time.Second)
-	m.emit("mode-tiles", "click", nil)
+	m.emit("m", "mode", map[string]ui.Value{"mode": "tiles"})
 	m.wait(time.Second)
 	again := newMapperRig(t, root)
 	again.feed("Room.Info", room)

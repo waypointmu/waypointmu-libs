@@ -3,19 +3,19 @@
 
 import { MODES, PAGE_ABOVE, PAGE_RADIUS, areaPatch, areaScene, markersFor } from "./scene.js";
 
-const MODE_NAMES = { nodes: "Nodes", plain: "Plain", tiles: "Tiles", rpg: "RPG" };
 const COLOURS = [["Terrain", ""], ["Red", "#c0503f"], ["Amber", "#d8a13a"], ["Green", "#4f9d5c"], ["Blue", "#3f7fbf"], ["Violet", "#8a63b8"]];
 const DOOR_NAMES = ["no door", "open", "closed", "locked"];
 
 export function createUI({ raw, getMap, actions, art }) {
   let win = null, tree = null;
   let area = null, shown = new Set(), page = null;
-  let view = { z: 0, zoom: 1, mode: "nodes", follow: true };
+  // zoom 2 draws a room at 68 px; fit lets the mapview frame the known map until the player moves it
+  let view = { z: 0, zoom: 2, mode: "tiles", follow: true, fit: true };
   let here = null, model = null, menuFor = null, routeIds = [], status = "";
   const opts = { art: !!art };
 
   const cb = (fn) => ({ callback: raw.callback(fn) });
-  const btn = (id, text, fn, extra = {}) => ({ id, widget: "button", props: { text, ...extra }, on: { click: cb(fn) } });
+  const btn = (id, text, fn, extra = {}, gui = null) => ({ id, widget: "button", ...(gui ? { layout: { gui } } : {}), props: { text, ...extra }, on: { click: cb(fn) } });
   const set = (node, prop, value) => ({ op: "set_prop", node, prop, value });
   const patch = (ops) => { if (ops.length) raw.wm.patch(tree, ops); };
   const map = (fn, ...args) => raw.mapview[fn](tree, "m", ...args);
@@ -45,7 +45,7 @@ export function createUI({ raw, getMap, actions, art }) {
       if (!a.exits.has(k)) a.exits.set(k, cb(() => { if (menuFor !== null) actions.cycleDoor(menuFor, k); }));
       return b(`menu-exit-${k}`, `Exit ${k}: ${x.locked ? "locked" : DOOR_NAMES[x.door]}`, a.exits.get(k));
     });
-    return { id: "menu", widget: "box", props: { title: `${r.name || "Room"}  #${r.id}`, border: "rounded" }, children: [
+    return { id: "menu", widget: "box", layout: { gui: { x: "10px", y: "56px", w: "-48px", h: "-10px", overflow: "scroll" } }, props: { title: `${r.name || "Room"}  #${r.id}`, border: "rounded" }, children: [
       { id: "menu-col", widget: "col", children: [
         b("menu-walk", "Walk here", a.walk),
         { id: "menu-note", widget: "input", props: { value: r.note, placeholder: "Note, then Enter" }, on: { submit: a.note } },
@@ -77,39 +77,48 @@ export function createUI({ raw, getMap, actions, art }) {
 
   function header() {
     const r = here === null ? null : getMap().get(here);
+    const name = r ? r.name || "Unnamed room" : "Waiting for a room from the game";
+    const where = r ? [`#${r.id}`, area === null ? "" : area || "Unnamed area"].filter(Boolean).join("  ·  ") : "";
     return [
-      set("room", "value", r ? `${r.name || "Unnamed room"}  #${r.id}` : "Waiting for a room from the game"),
-      set("area", "value", area === null ? "" : area || "Unnamed area"),
-      set("floor", "value", `Floor ${view.z}`),
+      set("floor", "value", String(view.z)),
+      set("m", "chrome", { title: name, subtitle: where }),
       set("m", "alt", r ? `Map of ${area || "this area"}. You are in ${r.name || "an unnamed room"}. Exits: ${Object.keys(r.exits).join(", ") || "none"}.` : "Map"),
     ];
   }
 
-  const send = (more = {}) => map("view", { z: view.z, zoom: view.zoom, mode: view.mode, ...(view.follow ? { follow: "you" } : {}), ...more });
+  // Stop is on screen only while a walk is running.
+  let stopping = false;
+  function syncStop() {
+    if (!win || actions.walking() === stopping) return;
+    stopping = !stopping;
+    patch(stopping
+      ? [{ op: "insert", node: "root", index: -1, sub: btn("stop", "Stop", () => actions.stop(), { tip: "Stop walking" }, { x: "10px", y: "-60px", w: "58px", h: "28px" }) }]
+      : [{ op: "remove", node: "stop" }]);
+  }
 
+  const send = (more = {}) => map("view", { z: view.z, zoom: view.zoom, mode: view.mode, ...(view.follow ? { follow: "you", fit: view.fit } : {}), ...more });
+
+  // In a window the map fills everything and the rest lies over it: the mapview's own chrome has the
+  // room, the mode switch and the zoom buttons. A terminal draws the chrome's title as its header line.
+  const round = { radius: 999 };
   function tree0() {
-    return { id: "root", widget: "col", children: [
-      { id: "head", widget: "row", children: [
-        { id: "room", widget: "text", props: { value: "Waiting for a room from the game", live: "polite" } },
-        { id: "area", widget: "badge", props: { value: "" } },
-      ] },
-      { id: "modes", widget: "row", children: MODES.map((m) => btn(`mode-${m}`, MODE_NAMES[m], () => api.mode(m), { state: m === view.mode ? "down" : "up" })) },
-      { id: "bar", widget: "row", children: [
-        btn("zoom-out", "−", () => api.zoom(1 / 1.25), { tip: "Zoom out" }),
-        btn("zoom-in", "+", () => api.zoom(1.25), { tip: "Zoom in" }),
-        btn("recentre", "Recentre", () => api.recentre()),
-        btn("floor-up", "▲", () => api.floor(1), { tip: "Floor up" }),
-        { id: "floor", widget: "text", props: { value: "Floor 0" } },
-        btn("floor-down", "▼", () => api.floor(-1), { tip: "Floor down" }),
-        btn("stop", "Stop", () => actions.stop(), { tip: "Stop walking" }),
-      ] },
-      { id: "m", widget: "mapview", props: { alt: "Map", cell: 34, rooms: [], links: [], markers: [], ...(art ? { symbols: art } : {}), style: { grow: 1 } }, on: {
+    return { id: "root", widget: "col", layout: { weight: 1, gui: { dir: "abs" } }, children: [
+      { id: "m", widget: "mapview", layout: { weight: 1, gui: { x: "0px", y: "0px" } }, props: { alt: "Map", cell: 34, rooms: [], links: [], markers: [], chrome: { title: "Waiting for a room from the game" }, ...(art ? { symbols: art } : {}), style: { grow: 1 } }, on: {
         select: cb((e) => { const id = e.value?.room ?? e.value?.id; if (id) { closeMenu(); actions.walk(String(id)); } }),
         menu: cb((e) => { const id = e.value?.room ?? e.value?.id; if (id) openMenu(String(id)); else closeMenu(); }),
         hover: cb((e) => { actions.preview(e.value?.id ? String(e.value.id) : null); }),
-        view: cb((e) => { if (Number.isFinite(e.value?.zoom)) view.zoom = e.value.zoom; }),
+        mode: cb((e) => { api.mode(e.value?.mode); }),
+        view: cb((e) => {
+          if (Number.isFinite(e.value?.zoom)) view.zoom = e.value.zoom;
+          if (Number.isFinite(e.value?.z) && e.value.z !== view.z) { view.z = e.value.z; patch([set("floor", "value", String(view.z))]); }
+        }),
       } },
-      { id: "status", widget: "text", props: { value: "", live: "polite", wrap: true } },
+      { id: "floors", widget: "col", layout: { only: ["gui"], gui: { x: "-38px", y: "-206px", w: "28px", h: "84px", gap: "2px" }, tui: { dir: "row", gap: "1c" } }, children: [
+        btn("floor-up", "▲", () => api.floor(1), { tip: "Floor up", style: round }),
+        { id: "floor", widget: "text", props: { value: "0", align: "center", tip: "Floor" } },
+        btn("floor-down", "▼", () => api.floor(-1), { tip: "Floor down", style: round }),
+      ] },
+      { id: "status", widget: "text", layout: { h: "1c", gui: { x: "10px", y: "-26px", w: "-52px", h: "18px" } }, props: { value: "", live: "polite", wrap: true } },
     ] };
   }
 
@@ -119,11 +128,12 @@ export function createUI({ raw, getMap, actions, art }) {
       win = raw.wm.window({ id: "map", title: "Map", dock: "right", role: "map", hideOnClose: true }, tree0());
       tree = win.tree;
       area = null;
+      stopping = false;
       if (here !== null) api.show(here, model);
     },
     say(text) {
       status = String(text);
-      if (win) patch([set("status", "value", status)]);
+      if (win) { patch([set("status", "value", status)]); syncStop(); }
     },
     status: () => status,
     /** Draws what changed: the player's room, and the rooms in `changed`. */
@@ -154,10 +164,13 @@ export function createUI({ raw, getMap, actions, art }) {
         send({ x: r.x, y: -r.y });
       }
       patch(header());
+      syncStop();
       if (menuFor !== null && !mp.get(menuFor)) closeMenu();
     },
+    syncStop,
     refreshMenu() { if (menuFor !== null) openMenu(menuFor); },
     highlight(ids) {
+      if (win) syncStop();
       if (!win || (ids.length === 0 && routeIds.length === 0)) return;
       routeIds = ids;
       map("highlight", ids, { color: "accent" });
@@ -167,18 +180,20 @@ export function createUI({ raw, getMap, actions, art }) {
       view.mode = m;
       actions.modeChanged(m);
       if (win) {
-        patch(MODES.map((k) => set(`mode-${k}`, "state", k === m ? "down" : "up")));
+        patch([set("m", "mode", m)]);
         send();
       }
       return true;
     },
-    setMode(m) { if (MODES.includes(m)) { view.mode = m; if (win) { patch(MODES.map((k) => set(`mode-${k}`, "state", k === m ? "down" : "up"))); send(); } } },
+    setMode(m) { if (MODES.includes(m)) { view.mode = m; if (win) { patch([set("m", "mode", m)]); send(); } } },
     zoom(f) {
       view.zoom = Math.min(8, Math.max(0.05, view.zoom * f));
+      view.fit = false;
       if (win) send();
     },
     recentre() {
       view.follow = true;
+      view.fit = true;
       const r = here === null ? null : getMap().get(here);
       if (!win || !r || r.x === null) return;
       view.z = r.z;

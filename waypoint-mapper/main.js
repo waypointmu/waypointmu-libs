@@ -45,6 +45,7 @@ export function start(api) {
     if (!typed) return false;
     wpmu.timer.cancel(typed.clock);
     typed = null;
+    ui.syncStop();
     return true;
   }
   function speedwalk(text) {
@@ -55,7 +56,7 @@ export function start(api) {
     typed = { steps: p.steps, i: 0, clock: null };
     const next = () => {
       send(typed.steps[typed.i++]);
-      if (typed.i >= typed.steps.length) { typed = null; return; }
+      if (typed.i >= typed.steps.length) { typed = null; ui.syncStop(); return; }
       typed.clock = wpmu.timer.after(150, next);
     };
     say(`Speedwalk: ${p.steps.length} step${p.steps.length === 1 ? "" : "s"}.`);
@@ -117,6 +118,7 @@ export function start(api) {
     },
   };
 
+  actions.walking = () => walker.walking() || typed !== null;
   const ui = createUI({ raw: wpmu.ui._raw, getMap, actions, art });
 
   function pick(text) {

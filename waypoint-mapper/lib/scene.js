@@ -109,15 +109,20 @@ export function areaPatch(map, area, ids, shown, opts = {}) {
   return { rooms: { set: [...set.values()], remove }, links: { set: [...links.values()], remove: [] } };
 }
 
-export function markersFor(map, hereId, model, opts = {}) {
+// Markers are drawn by the mapview from their kind: the player, the party with its health, and
+// whoever else the game says is in the room, each with a name plate.
+export function markersFor(map, hereId, model) {
   const out = [];
   if (hereId === null || !map.get(hereId)) return out;
-  const art = (id) => (opts.art ? { symbol: id } : {});
-  const me = String(model?.status?.name ?? "").toLowerCase();
-  const party = (model?.group?.members ?? []).filter((p) => p.here !== false && String(p.name ?? "").toLowerCase() !== me);
-  const players = model?.players ?? [];
-  if (players.length) out.push({ id: "players", room: hereId, color: "#d8a13a", count: players.length, name: players.map((p) => p.name).join(", "), ...art("marker.player") });
-  if (party.length) out.push({ id: "group", room: hereId, color: "#4aa3df", count: party.length, name: party.map((p) => p.name).join(", "), ...art("marker.party") });
-  out.push({ id: "you", room: hereId, color: "accent", count: 1, name: "You", ...art("marker.you") });
+  const lower = (s) => String(s ?? "").toLowerCase();
+  const me = lower(model?.status?.name);
+  const members = model?.group?.members ?? [];
+  const health = (p) => (p && p.maxhp > 0 && Number.isFinite(p.hp) ? { hp: p.hp / p.maxhp } : {});
+  out.push({ id: "you", room: hereId, kind: "you", color: "accent", count: 1, name: "You", ...health(members.find((p) => me && lower(p.name) === me)) });
+  const party = members.filter((p) => p.here !== false && lower(p.name) !== me);
+  for (const p of party.slice(0, 6)) out.push({ id: `group:${p.name}`, room: hereId, kind: "party", count: 1, name: String(p.name ?? ""), ...health(p) });
+  const taken = new Set([me, ...party.map((p) => lower(p.name))]);
+  const others = (model?.players ?? []).filter((p) => !taken.has(lower(p.name)));
+  for (const p of others.slice(0, 6)) out.push({ id: `player:${p.name}`, room: hereId, kind: "npc", count: 1, name: String(p.name ?? "") });
   return out;
 }

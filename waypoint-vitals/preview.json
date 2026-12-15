@@ -1,5 +1,9 @@
 {
   "format": 1,
+  "size": {
+    "width": 340,
+    "height": 420
+  },
   "scenes": [
     {
       "title": "Full health",
