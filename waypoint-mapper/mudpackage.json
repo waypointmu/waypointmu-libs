@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "waypointmu/waypoint-mapper",
+  "kind": "world",
+  "version": "0.1.0",
+  "title": "Waypoint Mapper",
+  "targets": [
+    {
+      "platform": "waypointmu-client"
+    }
+  ]
+}
