@@ -1,5 +1,9 @@
 {
   "format": 1,
+  "size": {
+    "width": 380,
+    "height": 440
+  },
   "scenes": [
     {
       "title": "Busy channels",
