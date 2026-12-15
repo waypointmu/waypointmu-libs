@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "id": "waypointmu/layout-core",
+  "kind": "library",
+  "version": "0.1.0",
+  "title": "layout-core",
+  "description": "What the default map, widget, chat-window and layout packages share: GMCP and MSDP messages normalised into one model, a per-world state store by role, and the GMCP+ yield helper.",
+  "publisher": { "name": "waypointmu" },
+  "license": "GPL-3.0-or-later",
+  "attributes": { "categories": ["ui", "js"] },
+  "provides": [
+    { "id": "layout-core", "lang": "js", "version": "0.1.0", "module": "lib/layout-core.js" }
+  ],
+  "abi": { "name": "host", "version": 2 },
+  "targets": [
+    { "platform": "waypointmu-client", "versions": ">=0.0.0", "sandbox": "enforced" },
+    { "platform": "waypointmu-engine", "versions": ">=0.0.0", "sandbox": "enforced" }
+  ]
+}
