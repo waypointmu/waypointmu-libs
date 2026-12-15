@@ -6,6 +6,7 @@
     "waypoint-chat",
     "waypoint-art-kit",
     "waypoint-favlayouts",
-    "layout-core"
+    "layout-core",
+    "waypoint-showcase"
   ]
 }

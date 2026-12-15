@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "world": "waypoint-showcase",
+  "profiles": {
+    "Combat": {
+      "gui": {
+        "edges": {
+          "right": {
+            "depth": {
+              "frac": 0.36
+            },
+            "slots": [
+              {
+                "fr": 0.18,
+                "tabs": [
+                  "pkg:waypointmu/waypoint-mapper/map"
+                ],
+                "shown": "pkg:waypointmu/waypoint-mapper/map"
+              },
+              {
+                "fr": 0.6,
+                "tabs": [
+                  "pkg:waypointmu/waypoint-vitals/waypoint-vitals"
+                ],
+                "shown": "pkg:waypointmu/waypoint-vitals/waypoint-vitals"
+              },
+              {
+                "fr": 0.22,
+                "tabs": [
+                  "pkg:waypointmu/waypoint-chat/waypoint-chat"
+                ],
+                "shown": "pkg:waypointmu/waypoint-chat/waypoint-chat"
+              }
+            ]
+          }
+        }
+      },
+      "tui": {
+        "edges": {
+          "right": {
+            "depth": {
+              "frac": 0.4
+            },
+            "slots": [
+              {
+                "fr": 0.18,
+                "tabs": [
+                  "pkg:waypointmu/waypoint-mapper/map"
+                ],
+                "shown": "pkg:waypointmu/waypoint-mapper/map"
+              },
+              {
+                "fr": 0.6,
+                "tabs": [
+                  "pkg:waypointmu/waypoint-vitals/waypoint-vitals"
+                ],
+                "shown": "pkg:waypointmu/waypoint-vitals/waypoint-vitals"
+              },
+              {
+                "fr": 0.22,
+                "tabs": [
+                  "pkg:waypointmu/waypoint-chat/waypoint-chat"
+                ],
+                "shown": "pkg:waypointmu/waypoint-chat/waypoint-chat"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

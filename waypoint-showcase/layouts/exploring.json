@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "world": "waypoint-showcase",
+  "profiles": {
+    "Exploring": {
+      "gui": {
+        "edges": {
+          "right": {
+            "depth": {
+              "frac": 0.34
+            },
+            "slots": [
+              {
+                "fr": 0.45,
+                "tabs": [
+                  "pkg:waypointmu/waypoint-mapper/map"
+                ],
+                "shown": "pkg:waypointmu/waypoint-mapper/map"
+              },
+              {
+                "fr": 0.25,
+                "tabs": [
+                  "pkg:waypointmu/waypoint-vitals/waypoint-vitals"
+                ],
+                "shown": "pkg:waypointmu/waypoint-vitals/waypoint-vitals"
+              },
+              {
+                "fr": 0.3,
+                "tabs": [
+                  "pkg:waypointmu/waypoint-chat/waypoint-chat"
+                ],
+                "shown": "pkg:waypointmu/waypoint-chat/waypoint-chat"
+              }
+            ]
+          }
+        }
+      },
+      "tui": {
+        "edges": {
+          "right": {
+            "depth": {
+              "frac": 0.38
+            },
+            "slots": [
+              {
+                "fr": 0.45,
+                "tabs": [
+                  "pkg:waypointmu/waypoint-mapper/map"
+                ],
+                "shown": "pkg:waypointmu/waypoint-mapper/map"
+              },
+              {
+                "fr": 0.25,
+                "tabs": [
+                  "pkg:waypointmu/waypoint-vitals/waypoint-vitals"
+                ],
+                "shown": "pkg:waypointmu/waypoint-vitals/waypoint-vitals"
+              },
+              {
+                "fr": 0.3,
+                "tabs": [
+                  "pkg:waypointmu/waypoint-chat/waypoint-chat"
+                ],
+                "shown": "pkg:waypointmu/waypoint-chat/waypoint-chat"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

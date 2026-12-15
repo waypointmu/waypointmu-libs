@@ -1,0 +1,165 @@
+{
+  "format": 1,
+  "env": {},
+  "scenes": [
+    {
+      "title": "Exploring",
+      "preview": "client",
+      "with": [
+        "layout-core",
+        "waypoint-art-kit",
+        "waypoint-mapper",
+        "waypoint-vitals",
+        "waypoint-chat"
+      ],
+      "layout": "layouts/exploring.json",
+      "file": "sim/tour.gmcp.json"
+    },
+    {
+      "title": "Combat",
+      "preview": "client",
+      "with": [
+        "layout-core",
+        "waypoint-art-kit",
+        "waypoint-mapper",
+        "waypoint-vitals",
+        "waypoint-chat"
+      ],
+      "layout": "layouts/combat.json",
+      "file": "sim/fight.gmcp.json"
+    },
+    {
+      "title": "Roleplay",
+      "preview": "client",
+      "with": [
+        "layout-core",
+        "waypoint-art-kit",
+        "waypoint-chat"
+      ],
+      "layout": "layouts/roleplay.json",
+      "file": "sim/roleplay.gmcp.json"
+    }
+  ],
+  "controls": [
+    {
+      "type": "slider",
+      "label": "Health",
+      "message": "Char.Vitals",
+      "path": "hp",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "type": "slider",
+      "label": "Mana",
+      "message": "Char.Vitals",
+      "path": "mp",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "type": "slider",
+      "label": "Moves",
+      "message": "Char.Vitals",
+      "path": "mv",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "type": "text",
+      "label": "Enemy",
+      "message": "Char.Status",
+      "path": "enemy"
+    },
+    {
+      "type": "slider",
+      "label": "Enemy health",
+      "message": "Char.Status",
+      "path": "enemypct",
+      "min": 0,
+      "max": 100
+    }
+  ],
+  "buttons": [
+    {
+      "label": "A wolf attacks",
+      "send": [
+        {
+          "line": "A grey wolf leaps from the brambles!"
+        },
+        {
+          "gmcp": "Char.Status",
+          "data": {
+            "name": "Demo",
+            "position": "fighting",
+            "enemy": "a grey wolf",
+            "enemypct": 100
+          }
+        },
+        {
+          "gmcp": "Char.Vitals",
+          "data": {
+            "hp": 41,
+            "maxhp": 100,
+            "mp": 100,
+            "maxmp": 100,
+            "mv": 80,
+            "maxmv": 100
+          }
+        }
+      ]
+    },
+    {
+      "label": "Full heal",
+      "send": [
+        {
+          "line": "Warm light closes your wounds."
+        },
+        {
+          "gmcp": "Char.Status",
+          "data": {
+            "name": "Demo",
+            "position": "standing",
+            "enemy": "",
+            "enemypct": 0
+          }
+        },
+        {
+          "gmcp": "Char.Vitals",
+          "data": {
+            "hp": 100,
+            "maxhp": 100,
+            "mp": 100,
+            "maxmp": 100,
+            "mv": 100,
+            "maxmv": 100
+          }
+        }
+      ]
+    },
+    {
+      "label": "Guild message",
+      "send": [
+        {
+          "gmcp": "Comm.Channel.Text",
+          "data": {
+            "channel": "guild",
+            "talker": "Maeve",
+            "text": "[Guild] Maeve: Is everyone back safe?"
+          }
+        },
+        {
+          "line": "[Guild] Maeve: Is everyone back safe?"
+        }
+      ]
+    },
+    {
+      "label": "Type look",
+      "send": [
+        {
+          "input": "look"
+        }
+      ]
+    }
+  ]
+}

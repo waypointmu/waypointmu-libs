@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "world": "waypoint-showcase",
+  "profiles": {
+    "Roleplay": {
+      "gui": {
+        "edges": {
+          "right": {
+            "depth": {
+              "frac": 0.28
+            },
+            "slots": [
+              {
+                "fr": 1,
+                "tabs": [
+                  "pkg:waypointmu/waypoint-chat/waypoint-chat"
+                ],
+                "shown": "pkg:waypointmu/waypoint-chat/waypoint-chat"
+              }
+            ]
+          }
+        },
+        "panels": {
+          "pkg:waypointmu/waypoint-mapper/map": {
+            "hidden": true,
+            "hiddenByUser": true
+          },
+          "pkg:waypointmu/waypoint-vitals/waypoint-vitals": {
+            "hidden": true,
+            "hiddenByUser": true
+          }
+        }
+      },
+      "tui": {
+        "edges": {
+          "right": {
+            "depth": {
+              "frac": 0.3
+            },
+            "slots": [
+              {
+                "fr": 1,
+                "tabs": [
+                  "pkg:waypointmu/waypoint-chat/waypoint-chat"
+                ],
+                "shown": "pkg:waypointmu/waypoint-chat/waypoint-chat"
+              }
+            ]
+          }
+        },
+        "panels": {
+          "pkg:waypointmu/waypoint-mapper/map": {
+            "hidden": true,
+            "hiddenByUser": true
+          },
+          "pkg:waypointmu/waypoint-vitals/waypoint-vitals": {
+            "hidden": true,
+            "hiddenByUser": true
+          }
+        }
+      }
+    }
+  }
+}

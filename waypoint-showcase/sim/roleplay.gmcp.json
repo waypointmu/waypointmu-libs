@@ -1,0 +1,32 @@
+{
+  "title": "Roleplay: an evening scene at the Gilded Mug, with the channels busy",
+  "messages": [
+    {"at": 0, "gmcp": "Char.Status", "data": {"name": "Demo", "fullname": "Demo the Wanderer", "level": 1, "class": "Ranger", "race": "Human", "position": "standing", "enemy": "", "enemypct": 0}},
+    {"at": 0, "gmcp": "Comm.Channel.List", "data": [{"name": "newbie", "caption": "Newbie", "command": "newbie"}, {"name": "gossip", "caption": "Gossip", "command": "gossip"}, {"name": "guild", "caption": "Guild", "command": "guild"}]},
+    {"at": 500, "gmcp": "Room.Area", "data": {"id": 1, "name": "Greyhaven Village"}},
+    {"at": 500, "gmcp": "Room.Info", "data": {"num": 4, "name": "The Gilded Mug", "area": "Greyhaven Village", "environment": "Tavern", "terrain": "inside", "exits": {"out": 3, "d": 5}, "coords": "1,2,0,0", "coord": {"id": 1, "x": 2, "y": 0, "z": 0}, "doors": {"d": {"name": "trapdoor", "locked": true}}}},
+    {"at": 550, "line": "The Gilded Mug"},
+    {"at": 590, "line": "A smoky taproom. A heavy trapdoor is set in the floor."},
+    {"at": 630, "line": "Exits: out, down"},
+    {"at": 2500, "gmcp": "Comm.Channel.Text", "data": {"channel": "gossip", "talker": "Lysa", "text": "[Gossip] Lysa: The Gilded Mug has a new barrel in the cellar."}},
+    {"at": 2550, "line": "[Gossip] Lysa: The Gilded Mug has a new barrel in the cellar."},
+    {"at": 4000, "line": "Lysa wipes down the end of the bar with a cloth that has seen better years, then sets a full tankard in front of you without asking. \"You have the look of someone who walked through the woods today,\" she says. \"First one is on the house. The second one costs you the story.\""},
+    {"at": 9500, "gmcp": "Comm.Channel.Text", "data": {"channel": "guild", "talker": "Maeve", "text": "[Guild] Maeve: Guild meeting at dusk, library upstairs."}},
+    {"at": 9550, "line": "[Guild] Maeve: Guild meeting at dusk, library upstairs."},
+    {"at": 13500, "line": "You say, \"There was a wolf. Grey, old, one ear torn. Brenna will tell you it was larger than a horse, and I am not going to argue with a cleric.\""},
+    {"at": 17500, "gmcp": "Comm.Channel.Text", "data": {"channel": "newbie", "talker": "Elara", "text": "[Newbie] Elara: Is there RP at the Mug tonight?"}},
+    {"at": 17550, "line": "[Newbie] Elara: Is there RP at the Mug tonight?"},
+    {"at": 21500, "line": "Brenna laughs into her cup. \"A small horse,\" she allows. The firelight catches the dawn-sigil at her throat as she leans back against the wall. \"But a horse.\""},
+    {"at": 26000, "gmcp": "Comm.Channel.Text", "data": {"channel": "newbie", "talker": "Brannock", "text": "[Newbie] Brannock: There is. East of the square, then in."}},
+    {"at": 26050, "line": "[Newbie] Brannock: There is. East of the square, then in."},
+    {"at": 30500, "line": "Tomas has said nothing all evening. He turns a heavy iron key over and over on the table, a mug stamped into its bow, and his eyes keep going to the trapdoor beside the hearth. \"Lysa,\" he says at last. \"What exactly is in your cellar?\""},
+    {"at": 35500, "gmcp": "Comm.Channel.Text", "data": {"channel": "guild", "talker": "Gorrik", "text": "[Guild] Gorrik: Anyone seen the cellar key?"}},
+    {"at": 35550, "line": "[Guild] Gorrik: Anyone seen the cellar key?"},
+    {"at": 40500, "line": "The room goes a little quieter. Lysa considers him for a long moment, rain ticking at the shutters behind her. \"Casks,\" she says. \"Crates. And a knocking, some nights, from the far wall. I had hoped one of you would be foolish enough to ask.\""},
+    {"at": 45500, "gmcp": "Comm.Channel.Text", "data": {"channel": "gossip", "talker": "Gorrik", "text": "[Gossip] Gorrik: If Lysa asks, I was never down there."}},
+    {"at": 45550, "line": "[Gossip] Gorrik: If Lysa asks, I was never down there."},
+    {"at": 51000, "line": "You push the empty tankard aside and stand up. \"Then I suppose this is the part where we are foolish.\""},
+    {"at": 54500, "gmcp": "Comm.Channel.Text", "data": {"channel": "guild", "talker": "Maeve", "text": "[Guild] Maeve: Gorrik, what did you do?"}},
+    {"at": 54550, "line": "[Guild] Maeve: Gorrik, what did you do?"}
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "id": "waypointmu/waypoint-showcase",
+  "kind": "world",
+  "version": "0.1.0",
+  "title": "Waypoint Showcase",
+  "description": "Development only, not for publishing: previews the Waypoint map, vitals and chat windows together in a full client view, with saved layouts and simulated games.",
+  "publisher": {
+    "name": "waypointmu"
+  },
+  "license": "GPL-3.0-or-later",
+  "scope": "world",
+  "targets": [
+    {
+      "platform": "waypointmu-client",
+      "versions": "*",
+      "sandbox": "enforced"
+    },
+    {
+      "platform": "waypointmu-engine",
+      "versions": "*",
+      "sandbox": "enforced"
+    }
+  ],
+  "requires": [
+    {
+      "id": "waypointmu/layout-core",
+      "version": "^0.1.0"
+    },
+    {
+      "id": "waypointmu/waypoint-mapper",
+      "version": "^0.1.0"
+    },
+    {
+      "id": "waypointmu/waypoint-vitals",
+      "version": "^0.1.0"
+    },
+    {
+      "id": "waypointmu/waypoint-chat",
+      "version": "^0.1.0"
+    }
+  ]
+}
