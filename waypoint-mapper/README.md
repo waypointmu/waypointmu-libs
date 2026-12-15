@@ -1,8 +1,11 @@
-Open in WaypointMU Studio: Cmd+O (Open package folder), and choose `/Users/rock/mush/squat/waypointmu-libs-art/art-core`.
+Open in WaypointMU Studio: Cmd+O (Open package folder), and choose `/Users/rock/mush/squat/waypointmu-libs/waypoint-mapper`.
 Click `preview/01-map-waypointmu.mudart` first, then go down the `preview/` list (02-05 are the same map in the other themes, 06-09 are the widgets and the labelled kits).
 To look only, do not press Build: the two kit files get their named colour slots from `src/build.py`, and Studio's Build would rewrite them without.
 
-# WaypointMU core art (`waypointmu/waypointmu-art-core`), first draft
+# Waypoint Mapper (`waypointmu/waypoint-mapper`)
+
+The map package: the mapper code and its art in one place. So far it holds the art (first draft); the widget kit
+here moves to the widgets package when that exists.
 
 An art library (`kind` library, `attributes.role` art, no code). Original flat vector art: no filters, gradients, pictures or fonts.
 
