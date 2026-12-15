@@ -1,0 +1,24 @@
+{
+ "title": "Full health",
+ "gmcp": {
+  "Char.Status": {
+   "name": "Aria",
+   "race": "Elf",
+   "class": "Ranger",
+   "level": 12,
+   "gold": 1204,
+   "xp": 45300,
+   "position": "standing",
+   "enemy": "",
+   "enemypct": 0
+  },
+  "Char.Vitals": {
+   "hp": 500,
+   "maxhp": 500,
+   "mp": 260,
+   "maxmp": 260,
+   "mv": 150,
+   "maxmv": 150
+  }
+ }
+}

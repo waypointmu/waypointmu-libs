@@ -1,0 +1,40 @@
+{
+ "title": "A private tell",
+ "gmcp": {
+  "Comm.Channel.List": [
+   {
+    "name": "gossip",
+    "caption": "Gossip",
+    "command": "gossip"
+   },
+   {
+    "name": "newbie",
+    "caption": "Newbie",
+    "command": "newbie"
+   },
+   {
+    "name": "market",
+    "caption": "Market",
+    "command": "market"
+   }
+  ]
+ },
+ "messages": [
+  {
+   "gmcp": "Comm.Channel.Text",
+   "data": {
+    "channel": "tell Bram",
+    "talker": "Bram",
+    "text": "Bram tells you: meet at the north gate."
+   }
+  },
+  {
+   "gmcp": "Comm.Channel.Text",
+   "data": {
+    "channel": "tell Bram",
+    "talker": "Bram",
+    "text": "Bram tells you: bring the lantern."
+   }
+  }
+ ]
+}
