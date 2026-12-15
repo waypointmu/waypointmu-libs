@@ -1,0 +1,19 @@
+{
+  "title": "Vitals: a fight with a rat, then healing, with a group",
+  "messages": [
+    {"at": 0, "gmcp": "Char.Status", "data": {"name": "Aria", "race": "Elf", "class": "Ranger", "level": 12, "gold": 1204, "xp": 45300, "position": "standing"}},
+    {"at": 0, "gmcp": "Char.Vitals", "data": {"hp": 480, "maxhp": 500, "mp": 210, "maxmp": 260, "mv": 140, "maxmv": 150}},
+    {"at": 1200, "line": "A sewer rat lunges at you."},
+    {"at": 1200, "gmcp": "Char.Status", "data": {"position": "fighting", "enemy": "a sewer rat", "enemypct": 100}},
+    {"at": 2200, "gmcp": "Char.Vitals", "data": {"hp": 310}},
+    {"at": 2600, "gmcp": "Char.Status", "data": {"enemy": "a sewer rat", "enemypct": 55}},
+    {"at": 3600, "gmcp": "Char.Vitals", "data": {"hp": 110, "mp": 120}},
+    {"at": 4600, "gmcp": "Char.Status", "data": {"enemy": "a sewer rat", "enemypct": 10}},
+    {"at": 5600, "line": "The sewer rat is dead."},
+    {"at": 5600, "gmcp": "Char.Status", "data": {"position": "standing", "enemy": "", "enemypct": 0, "xp": 45620}},
+    {"at": 7000, "gmcp": "Char.Vitals", "data": {"hp": 500, "mp": 260, "mv": 150}},
+    {"at": 8500, "gmcp": "Group", "data": {"groupname": "Night Watch", "leader": "Aria", "members": [
+      {"name": "Aria", "info": {"hp": 500, "mhp": 500, "mn": 260, "mmn": 260, "mv": 150, "mmv": 150, "lvl": 12, "here": 1}},
+      {"name": "Bram", "info": {"hp": 190, "mhp": 620, "mn": 40, "mmn": 90, "mv": 200, "mmv": 220, "lvl": 15, "here": 0}}]}}
+  ]
+}

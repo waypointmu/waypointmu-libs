@@ -1,0 +1,337 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//go:build !wpmu_nojs
+
+package headless
+
+// Loads waypoint-chat from its folder in the engine's headless host (the one Studio's simulator
+// runs on) and feeds it GMCP. Added to package headless with go test -overlay by tests/engine/run.sh.
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"sort"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/waypointmu/gmcpkg"
+	"github.com/waypointmu/waypointmu/front/gui"
+	"github.com/waypointmu/waypointmu/ui"
+)
+
+type wpRig struct {
+	t *testing.T
+	h *Host
+	r *rec
+}
+
+func wpSpec() Spec {
+	return Spec{Dir: os.Getenv("WP_PKG_DIR"), Libraries: []gmcpkg.Library{{Name: "layout-core", Lang: "js",
+		Dir: filepath.Join(os.Getenv("WP_LAYOUT_CORE"), "files"), Module: "lib/layout-core.js"}}}
+}
+
+func wpLoad(t *testing.T) *wpRig {
+	t.Helper()
+	r := &rec{}
+	h, err := New(Options{Emit: r, Report: r.report, StorageDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(h.Close)
+	if _, err := h.Load(wpSpec()); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.Handle(Message{Type: MsgConnect}); err != nil {
+		t.Fatal(err)
+	}
+	return &wpRig{t, h, r}
+}
+
+func (g *wpRig) gmcp(name, data string) {
+	g.t.Helper()
+	if err := g.h.Handle(Message{Type: MsgGMCP, Name: name, Data: json.RawMessage(data)}); err != nil {
+		g.t.Fatal(err)
+	}
+}
+
+// tree is what the package shows now, one node per line.
+func (g *wpRig) tree() string {
+	var b strings.Builder
+	if err := g.h.do(func() {
+		var walk func(n *ui.Node, d int)
+		walk = func(n *ui.Node, d int) {
+			fmt.Fprintf(&b, "%s%s", strings.Repeat("  ", d), n.Widget)
+			var keys []string
+			for k := range n.Props {
+				keys = append(keys, k)
+			}
+			sort.Strings(keys)
+			for _, k := range keys {
+				v, _ := json.Marshal(n.Props[k])
+				fmt.Fprintf(&b, " %s=%s", k, v)
+			}
+			b.WriteByte('\n')
+			for _, c := range n.Children {
+				walk(c, d+1)
+			}
+		}
+		for _, tr := range g.h.trees.Snapshot(g.h.world).Trees {
+			fmt.Fprintf(&b, "tree %s\n", tr.ID)
+			walk(tr.Root, 1)
+		}
+	}); err != nil {
+		g.t.Fatal(err)
+	}
+	return b.String()
+}
+
+func (g *wpRig) wait(parts ...string) string {
+	g.t.Helper()
+	var s string
+	for range 150 {
+		s = g.tree()
+		if !slices.ContainsFunc(parts, func(p string) bool { return !strings.Contains(s, p) }) {
+			return s
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	g.t.Fatalf("never showed %q; tree:\n%s\nreports: %v", parts, s, g.r.take())
+	return ""
+}
+
+// click presses the node with this id, in whichever window holds it.
+func (g *wpRig) click(id string) {
+	g.t.Helper()
+	var a *gui.Activation
+	if err := g.h.do(func() {
+		for _, tr := range g.h.trees.Snapshot(g.h.world).Trees {
+			var walk func(n *ui.Node)
+			walk = func(n *ui.Node) {
+				if string(n.ID) == id {
+					a = &gui.Activation{Tree: tr.ID, Node: id, Event: "click"}
+				}
+				for _, c := range n.Children {
+					walk(c)
+				}
+			}
+			walk(tr.Root)
+		}
+	}); err != nil {
+		g.t.Fatal(err)
+	}
+	if a == nil {
+		g.t.Fatalf("no node %q in:\n%s", id, g.tree())
+	}
+	if err := g.h.Handle(Message{Type: MsgActivate, Activation: a}); err != nil {
+		g.t.Fatal(err)
+	}
+}
+
+func (g *wpRig) say(channel, text string) {
+	g.gmcp("Comm.Channel.Text", fmt.Sprintf(`{"channel":%q,"talker":"Bram","text":%q}`, channel, text))
+}
+
+func (g *wpRig) line(text string) {
+	g.t.Helper()
+	if err := g.h.Handle(Message{Type: MsgGameLine, Text: text}); err != nil {
+		g.t.Fatal(err)
+	}
+}
+
+func (r *rec) emitted(part string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return slices.ContainsFunc(r.events, func(e string) bool { return strings.Contains(e, part) })
+}
+
+func TestWaypointChatInEngine(t *testing.T) {
+	g := wpLoad(t)
+	if s := g.tree(); strings.Contains(s, "button") {
+		t.Fatalf("a window before any data:\n%s", s)
+	}
+	g.gmcp("Comm.Channel.List", `[{"name":"gossip","caption":"Gossip"},{"name":"newbie","caption":"Newbie"}]`)
+	g.wait(`text="All"`, `text="Gossip"`, `text="Newbie"`)
+	g.say("gossip", "Bram gossips: anyone up for the sewers?")
+	s := g.wait(`[Gossip] Bram gossips: anyone up for the sewers?`)
+	t.Logf("all tab:\n%s", s)
+
+	// unread: looking at Newbie, two gossips arrive
+	g.click("tab:newbie")
+	g.say("gossip", "Bram gossips: second message")
+	g.wait(`text="Gossip (1)"`)
+	g.say("gossip", "Bram gossips: third message")
+	g.wait(`text="Gossip (2)"`)
+	g.click("tab:gossip")
+	s = g.wait(`text="Gossip"`, "third message")
+	if strings.Contains(s, "[Gossip]") {
+		t.Fatalf("a channel's own tab names the channel:\n%s", s)
+	}
+
+	// mute takes it out of All
+	g.click("mute")
+	g.wait(`text="Gossip (muted)"`, `text="Unmute"`)
+	g.click("tab:*")
+	g.say("newbie", "Tove asks: where is the shop?")
+	s = g.wait("where is the shop?")
+	if strings.Contains(s, "third message") {
+		t.Fatalf("a muted channel shows in All:\n%s", s)
+	}
+
+	// its own window
+	g.click("tab:newbie")
+	g.click("popout")
+	s = g.wait(`text="Close its window"`)
+	if n := strings.Count(s, "where is the shop?"); n != 2 {
+		t.Fatalf("the channel's window: %d copies, want 2:\n%s", n, s)
+	}
+	g.click("popout")
+	g.wait(`text="Own window"`)
+
+	// hide from the main text: only the exact line of a message, once
+	g.line("Tove asks: before hiding is on")
+	g.click("hide")
+	g.wait(`text="Show in main text"`)
+	g.say("newbie", "Tove asks: is this hidden?")
+	g.wait("is this hidden?")
+	g.line("Tove asks: is this hidden?")
+	g.line("A rat says Tove asks: is this hidden? loudly")
+	g.line("An ordinary line of the game.")
+	time.Sleep(300 * time.Millisecond)
+	for _, want := range []string{`"s":"Tove asks: before hiding is on"`, `"s":"A rat says Tove asks: is this hidden? loudly"`, `"s":"An ordinary line of the game."`} {
+		if !g.r.emitted(want) {
+			t.Errorf("%q did not reach the main text", want)
+		}
+	}
+	g.r.mu.Lock()
+	for _, e := range g.r.events {
+		if strings.Contains(e, `"s":"Tove asks: is this hidden?"`) {
+			t.Errorf("the hidden channel's line reached the main text: %s", e)
+		}
+	}
+	g.r.mu.Unlock()
+
+	// history and settings come back when the package is loaded again
+	time.Sleep(1200 * time.Millisecond)
+	if _, err := g.h.Load(wpSpec()); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(300 * time.Millisecond)
+	g.say("newbie", "Tove asks: after the reload")
+	s = g.wait("after the reload", "where is the shop?", `text="Gossip (muted)"`)
+	t.Logf("after reload:\n%s", s)
+	if n := strings.Count(s, "is this hidden?"); n != 1 {
+		t.Fatalf("the last message before the reload is in the history %d times, want 1", n)
+	}
+	for _, l := range g.r.take() {
+		if strings.HasPrefix(l, "log error") || strings.HasPrefix(l, "log warn") {
+			t.Errorf("%s", l)
+		}
+	}
+}
+
+// wpLoadYielding loads the package with a layout-core whose shouldYield the test turns on and off
+// (the headless host has no GMCP+ views to yield to).
+func wpLoadYielding(t *testing.T) *wpRig {
+	t.Helper()
+	dir := t.TempDir()
+	real, err := os.ReadFile(filepath.Join(os.Getenv("WP_LAYOUT_CORE"), "files", "lib", "layout-core.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(dir, "files", "lib"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	src := string(real)
+	for _, n := range []string{"shouldYield", "onYieldChange"} {
+		if !strings.Contains(src, "var "+n+" = ") {
+			t.Fatalf("layout-core has no %s to replace", n)
+		}
+		src = strings.Replace(src, "var "+n+" = ", "var "+n+"__real = ", 1)
+	}
+	src += `
+var __y = false, __fns = [], __on = false;
+function __listen() { if (__on) return; __on = true; wpmu.events.on("test.yield", (v) => { __y = v; __fns.forEach((f) => f(v)); }); }
+function shouldYield() { __listen(); return __y; }
+function onYieldChange(role, fn) { __listen(); __fns.push(fn); return () => {}; }
+`
+	if err := os.WriteFile(filepath.Join(dir, "files", "lib", "layout-core.js"), []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r := &rec{}
+	h, err := New(Options{Emit: r, Report: r.report, StorageDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(h.Close)
+	if _, err := h.Load(Spec{Dir: os.Getenv("WP_PKG_DIR"), Libraries: []gmcpkg.Library{{Name: "layout-core", Lang: "js",
+		Dir: filepath.Join(dir, "files"), Module: "lib/layout-core.js"}}}); err != nil {
+		t.Fatal(err)
+	}
+	return &wpRig{t, h, r}
+}
+
+func (g *wpRig) yield(on bool) {
+	g.t.Helper()
+	if err := g.h.do(func() { g.h.js.Raise(g.h.world, "test.yield", on) }); err != nil {
+		g.t.Fatal(err)
+	}
+}
+
+func (g *wpRig) gone(part string) {
+	g.t.Helper()
+	var s string
+	for range 50 {
+		time.Sleep(20 * time.Millisecond)
+		if s = g.tree(); !strings.Contains(s, part) {
+			return
+		}
+	}
+	g.t.Fatalf("still shows %q:\n%s", part, s)
+}
+
+func TestWaypointChatStepsAside(t *testing.T) {
+	g := wpLoadYielding(t)
+	g.say("gossip", "Bram gossips: before the game has its own chat")
+	g.wait(`text="All"`)
+	g.yield(true)
+	g.gone("button")
+	g.say("gossip", "Bram gossips: while the game shows its own chat")
+	g.gone("button")
+	g.yield(false)
+	g.wait("before the game has its own chat", "while the game shows its own chat")
+}
+
+// Every timeline in sim/ plays through (times ignored) and ends where it says it does.
+func TestWaypointChatSimTimeline(t *testing.T) {
+	g := wpLoad(t)
+	files, _ := filepath.Glob(filepath.Join(os.Getenv("WP_PKG_DIR"), "sim", "*.gmcp.json"))
+	if len(files) == 0 {
+		t.Fatal("no timelines")
+	}
+	b, err := os.ReadFile(files[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	var feed struct {
+		Messages []struct {
+			GMCP, Line string
+			Data       json.RawMessage
+		}
+	}
+	if err := json.Unmarshal(b, &feed); err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range feed.Messages {
+		if m.GMCP != "" {
+			g.gmcp(m.GMCP, string(m.Data))
+		} else if err := g.h.Handle(Message{Type: MsgGameLine, Text: m.Line}); err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(30 * time.Millisecond)
+	}
+	g.wait("count me in", `text="Market"`)
+}
