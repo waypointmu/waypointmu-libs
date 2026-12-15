@@ -11,6 +11,7 @@
     { "platform": "waypointmu-engine", "versions": "*", "sandbox": "enforced" }
   ],
   "requires": [
+    { "id": "waypointmu/layout-core", "version": "^0.1.0" },
     {
       "id": "waypointmu/waypoint-art-kit",
       "version": "^0.1.0"

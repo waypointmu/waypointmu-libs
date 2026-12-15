@@ -5,6 +5,7 @@
     "waypoint-vitals",
     "waypoint-chat",
     "waypoint-art-kit",
-    "waypoint-favlayouts"
+    "waypoint-favlayouts",
+    "layout-core"
   ]
 }
