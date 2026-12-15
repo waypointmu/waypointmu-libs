@@ -1,4 +1,4 @@
-Open in WaypointMU Studio: File > Open folder, and choose `waypointmu-libs-art/art-core`.
+Open in WaypointMU Studio: Cmd+O (Open package folder), and choose `/Users/rock/mush/squat/waypointmu-libs-art/art-core`.
 Click `preview/01-map-waypointmu.mudart` first, then go down the `preview/` list (02-05 are the same map in the other themes, 06-09 are the widgets and the labelled kits).
 To look only, do not press Build: the two kit files get their named colour slots from `src/build.py`, and Studio's Build would rewrite them without.
 
