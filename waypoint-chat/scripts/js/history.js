@@ -71,7 +71,7 @@ export function createChat(cap = 1000) {
       return out.reverse();
     },
     format(tab, it) {
-      return clock(it.t) + "  " + (tab === ALL ? "[" + this.caption(it.c) + "] " : "") + it.x;
+      return clock(it.t) + "  " + (tab === ALL ? "[" + this.caption(it.c) + "] " : "") + (it.f && !it.x.includes(it.f) ? it.f + ": " : "") + it.x;
     },
     size: () => items.length,
     save: () => ({ v: 1, items, channels: [...channels], muted: [...muted], hidden: [...hidden] }),

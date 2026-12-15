@@ -9,9 +9,8 @@
   "license": "GPL-3.0-or-later",
   "attributes": { "categories": ["ui", "js"] },
   "provides": [
-    { "id": "layout-core", "lang": "js", "version": "0.1.0", "module": "lib/layout-core.js" }
+    { "id": "layout-core", "lang": "js", "version": "0.1.0", "module": "files/lib/layout-core.js" }
   ],
-  "abi": { "name": "host", "version": 2 },
   "targets": [
     { "platform": "waypointmu-client", "versions": ">=0.0.0", "sandbox": "enforced" },
     { "platform": "waypointmu-engine", "versions": ">=0.0.0", "sandbox": "enforced" }
