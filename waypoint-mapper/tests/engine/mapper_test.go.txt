@@ -1,0 +1,483 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package js
+
+// Loads waypoint-mapper, with the built layout-core, as a package of the standard in the engine's
+// own JavaScript runtime with a real window manager, GMCP state and package storage, and plays the
+// Evennia demo tour into it. Run by tests/engine/run.sh.
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/waypointmu/gmcpkg"
+	"github.com/waypointmu/waypointmu/gmcp"
+	"github.com/waypointmu/waypointmu/trigger"
+	"github.com/waypointmu/waypointmu/ui"
+)
+
+type mapperEmitter struct{ u **uiRig }
+
+func (e mapperEmitter) Emit(session, name string, args ...any) { (*e.u).bus.Raise(session, name, args...) }
+
+type mapperRig struct {
+	*uiRig
+	gs   *gmcp.State
+	reg  *trigger.Registry
+	sent []string
+	root string
+}
+
+func newMapperRig(t *testing.T, root string) *mapperRig {
+	t.Helper()
+	m := &mapperRig{root: root}
+	var u *uiRig
+	m.gs = gmcp.New(gmcp.Options{Emitter: mapperEmitter{&u}})
+	m.reg = trigger.New(trigger.Options{})
+	u = newUIRigWith(t, func(o *Options) {
+		o.GMCP = m.gs
+		o.Triggers = m.reg
+		o.Storage = NewStores(root).Open
+		o.Send = func(_, text string) error { m.sent = append(m.sent, text); return nil }
+	})
+	m.uiRig = u
+	u.rs.o.WM("w")
+	dir := os.Getenv("MAPPER_DIR")
+	p, err := ReadPackageWithLibraries(dir, "main.js", []gmcpkg.Library{{Name: "layout-core", Lang: "js",
+		Dir: filepath.Join(dir, "..", "layout-core", "files"), Module: "lib/layout-core.js"}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := "waypointmu/waypoint-mapper"
+	p.Std = &PackageInfo{ID: id, World: "w", Dir: dir, Allowed: func(string) bool { return true }}
+	var lerr error
+	u.rs.World("w").Load(pkgOf(id), p, func(_ *Realm, err error) { lerr = err })
+	u.loop.RunUntilIdle()
+	if lerr != nil {
+		t.Fatalf("load: %v %v", lerr, u.logs)
+	}
+	m.wait(time.Second)
+	return m
+}
+
+func (m *mapperRig) wait(d time.Duration) {
+	for i := 0; i < int(d/(100*time.Millisecond)); i++ {
+		m.clk.Advance(100 * time.Millisecond)
+		m.loop.RunUntilIdle()
+		time.Sleep(time.Millisecond)
+	}
+	m.loop.RunUntilIdle()
+}
+
+func (m *mapperRig) feed(name string, data any) {
+	m.t.Helper()
+	b, _ := json.Marshal(data)
+	if _, err := m.gs.Feed("s-w", []byte(name+" "+string(b))); err != nil {
+		m.t.Fatal(err)
+	}
+	m.loop.RunUntilIdle()
+}
+
+func (m *mapperRig) node(id string) (*ui.Node, string) {
+	n, tree := m.findNode("w", ui.NodeID(id))
+	if n == nil {
+		m.t.Fatalf("no node %s; log:\n%s", id, strings.Join(m.logs, "\n"))
+	}
+	return n, tree
+}
+
+func (m *mapperRig) list(prop string) []map[string]ui.Value {
+	n, _ := m.node("m")
+	var out []map[string]ui.Value
+	b, _ := json.Marshal(n.Props[prop])
+	_ = json.Unmarshal(b, &out)
+	return out
+}
+
+func (m *mapperRig) emit(id, event string, value map[string]ui.Value) {
+	m.t.Helper()
+	_, tree := m.node(id)
+	if err := m.trees.Emit(tree, ui.NodeID(id), event, value); err != nil {
+		m.t.Fatal(err)
+	}
+	m.loop.RunUntilIdle()
+}
+
+func (m *mapperRig) text(id string) string {
+	n, _ := m.node(id)
+	s, _ := n.Props["value"].(string)
+	return s
+}
+
+func (m *mapperRig) typed(line string) {
+	m.reg.AtSend("w", "w", line)
+	m.wait(300 * time.Millisecond)
+}
+
+func tour(t *testing.T) []struct {
+	GMCP string         `json:"gmcp"`
+	Data json.RawMessage `json:"data"`
+} {
+	b, err := os.ReadFile(filepath.Join(os.Getenv("MAPPER_DIR"), "sim", "evennia-tour.gmcp.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Messages []struct {
+			GMCP string         `json:"gmcp"`
+			Data json.RawMessage `json:"data"`
+		} `json:"messages"`
+	}
+	if err := json.Unmarshal(b, &doc); err != nil {
+		t.Fatal(err)
+	}
+	return doc.Messages
+}
+
+func TestMapperDrawsTheEvenniaTour(t *testing.T) {
+	root := t.TempDir()
+	m := newMapperRig(t, root)
+	byArea := map[string]int{}
+	rooms, players := 0, false
+	for _, msg := range tour(t) {
+		var data any
+		if err := json.Unmarshal(msg.Data, &data); err != nil {
+			t.Fatal(err)
+		}
+		m.feed(msg.GMCP, data)
+		m.wait(100 * time.Millisecond)
+		if msg.GMCP == "Room.Players" && len(data.([]any)) > 0 {
+			for _, mk := range m.list("markers") {
+				players = players || mk["id"] == "players"
+			}
+		}
+		if msg.GMCP != "Room.Info" {
+			continue
+		}
+		rooms++
+		info := data.(map[string]any)
+		id := strconv.Itoa(int(info["num"].(float64)))
+		if got := m.text("room"); got != info["name"].(string)+"  #"+id {
+			t.Fatalf("message %d: header %q, want %v #%s\nlog:\n%s", rooms, got, info["name"], id, strings.Join(m.logs, "\n"))
+		}
+		if m.text("area") != info["area"].(string) {
+			t.Fatalf("area badge %q", m.text("area"))
+		}
+		you := false
+		for _, mk := range m.list("markers") {
+			you = you || (mk["id"] == "you" && mk["room"] == id)
+		}
+		if !you {
+			t.Fatalf("no you marker in room %s: %v", id, m.list("markers"))
+		}
+		a := info["area"].(string)
+		if n := len(m.list("rooms")); n > byArea[a] {
+			byArea[a] = n
+		}
+	}
+	if byArea["Greyhaven Village"] != 13 || byArea["Whispering Woods"] != 9 || byArea["Deepdelve Mine"] != 8 {
+		t.Fatalf("rooms drawn per area: %v", byArea)
+	}
+	if !players {
+		t.Fatal("no marker for the other player in Market Row")
+	}
+	for _, r := range m.list("rooms") {
+		if r["terrain"] == nil || r["material"] == nil || r["sides"] == nil || r["exits"] == nil {
+			t.Fatalf("a room without terrain, material, sides or exits: %v", r)
+		}
+	}
+	if len(m.list("links")) < 8 {
+		t.Fatalf("links: %v", m.list("links"))
+	}
+	t.Logf("%d room messages drawn; most rooms per area %v", rooms, byArea)
+
+	n, _ := m.node("m")
+	if art, _ := n.Props["art"].(map[string]ui.Value); art["room.city"] == nil || art["marker.you"] == nil {
+		t.Fatalf("the kit's symbols are not on the mapview: %d symbols", len(art))
+	}
+
+	if out := os.Getenv("MAPPER_DUMP"); out != "" {
+		b, _ := json.Marshal(n.Props)
+		if err := os.WriteFile(out, b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// autosave, per world
+	m.wait(3 * time.Second)
+	var saved string
+	_ = filepath.Walk(root, func(p string, info os.FileInfo, err error) error {
+		if err == nil && !info.IsDir() && filepath.Base(p) == "map.json" {
+			b, _ := os.ReadFile(p)
+			saved = string(b)
+		}
+		return nil
+	})
+	if !strings.Contains(saved, "Hidden Vault") {
+		t.Fatalf("no autosaved map with the whole tour: %.300s\nlog:\n%s", saved, strings.Join(m.logs, "\n"))
+	}
+
+	// a new realm on the same storage starts with the map
+	again := newMapperRig(t, root)
+	again.feed("Room.Info", map[string]any{"num": 1, "name": "Town Square", "area": "Greyhaven Village", "exits": map[string]any{"n": 2}})
+	again.wait(time.Second)
+	if n := len(again.list("rooms")); n != 13 {
+		t.Fatalf("after a restart %d rooms are drawn, want 13; log:\n%s", n, strings.Join(again.logs, "\n"))
+	}
+}
+
+func TestMapperWalksMenusAndCommands(t *testing.T) {
+	m := newMapperRig(t, t.TempDir())
+	infos := map[int]any{}
+	for _, msg := range tour(t) {
+		var data any
+		_ = json.Unmarshal(msg.Data, &data)
+		m.feed(msg.GMCP, data)
+		m.wait(100 * time.Millisecond)
+		if msg.GMCP == "Room.Info" {
+			infos[int(data.(map[string]any)["num"].(float64))] = data
+		}
+	}
+	at := func(n int) { m.feed("Room.Info", infos[n]); m.wait(500 * time.Millisecond) }
+	at(1)
+	m.sent = nil
+
+	// click a room two steps away: one step, the confirmation, then the next
+	m.emit("m", "select", map[string]ui.Value{"kind": "room", "id": "4", "room": "4"})
+	if strings.Join(m.sent, ",") != "e" {
+		t.Fatalf("first step: %v", m.sent)
+	}
+	m.wait(time.Second)
+	if len(m.sent) != 1 {
+		t.Fatalf("a step was sent before the room was confirmed: %v", m.sent)
+	}
+	at(3)
+	if strings.Join(m.sent, ",") != "e,in" {
+		t.Fatalf("second step: %v", m.sent)
+	}
+	at(4)
+	if m.text("status") != "Arrived." {
+		t.Fatalf("status %q", m.text("status"))
+	}
+
+	// the locked trapdoor
+	m.sent = nil
+	m.emit("m", "select", map[string]ui.Value{"kind": "room", "id": "5", "room": "5"})
+	if len(m.sent) != 0 || !strings.Contains(m.text("status"), "No open route") {
+		t.Fatalf("locked: sent %v, status %q", m.sent, m.text("status"))
+	}
+
+	// a refused move cancels
+	m.emit("m", "select", map[string]ui.Value{"kind": "room", "id": "1", "room": "1"})
+	m.feed("Room.WrongDir", "out")
+	m.wait(time.Second)
+	if !strings.Contains(m.text("status"), "no exit that way") {
+		t.Fatalf("wrong dir: status %q", m.text("status"))
+	}
+
+	// typed speedwalk
+	m.sent = nil
+	m.typed("/mapper walk 3n2e s")
+	m.wait(2 * time.Second)
+	if strings.Join(m.sent, ",") != "n,n,n,e,e,s" {
+		t.Fatalf("speedwalk sent %v; log:\n%s", m.sent, strings.Join(m.logs, "\n"))
+	}
+	m.sent = nil
+	m.typed("/mapper walk 3n2x")
+	if len(m.sent) != 0 || !strings.Contains(m.text("status"), "Nothing sent") {
+		t.Fatalf("bad speedwalk: %v %q", m.sent, m.text("status"))
+	}
+
+	// find, note, undo
+	at(1)
+	m.typed("/mapper find vault")
+	if !strings.Contains(m.text("status"), "Hidden Vault") {
+		t.Fatalf("find: %q", m.text("status"))
+	}
+	m.typed("/mapper note fountain is dry")
+	m.typed("/mapper find fountain")
+	if !strings.Contains(m.text("status"), "Town Square") {
+		t.Fatalf("note: %q", m.text("status"))
+	}
+	m.typed("/mapper undo")
+	m.typed("/mapper find fountain")
+	if !strings.Contains(m.text("status"), "No rooms found") {
+		t.Fatalf("undo: %q", m.text("status"))
+	}
+
+	// mode switch, kept for the world
+	m.emit("mode-plain", "click", nil)
+	n, _ := m.node("m")
+	if v, _ := n.Props["view"].(map[string]ui.Value); v["mode"] != "plain" {
+		t.Fatalf("view after Plain: %v", n.Props["view"])
+	}
+
+	// floor buttons
+	m.emit("floor-up", "click", nil)
+	if m.text("floor") != "Floor 1" {
+		t.Fatalf("floor: %q", m.text("floor"))
+	}
+	m.emit("recentre", "click", nil)
+	if m.text("floor") != "Floor 0" {
+		t.Fatalf("recentre: %q", m.text("floor"))
+	}
+
+	// the room menu: note, colour, lock an exit, delete
+	menu := func() { m.emit("m", "menu", map[string]ui.Value{"kind": "room", "id": "2", "room": "2"}) }
+	menu()
+	m.node("menu-walk")
+	m.emit("menu-note", "submit", map[string]ui.Value{"value": "gate"})
+	m.emit("menu-colour-1", "click", nil)
+	red := false
+	for _, r := range m.list("rooms") {
+		if r["id"] == "2" {
+			s, _ := r["slots"].(map[string]any)
+			red = s["fill"] == "#c0503f"
+		}
+	}
+	if !red {
+		t.Fatalf("room 2 is not red: %v", m.list("rooms"))
+	}
+	m.emit("menu-exit-s", "click", nil) // no door -> open
+	m.emit("menu-exit-s", "click", nil) // closed
+	m.emit("menu-exit-s", "click", nil) // locked
+	if !strings.Contains(m.text("status"), "locked") {
+		t.Fatalf("lock exit: %q", m.text("status"))
+	}
+	menu()
+	m.emit("menu-delete", "click", nil)
+	if len(m.list("rooms")) != 12 {
+		t.Fatalf("after delete: %d rooms", len(m.list("rooms")))
+	}
+	m.typed("/mapper undo")
+	if len(m.list("rooms")) != 13 {
+		t.Fatalf("after undo: %d rooms", len(m.list("rooms")))
+	}
+
+	// export to Mudlet JSON and import it back
+	m.typed("/mapper export mudlet town.json")
+	m.wait(time.Second)
+	if !strings.Contains(m.text("status"), "Exported 30 rooms to town.json") {
+		t.Fatalf("export: %q\nlog:\n%s", m.text("status"), strings.Join(m.logs, "\n"))
+	}
+	m.typed("/mapper import town.json")
+	m.wait(time.Second)
+	if !strings.Contains(m.text("status"), "Imported 30 rooms in 3 areas") {
+		t.Fatalf("import: %q\nlog:\n%s", m.text("status"), strings.Join(m.logs, "\n"))
+	}
+}
+
+// A game that sends room names and exit directions but no numbers or coordinates is mapped from
+// the directions the player types, and a portal is recorded by walking it.
+func TestMapperMapsFromTypedDirectionsAndRecordsAPortal(t *testing.T) {
+	m := newMapperRig(t, t.TempDir())
+	info := func(name string, exits ...string) map[string]any {
+		ex := map[string]any{}
+		for _, e := range exits {
+			ex[e] = nil
+		}
+		return map[string]any{"name": name, "area": "Plain", "exits": ex}
+	}
+	m.feed("Room.Info", info("Square", "n"))
+	m.wait(time.Second)
+	m.typed("n")
+	m.feed("Room.Info", info("Road", "s", "e"))
+	m.wait(time.Second)
+	m.typed("e")
+	m.feed("Room.Info", info("Orchard", "w"))
+	m.wait(time.Second)
+	at := map[string][2]float64{}
+	for _, r := range m.list("rooms") {
+		at[r["name"].(string)] = [2]float64{r["x"].(float64), r["y"].(float64)}
+	}
+	want := map[string][2]float64{"Square": {0, 0}, "Road": {0, -1}, "Orchard": {1, -1}}
+	if len(at) != 3 || at["Square"] != want["Square"] || at["Road"] != want["Road"] || at["Orchard"] != want["Orchard"] {
+		t.Fatalf("placed %v, want %v; log:\n%s", at, want, strings.Join(m.logs, "\n"))
+	}
+	m.sent = nil
+	m.typed("/mapper exit touch mirror")
+	if strings.Join(m.sent, ",") != "touch mirror" {
+		t.Fatalf("recording sent %v", m.sent)
+	}
+	m.feed("Room.Info", map[string]any{"num": 99, "name": "Mirror Hall", "area": "Plain", "exits": map[string]any{}})
+	m.wait(time.Second)
+	if !strings.Contains(m.text("status"), "Recorded: touch mirror leads to Mirror Hall") {
+		t.Fatalf("status %q", m.text("status"))
+	}
+}
+
+func TestMapperKeepsTheModeForTheWorld(t *testing.T) {
+	root := t.TempDir()
+	m := newMapperRig(t, root)
+	room := map[string]any{"num": 1, "name": "Square", "area": "T", "exits": map[string]any{}}
+	m.feed("Room.Info", room)
+	m.wait(time.Second)
+	m.emit("mode-tiles", "click", nil)
+	m.wait(time.Second)
+	again := newMapperRig(t, root)
+	again.feed("Room.Info", room)
+	again.wait(time.Second)
+	n, _ := again.node("m")
+	if v, _ := n.Props["view"].(map[string]ui.Value); v["mode"] != "tiles" {
+		t.Fatalf("view in a new session: %v", n.Props["view"])
+	}
+}
+
+// MAPPER_BIG=<rooms> times opening a saved one-area map of that size and walking in it.
+func TestMapperBigMapInEngine(t *testing.T) {
+	total, _ := strconv.Atoi(os.Getenv("MAPPER_BIG"))
+	if total == 0 {
+		t.Skip("set MAPPER_BIG to a room count")
+	}
+	root := t.TempDir()
+	m := newMapperRig(t, root)
+	info := func(i int) map[string]any {
+		return map[string]any{"num": i, "name": "Room", "area": "Big", "coord": map[string]any{"x": i % 200, "y": i / 200, "z": 0}, "exits": map[string]any{"e": i + 1, "w": i - 1}}
+	}
+	m.feed("Room.Info", info(1))
+	m.wait(3 * time.Second)
+	var file string
+	_ = filepath.Walk(root, func(p string, fi os.FileInfo, err error) error {
+		if err == nil && filepath.Base(p) == "map.json" {
+			file = p
+		}
+		return nil
+	})
+	if file == "" {
+		t.Fatal("no map.json")
+	}
+	var b strings.Builder
+	b.WriteString("{\"format\":1,\"seq\":0,\"rooms\":[\n")
+	for i := 1; i <= total; i++ {
+		if i > 1 {
+			b.WriteString(",\n")
+		}
+		e, w, x, y := strconv.Itoa(i+1), strconv.Itoa(i-1), strconv.Itoa(i%200), strconv.Itoa(i/200)
+		b.WriteString(`{"id":"` + strconv.Itoa(i) + `","name":"Room","area":"Big","x":` + x + `,"y":` + y + `,"z":0,"pos":"game","terrain":"","exits":{"e":{"to":"` + e + `","door":0},"w":{"to":"` + w + `","door":0}},"weight":1,"locked":false,"note":"","color":"","symbol":"","flags":[],"data":{},"visited":true}`)
+	}
+	b.WriteString("\n]}")
+	if err := os.WriteFile(file, []byte(b.String()), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t0 := time.Now()
+	again := newMapperRig(t, root)
+	load := time.Since(t0)
+	t0 = time.Now()
+	again.feed("Room.Info", info(2))
+	open := time.Since(t0)
+	again.wait(500 * time.Millisecond)
+	n := len(again.list("rooms"))
+	t0 = time.Now()
+	again.feed("Room.Info", info(3))
+	step := time.Since(t0)
+	t.Logf("%d rooms (%d KB): load %v, first draw %v, %d rooms in the scene, next step %v", total, b.Len()/1024, load, open, n, step)
+	// an area above the page size is sent as the part around the player
+	if (total <= 2500 && n != total) || n == 0 || n > 49*49 {
+		t.Fatalf("drawn %d; log:\n%s", n, strings.Join(again.logs, "\n"))
+	}
+}
