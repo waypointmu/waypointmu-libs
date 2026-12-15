@@ -73,6 +73,15 @@ export function createChat(cap = 1000) {
     format(tab, it) {
       return clock(it.t) + "  " + (tab === ALL ? "[" + this.caption(it.c) + "] " : "") + (it.f && !it.x.includes(it.f) ? it.f + ": " : "") + it.x;
     },
+    /** The messages a tab shows, oldest first, for drawing as rows. */
+    items(tab, max = 300) {
+      const out = [];
+      for (let i = items.length - 1; i >= 0 && out.length < max; i--) {
+        const it = items[i];
+        if (tab === ALL ? !muted.has(it.c) : tab === it.c) out.push(it);
+      }
+      return out.reverse();
+    },
     size: () => items.length,
     save: () => ({ v: 1, items, channels: [...channels], muted: [...muted], hidden: [...hidden] }),
     /** Puts saved history before what has arrived since the start. */
@@ -92,6 +101,14 @@ export function createChat(cap = 1000) {
       for (const n of saved.hidden || []) hidden.add(n);
     },
   };
+}
+
+/** A message as [before, speaker, after], so the speaker can be drawn in a colour of its own. */
+export function parts(it) {
+  if (!it.f) return ["", "", it.x];
+  const i = it.x.indexOf(it.f);
+  if (i < 0) return ["", it.f + ": ", it.x];
+  return [it.x.slice(0, i), it.f, it.x.slice(i + it.f.length)];
 }
 
 const norm = (s) => String(s).replace(/\s+/g, " ").trim();

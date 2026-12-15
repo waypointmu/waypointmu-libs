@@ -1,7 +1,7 @@
 // node --test tests/*.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bars, barText, cards, ease, healthTone, statusLines, target, view } from "../scripts/js/view.js";
+import { bars, barText, cards, ease, experience, header, healthTone, statusLines, target, view } from "../scripts/js/view.js";
 import { createModel, reduce } from "../../layout-core/files/lib/layout-core.js";
 
 const feed = (...messages) => messages.reduce((m, [name, data]) => reduce(m, name, data).model, createModel());
@@ -49,4 +49,12 @@ test("easing reaches the goal both ways", () => {
     assert.equal(v, to);
     assert.ok(n < 25);
   }
+});
+test("header and experience", () => {
+  assert.deepEqual(header({ name: "Aria", race: "Elf", class: "Ranger", level: 12, position: "standing", extra: { gold: 1204 } }), { name: "Aria", sub: "Elf Ranger", level: "12", chips: ["1,204 gold", "standing"] });
+  assert.equal(header({ extra: {} }), null);
+  assert.deepEqual(experience({ extra: { xp: 450, maxxp: 1000 } }), { value: 450, max: 1000, text: "450 / 1,000" });
+  assert.deepEqual(experience({ extra: { tnl: 250, perlevel: 1000 } }), { value: 750, max: 1000, text: "250 to level" });
+  assert.deepEqual(experience({ extra: { tnl: 900 } }), { value: null, max: null, text: "900 to level" });
+  assert.equal(experience({ extra: {} }), null);
 });

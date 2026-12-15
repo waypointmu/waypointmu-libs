@@ -1,7 +1,7 @@
 // node --test tests/*.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ALL, clock, createChat, createGate } from "../scripts/js/history.js";
+import { ALL, clock, createChat, createGate, parts } from "../scripts/js/history.js";
 
 const m = (c, x, t = 0) => ({ t, c, f: "Bram", x });
 
@@ -16,8 +16,8 @@ test("timestamps and channel names", () => {
   c.channel("gossip", "Gossip");
   c.add(m("gossip", "hello", t));
   assert.equal(clock(t), "09:05");
-  assert.deepEqual(c.lines(ALL), ["09:05  [Gossip] hello"]);
-  assert.deepEqual(c.lines("gossip"), ["09:05  hello"]);
+  assert.deepEqual(c.lines(ALL), ["09:05  [Gossip] Bram: hello"]);
+  assert.deepEqual(c.lines("gossip"), ["09:05  Bram: hello"]);
 });
 test("unread counts only what is not being looked at", () => {
   const c = createChat();
@@ -48,7 +48,7 @@ test("save and restore keep history, mutes and hidden channels", () => {
   const b = createChat();
   b.add(m("gossip", "new"));
   b.restore(JSON.parse(JSON.stringify(a.save())), 5000);
-  assert.deepEqual(b.lines("gossip").map((l) => l.slice(7)), ["old", "new"]);
+  assert.deepEqual(b.lines("gossip").map((l) => l.slice(7)), ["Bram: old", "Bram: new"]);
   assert.ok(b.muted("market") && b.hidden("newbie"));
 });
 test("the last saved message repeated after a reload is dropped once", () => {
@@ -89,4 +89,9 @@ test("multi-line messages are matched line by line", () => {
   g.expect("Bram says: first line\nand the second line", 0);
   assert.equal(g.take("and the second line", 1), true);
   assert.equal(g.take("Bram says: first line", 1), true);
+});
+test("the speaker is picked out of a message", () => {
+  assert.deepEqual(parts({ f: "Bram", x: "Bram gossips: hi" }), ["", "Bram", " gossips: hi"]);
+  assert.deepEqual(parts({ f: "Bram", x: "hi" }), ["", "Bram: ", "hi"]);
+  assert.deepEqual(parts({ f: "", x: "A bell tolls." }), ["", "", "A bell tolls."]);
 });

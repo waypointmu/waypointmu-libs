@@ -156,15 +156,15 @@ func TestWaypointChatInEngine(t *testing.T) {
 	g.gmcp("Comm.Channel.List", `[{"name":"gossip","caption":"Gossip"},{"name":"newbie","caption":"Newbie"}]`)
 	g.wait(`text="All"`, `text="Gossip"`, `text="Newbie"`)
 	g.say("gossip", "Bram gossips: anyone up for the sewers?")
-	s := g.wait(`[Gossip] Bram gossips: anyone up for the sewers?`)
+	s := g.wait(`"t":"[Gossip] "`, `"t":"Bram"`, `" gossips: anyone up for the sewers?"`)
 	t.Logf("all tab:\n%s", s)
 
 	// unread: looking at Newbie, two gossips arrive
 	g.click("tab:newbie")
 	g.say("gossip", "Bram gossips: second message")
-	g.wait(`text="Gossip (1)"`)
+	g.wait(`text="1"`)
 	g.say("gossip", "Bram gossips: third message")
-	g.wait(`text="Gossip (2)"`)
+	g.wait(`text="2"`)
 	g.click("tab:gossip")
 	s = g.wait(`text="Gossip"`, "third message")
 	if strings.Contains(s, "[Gossip]") {

@@ -19,6 +19,7 @@ Permission: `lines`, to hide those lines. It sends nothing to the game.
 |---|---|
 | `scripts/js/main.js` | The windows |
 | `scripts/js/history.js` | History, unread, mutes and the line matcher (no host calls) |
+| `scripts/js/look.js` | Colours from the client theme |
 | `sim/channels.gmcp.json` | A timeline for Studio's simulator, with the matching game lines |
 
 There is no build step: the sources are what ships. It needs `cairn` (built into the client) and `layout-core`.
