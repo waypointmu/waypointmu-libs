@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "id": "waypointmu/waypoint-chat",
+  "kind": "world",
+  "version": "0.1.0",
+  "title": "Waypoint Chat",
+  "targets": [
+    {
+      "platform": "waypointmu-client",
+      "versions": "*"
+    }
+  ],
+  "requires": [
+    {
+      "id": "waypointmu/waypoint-art-kit",
+      "version": "^0.1.0"
+    }
+  ]
+}

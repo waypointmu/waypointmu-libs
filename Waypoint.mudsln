@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "projects": [
+    "waypoint-mapper",
+    "waypoint-vitals",
+    "waypoint-chat",
+    "waypoint-art-kit"
+  ]
+}

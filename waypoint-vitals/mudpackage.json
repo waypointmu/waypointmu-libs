@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "id": "waypointmu/waypoint-vitals",
+  "kind": "world",
+  "version": "0.1.0",
+  "title": "Waypoint Vitals",
+  "targets": [
+    {
+      "platform": "waypointmu-client",
+      "versions": "*"
+    }
+  ],
+  "requires": [
+    {
+      "id": "waypointmu/waypoint-art-kit",
+      "version": "^0.1.0"
+    }
+  ]
+}
