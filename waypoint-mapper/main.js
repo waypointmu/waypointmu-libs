@@ -241,13 +241,14 @@ export function start(api) {
   }
 
   const optional = (what, fn) => { try { fn(); } catch (e) { warn(`${what}: ${e}`); } };
-  optional("commands", () => {
-    api.on("command", "/mapper", (rest) => { command(rest); });
-    api.on("command", "mapper", (rest) => { command(rest); });
-  });
-  // what the player types is how a game that sends no room numbers is mapped
+  // a command's name is a plain word, so the /mapper spelling is taken from the input line
+  optional("commands", () => api.on("command", "mapper", (rest) => { command(rest); }));
+  // what the player types is also how a game that sends no room numbers is mapped
   optional("input", () => api.on("input", (line) => {
+    const m = /^\/mapper(?:\s+([\s\S]*))?$/.exec(line);
+    if (m) { command(m[1]); return false; }
     if (direction(line)) tracker.sent(line);
+    return undefined;
   }));
   api.on("connect", () => { tracker.reset(); walker.cancel(null); stopTyped(); });
   api.on("disconnect", () => { walker.cancel(null); stopTyped(); persist.flush().catch(warn); });
