@@ -5,6 +5,7 @@ import { createStore, shouldYield, onYieldChange, supportsFor } from "layout-cor
 import { view, barText, ease } from "./view.js";
 
 const FRAME_MS = 40;
+const ICONS = ["hp", "mp", "mv"];
 
 export function start(api) {
   const store = createStore();
@@ -18,7 +19,20 @@ export function start(api) {
   function gaugeRow(key, b) {
     const g = cairn.Gauge({ id: "bar." + key, value: 0, max: 1, label: b.label });
     ui.gauges.set(key, { g, goal: 0, max: null, label: b.label });
-    return cairn.Stack({ gap: 0 }, g);
+    const art = icon(key);
+    if (!art) return cairn.Stack({ gap: 0 }, g);
+    g.set({ grow: 1 });
+    return cairn.Stack({ dir: "row", gap: 1 }, art, g);
+  }
+
+  // The kit's drawing beside the three main bars, where the client draws compiled art.
+  function icon(key) {
+    if (!ICONS.includes(key)) return null;
+    try {
+      return cairn.mudart.load(`art/icon-${key}.mudart`, { size: { w: 2, h: 1 } });
+    } catch (e) {
+      return null;
+    }
   }
 
   function build(v) {
