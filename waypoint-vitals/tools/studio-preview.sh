@@ -9,7 +9,7 @@ out=${1:-$pkg/../dist/studio/$name}
 mkdir -p "$out/scripts/js"
 cp "$pkg"/scripts/js/*.js "$out/scripts/js/"
 cp "${LAYOUT_CORE:-$pkg/../layout-core}/files/lib/layout-core.js" "$out/scripts/js/layout-core.js"
-for d in art sim; do
+for d in art sim widgets; do
   if [ -d "$pkg/$d" ]; then mkdir -p "$out/$d"; cp "$pkg/$d"/* "$out/$d/"; fi
 done
 python3 -I - "$pkg/mudpackage.json" "$out" <<'PY'
