@@ -2,7 +2,7 @@
 // Waypoint Vitals: one window with health, mana, moves, status, target and group, from base GMCP.
 import * as cairn from "cairn";
 import { createStore, shouldYield, onYieldChange, supportsFor } from "layout-core";
-import { view, barText, ease } from "./view.js";
+import { view, barText, ease, termRows } from "./view.js";
 import { palette, css, mix, blend, icon } from "./look.js";
 
 const FRAME_MS = 40;
@@ -131,6 +131,24 @@ export function start(api) {
       "box-shadow": `inset 0 0 0 1px ${mix(c.border, 55)}` }, avatar(m.name.slice(0, 1).toUpperCase(), 32, c.ok), words);
   }
 
+  // In a terminal the styled cards give way to one row of cells per thing (view.js termRows). Hidden
+  // until the engine draws for a terminal head, so the graphical client never sees it.
+  function paintTerm(v) {
+    const rows = termRows(v);
+    const kind = rows.map((r) => (r.max === undefined ? "l" : "g")).join("");
+    if (kind !== ui.termKind) {
+      ui.termKind = kind;
+      ui.term.clear();
+      ui.rows = rows.map((r, i) => {
+        const size = { id: "term." + i, size: { h: "1c" }, min: { h: "1c" } };
+        const el = r.max === undefined ? cairn.Label({ ...size, text: "" }) : cairn.Gauge({ ...size, value: 0, max: 1, text: "" });
+        ui.term.add(el);
+        return el;
+      });
+    }
+    rows.forEach((r, i) => ui.rows[i].set(r.max === undefined ? { text: r.text, tone: r.tone || "" } : { text: r.text, value: r.value, max: r.max, tone: r.tone }));
+  }
+
   function build(v) {
     c = palette();
     ui.gauges = new Map();
@@ -216,9 +234,10 @@ export function start(api) {
     const v = view(store.model());
     if (!v || dismissed || shouldYield("vitals")) { if (win) hide(); if (!v) { shown.clear(); last.clear(); } return; }
     if (!win) {
-      ui = { body: cairn.Stack({ id: "body", gap: "12px", style: css({ padding: "10px 2px", "font-family": "system-ui, -apple-system, sans-serif" }) }) };
+      ui = { body: cairn.Stack({ id: "body", gap: "12px", variants: { tui: { visible: false } }, style: css({ padding: "10px 2px", "font-family": "system-ui, -apple-system, sans-serif" }) }),
+        term: cairn.Stack({ id: "term", visible: false, variants: { tui: { visible: true } } }), termKind: null, rows: [] };
       build(v);
-      win = cairn.wm.window({ id: "waypoint-vitals", title: "Vitals", role: "vitals", surface: "dock", dock: "right", size: { w: "26%", h: "40%" } }, ui.body);
+      win = cairn.wm.window({ id: "waypoint-vitals", title: "Vitals", role: "vitals", surface: "dock", dock: "right", size: { w: "26%", h: "40%" } }, ui.body, ui.term);
       const mine = win;
       win.on("close", () => { if (win === mine) { win = null; ui = null; shape = ""; dismissed = true; } });
       shape = shapeOf(v);
@@ -226,6 +245,7 @@ export function start(api) {
       shape = shapeOf(v);
       build(v);
     }
+    paintTerm(v);
     if (v.who) {
       ui.name.set({ text: v.who.name });
       ui.face.set({ text: v.who.name.slice(0, 1).toUpperCase() });

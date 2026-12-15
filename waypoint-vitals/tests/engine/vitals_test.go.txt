@@ -20,6 +20,9 @@ import (
 
 	"github.com/waypointmu/gmcpkg"
 	"github.com/waypointmu/waypointmu/ui"
+	"regexp"
+	"github.com/waypointmu/waypointmu/front/tui"
+	"github.com/waypointmu/waypointmu/ui/wm"
 )
 
 type wpRig struct {
@@ -222,3 +225,104 @@ func TestWaypointVitalsSimTimeline(t *testing.T) {
 	}
 	g.wait(`text="Bram"`, `text="lv 15  ·  elsewhere"`, `text="LV 12"`, "45,620")
 }
+
+// cells is what wpmu draws of the package's window in a 40 x 20 panel: the engine's tree, with the
+// terminal head's variants applied, through the client's own cell renderer.
+func (g *wpRig) cells(title string) string {
+	g.t.Helper()
+	var root *ui.Node
+	if err := g.h.do(func() {
+		for _, tr := range g.h.trees.Snapshot(g.h.world).Trees {
+			if tr.Root != nil && len(tr.Root.Children) > 0 {
+				root = tr.Root.Clone()
+			}
+		}
+	}); err != nil {
+		g.t.Fatal(err)
+	}
+	if root == nil {
+		return ""
+	}
+	head := wm.HeadInfo{Front: "tui", W: 40, H: 20}
+	v := wm.View{Title: title, Root: wm.ApplyVariants(head, root)}
+	v.Window, v.Box = "w", wm.Rect{W: 40, H: 20}
+	b, _ := tui.Compose(tui.Scene{Head: head, Views: []wm.View{v}})
+	var out strings.Builder
+	for y := range 20 {
+		var line strings.Builder
+		for x := range 40 {
+			if c := b.At(x, y); !c.Cont && c.R == 0 {
+				line.WriteByte(' ')
+			} else if !c.Cont {
+				line.WriteRune(c.R)
+			}
+		}
+		out.WriteString(strings.TrimRight(line.String(), " ") + "\n")
+	}
+	return regexp.MustCompile(`\d\d:\d\d`).ReplaceAllString(out.String(), "00:00")
+}
+
+func (g *wpRig) golden(title, want string) {
+	g.t.Helper()
+	var s string
+	for range 100 {
+		if s = g.cells(title); s == want {
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	g.t.Fatalf("cells at 40x20:\n%s\nwant:\n%s", s, want)
+}
+
+func TestWaypointVitalsCells(t *testing.T) {
+	g := wpLoad(t)
+	g.gmcp("Char.Vitals", `{"hp":64,"maxhp":100,"mp":68,"maxmp":100,"mv":58,"maxmv":100}`)
+	g.gmcp("Char.Status", `{"name":"Demo","race":"Human","class":"Ranger","level":2,"gold":12,"position":"standing","xp":140,"enemy":"a grey wolf","enemypct":35}`)
+	g.gmcp("Group", `{"leader":"Demo","members":[{"name":"Demo","info":{"hp":64,"mhp":100,"mn":68,"mmn":100,"lvl":2}},{"name":"Brenna","info":{"hp":91,"mhp":110,"mn":40,"mmn":90,"lvl":4}},{"name":"Tomas","info":{"hp":79,"mhp":100,"lvl":3}}]}`)
+	g.golden("Vitals", vitalsCells)
+	// the graphical client still gets the styled body, and none of the terminal rows
+	var shown []string
+	if err := g.h.do(func() {
+		for _, tr := range g.h.trees.Snapshot(g.h.world).Trees {
+			var walk func(n *ui.Node)
+			walk = func(n *ui.Node) {
+				if n.ID == "body" || n.ID == "term" {
+					if !n.Layout.Hidden {
+						shown = append(shown, string(n.ID))
+					}
+				}
+				for _, k := range n.Children {
+					walk(k)
+				}
+			}
+			walk(wm.ApplyVariants(wm.HeadInfo{Front: "gui", W: 200, H: 56}, tr.Root))
+		}
+	}); err != nil {
+		g.t.Fatal(err)
+	}
+	if !slices.Equal(shown, []string{"body"}) {
+		t.Fatalf("a graphical head shows %v, want [body]", shown)
+	}
+}
+
+const vitalsCells = `╭─ Vitals ─────────────────────────────╮
+│Demo  LV 2  Human Ranger              │
+│12 gold · standing                    │
+│HP    64/100 █████████████▌        64%│
+│Mana  68/100 ██████████████▎       68%│
+│Moves 58/100 ████████████▏         58%│
+│XP    140 xp                          │
+│Fighting: a grey wolf                 │
+│Foe ██████████▌                    35%│
+│Demo      64/100 ██████████▉       64%│
+│Brenna    91/110 ██████████████▏   83%│
+│Tomas     79/100 █████████████▍    79%│
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+╰──────────────────────────────────────╯
+`

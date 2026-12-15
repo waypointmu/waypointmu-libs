@@ -133,3 +133,41 @@ export function ease(shown, goal) {
   const d = goal - shown;
   return Math.abs(d) < Math.max(1, Math.abs(goal) * 0.01) ? goal : shown + d * 0.35;
 }
+
+/**
+ * The window in a terminal: one row of cells per entry. A row with `max` is a bar: its text, then the gauge.
+ * The terminal's own layout, so it fits a small panel; the graphical client draws the styled one.
+ */
+export function termRows(v) {
+  const rows = [];
+  const line = (text, tone) => rows.push(tone ? { text, tone } : { text });
+  const bar = (text, value, max, tone) => rows.push({ text, value, max, tone });
+  const nums = (b) => (b.max === null ? commas(b.value) : commas(b.value) + "/" + commas(b.max));
+  if (v.who) {
+    const w = v.who;
+    const top = [w.name, w.level ? "LV " + w.level : "", w.sub].filter(Boolean).join("  ");
+    if (top) line(top, "accent");
+    if (w.chips.length) line(w.chips.join(" · "), "dim");
+  }
+  const wide = Math.max(0, ...v.bars.map((b) => nums(b).length));
+  for (const b of v.bars) {
+    const text = b.label.padEnd(5) + " " + nums(b).padStart(wide);
+    if (b.max === null) line(text);
+    else bar(text, b.value, b.max, b.tone);
+  }
+  if (v.xp) {
+    if (v.xp.max !== null) bar("XP    " + v.xp.text.replace(/ \/ /, "/"), v.xp.value, v.xp.max, "accent");
+    else line("XP    " + v.xp.text);
+  }
+  if (v.target) {
+    line("Fighting: " + v.target.name, "alert");
+    if (v.target.pct !== null) bar("Foe", v.target.pct, 100, "alert");
+  }
+  for (const m of v.group) {
+    const name = [...m.name].slice(0, 9).join("").padEnd(9);
+    const hp = m.bars.find((b) => b.key === "hp");
+    if (hp && hp.max !== null) bar(name + " " + nums(hp), hp.value, hp.max, m.away ? "dim" : hp.tone);
+    else line([name, hp ? nums(hp) : "", m.detail].filter(Boolean).join(" "), m.away ? "dim" : undefined);
+  }
+  return rows;
+}

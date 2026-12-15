@@ -21,6 +21,9 @@ import (
 	"github.com/waypointmu/gmcpkg"
 	"github.com/waypointmu/waypointmu/front/gui"
 	"github.com/waypointmu/waypointmu/ui"
+	"regexp"
+	"github.com/waypointmu/waypointmu/front/tui"
+	"github.com/waypointmu/waypointmu/ui/wm"
 )
 
 type wpRig struct {
@@ -335,3 +338,81 @@ func TestWaypointChatSimTimeline(t *testing.T) {
 	}
 	g.wait("count me in", `text="Market"`)
 }
+
+// cells is what wpmu draws of the package's window in a 40 x 20 panel: the engine's tree, with the
+// terminal head's variants applied, through the client's own cell renderer.
+func (g *wpRig) cells(title string) string {
+	g.t.Helper()
+	var root *ui.Node
+	if err := g.h.do(func() {
+		for _, tr := range g.h.trees.Snapshot(g.h.world).Trees {
+			if tr.Root != nil && len(tr.Root.Children) > 0 {
+				root = tr.Root.Clone()
+			}
+		}
+	}); err != nil {
+		g.t.Fatal(err)
+	}
+	if root == nil {
+		return ""
+	}
+	head := wm.HeadInfo{Front: "tui", W: 40, H: 20}
+	v := wm.View{Title: title, Root: wm.ApplyVariants(head, root)}
+	v.Window, v.Box = "w", wm.Rect{W: 40, H: 20}
+	b, _ := tui.Compose(tui.Scene{Head: head, Views: []wm.View{v}})
+	var out strings.Builder
+	for y := range 20 {
+		var line strings.Builder
+		for x := range 40 {
+			if c := b.At(x, y); !c.Cont && c.R == 0 {
+				line.WriteByte(' ')
+			} else if !c.Cont {
+				line.WriteRune(c.R)
+			}
+		}
+		out.WriteString(strings.TrimRight(line.String(), " ") + "\n")
+	}
+	return regexp.MustCompile(`\d\d:\d\d`).ReplaceAllString(out.String(), "00:00")
+}
+
+func (g *wpRig) golden(title, want string) {
+	g.t.Helper()
+	var s string
+	for range 100 {
+		if s = g.cells(title); s == want {
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	g.t.Fatalf("cells at 40x20:\n%s\nwant:\n%s", s, want)
+}
+
+func TestWaypointChatCells(t *testing.T) {
+	g := wpLoad(t)
+	g.gmcp("Comm.Channel.List", `[{"name":"newbie","caption":"Newbie"},{"name":"gossip","caption":"Gossip"},{"name":"guild","caption":"Guild"}]`)
+	g.gmcp("Comm.Channel.Text", `{"channel":"gossip","talker":"Gorrik","text":"Gorrik: Heard wolves are loose."}`)
+	g.gmcp("Comm.Channel.Text", `{"channel":"guild","talker":"Maeve","text":"Maeve: Hold on, Brenna is with you."}`)
+	g.golden("Chat", chatCells)
+}
+
+const chatCells = `╭─ Chat ───────────────────────────────╮
+│[ All ] [ Newbie ] [ Gossip ]         │
+│[ Guild ]                             │
+│                                      │
+│00:00  [Gossip] Gorrik: Heard wolves  │
+│are loose.                            │
+│00:00  [Guild] Maeve: Hold on, Brenna │
+│is with you.                          │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+╰──────────────────────────────────────╯
+`
