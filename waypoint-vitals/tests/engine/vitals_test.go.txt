@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//go:build !wpmu_nojs
+
+package headless
+
+// Loads waypoint-vitals from its folder in the engine's headless host (the one Studio's simulator
+// runs on) and feeds it GMCP. Added to package headless with go test -overlay by tests/engine/run.sh.
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"sort"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/waypointmu/gmcpkg"
+	"github.com/waypointmu/waypointmu/ui"
+)
+
+type wpRig struct {
+	t *testing.T
+	h *Host
+	r *rec
+}
+
+func wpLoad(t *testing.T) *wpRig {
+	t.Helper()
+	r := &rec{}
+	h, err := New(Options{Emit: r, Report: r.report, StorageDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(h.Close)
+	if _, err := h.Load(Spec{Dir: os.Getenv("WP_PKG_DIR"), Libraries: []gmcpkg.Library{{Name: "layout-core", Lang: "js",
+		Dir: filepath.Join(os.Getenv("WP_LAYOUT_CORE"), "files"), Module: "lib/layout-core.js"}}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.Handle(Message{Type: MsgConnect}); err != nil {
+		t.Fatal(err)
+	}
+	return &wpRig{t, h, r}
+}
+
+func (g *wpRig) gmcp(name, data string) {
+	g.t.Helper()
+	if err := g.h.Handle(Message{Type: MsgGMCP, Name: name, Data: json.RawMessage(data)}); err != nil {
+		g.t.Fatal(err)
+	}
+}
+
+// tree is what the package shows now, one node per line.
+func (g *wpRig) tree() string {
+	var b strings.Builder
+	if err := g.h.do(func() {
+		var walk func(n *ui.Node, d int)
+		walk = func(n *ui.Node, d int) {
+			fmt.Fprintf(&b, "%s%s", strings.Repeat("  ", d), n.Widget)
+			var keys []string
+			for k := range n.Props {
+				keys = append(keys, k)
+			}
+			sort.Strings(keys)
+			for _, k := range keys {
+				v, _ := json.Marshal(n.Props[k])
+				fmt.Fprintf(&b, " %s=%s", k, v)
+			}
+			b.WriteByte('\n')
+			for _, c := range n.Children {
+				walk(c, d+1)
+			}
+		}
+		for _, tr := range g.h.trees.Snapshot(g.h.world).Trees {
+			fmt.Fprintf(&b, "tree %s\n", tr.ID)
+			walk(tr.Root, 1)
+		}
+	}); err != nil {
+		g.t.Fatal(err)
+	}
+	return b.String()
+}
+
+func (g *wpRig) wait(parts ...string) string {
+	g.t.Helper()
+	var s string
+	for range 150 {
+		s = g.tree()
+		if !slices.ContainsFunc(parts, func(p string) bool { return !strings.Contains(s, p) }) {
+			return s
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	g.t.Fatalf("never showed %q; tree:\n%s\nreports: %v", parts, s, g.r.take())
+	return ""
+}
+
+func TestWaypointVitalsInEngine(t *testing.T) {
+	g := wpLoad(t)
+	if s := g.tree(); strings.Contains(s, "gauge") {
+		t.Fatalf("a window before any data:\n%s", s)
+	}
+	g.gmcp("Char.Vitals", `{"hp":480,"maxhp":500,"mp":210,"maxmp":260,"mv":140,"maxmv":150}`)
+	s := g.wait("HP  480 / 500", "Mana  210 / 260", "Moves  140 / 150")
+	t.Logf("vitals:\n%s", s)
+	g.gmcp("Char.Vitals", `{"hp":110}`)
+	g.wait("HP  110 / 500", `tone="alert"`)
+	g.gmcp("Char.Status", `{"name":"Aria","level":12,"gold":1204,"enemy":"a sewer rat","enemypct":55}`)
+	g.wait("Fighting a sewer rat", "Target  55%", "Level 12", "1,204 gold")
+	g.gmcp("Group", `{"leader":"Aria","members":[{"name":"Bram","info":{"hp":190,"mhp":620,"mn":40,"mmn":90,"lvl":15,"here":0}}]}`)
+	s = g.wait("Bram  ·  lv 15  ·  elsewhere", "HP  190 / 620")
+	t.Logf("all:\n%s", s)
+	for _, l := range g.r.take() {
+		if strings.HasPrefix(l, "log error") {
+			t.Errorf("%s", l)
+		}
+	}
+}
