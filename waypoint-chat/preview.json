@@ -1,0 +1,200 @@
+{
+  "format": 1,
+  "scenes": [
+    {
+      "title": "Busy channels",
+      "preview": "client",
+      "with": [
+        "waypoint-vitals",
+        "waypoint-mapper"
+      ],
+      "gmcp": {
+        "Comm.Channel.List": [
+          {
+            "name": "gossip",
+            "caption": "Gossip",
+            "command": "gossip"
+          },
+          {
+            "name": "newbie",
+            "caption": "Newbie",
+            "command": "newbie"
+          },
+          {
+            "name": "market",
+            "caption": "Market",
+            "command": "market"
+          }
+        ]
+      },
+      "messages": [
+        {
+          "gmcp": "Comm.Channel.Text",
+          "data": {
+            "channel": "gossip",
+            "talker": "Bram",
+            "text": "Bram gossips: anyone up for the sewers?"
+          }
+        },
+        {
+          "gmcp": "Comm.Channel.Text",
+          "data": {
+            "channel": "newbie",
+            "talker": "Tove",
+            "text": "Tove asks: where do I buy a torch?"
+          }
+        },
+        {
+          "gmcp": "Comm.Channel.Text",
+          "data": {
+            "channel": "market",
+            "talker": "Osk",
+            "text": "Osk sells: a brass lantern, 40 gold"
+          }
+        },
+        {
+          "gmcp": "Comm.Channel.Text",
+          "data": {
+            "channel": "gossip",
+            "talker": "Tove",
+            "text": "Tove gossips: count me in."
+          }
+        },
+        {
+          "gmcp": "Comm.Channel.Text",
+          "data": {
+            "channel": "gossip",
+            "talker": "Aria",
+            "text": "Aria gossips: north gate in five minutes."
+          }
+        }
+      ]
+    },
+    {
+      "title": "A private tell",
+      "gmcp": {
+        "Comm.Channel.List": [
+          {
+            "name": "gossip",
+            "caption": "Gossip",
+            "command": "gossip"
+          },
+          {
+            "name": "newbie",
+            "caption": "Newbie",
+            "command": "newbie"
+          },
+          {
+            "name": "market",
+            "caption": "Market",
+            "command": "market"
+          }
+        ]
+      },
+      "messages": [
+        {
+          "gmcp": "Comm.Channel.Text",
+          "data": {
+            "channel": "tell Bram",
+            "talker": "Bram",
+            "text": "Bram tells you: meet at the north gate."
+          }
+        },
+        {
+          "gmcp": "Comm.Channel.Text",
+          "data": {
+            "channel": "tell Bram",
+            "talker": "Bram",
+            "text": "Bram tells you: bring the lantern."
+          }
+        }
+      ]
+    },
+    {
+      "title": "No data"
+    },
+    {
+      "title": "Chat: three channels and a tell, with the matching game lines",
+      "file": "sim/channels.gmcp.json"
+    }
+  ],
+  "buttons": [
+    {
+      "label": "Say something on gossip",
+      "send": [
+        {
+          "gmcp": "Comm.Channel.Text",
+          "data": {
+            "channel": "gossip",
+            "talker": "Bram",
+            "text": "Bram gossips: the rats are back in the sewers."
+          }
+        },
+        {
+          "line": "Bram gossips: the rats are back in the sewers."
+        }
+      ]
+    },
+    {
+      "label": "Ask on newbie",
+      "send": [
+        {
+          "gmcp": "Comm.Channel.Text",
+          "data": {
+            "channel": "newbie",
+            "talker": "Tove",
+            "text": "Tove asks: how do I light a torch?"
+          }
+        },
+        {
+          "line": "Tove asks: how do I light a torch?"
+        }
+      ]
+    },
+    {
+      "label": "Sell on market",
+      "send": [
+        {
+          "gmcp": "Comm.Channel.Text",
+          "data": {
+            "channel": "market",
+            "talker": "Osk",
+            "text": "Osk sells: a coil of rope, 12 gold"
+          }
+        },
+        {
+          "line": "Osk sells: a coil of rope, 12 gold"
+        }
+      ]
+    },
+    {
+      "label": "Get a tell from Bram",
+      "send": [
+        {
+          "gmcp": "Comm.Channel.Text",
+          "data": {
+            "channel": "tell Bram",
+            "talker": "Bram",
+            "text": "Bram tells you: are you still coming?"
+          }
+        },
+        {
+          "line": "Bram tells you: are you still coming?"
+        }
+      ]
+    },
+    {
+      "label": "Send a long message",
+      "send": [
+        {
+          "gmcp": "Comm.Channel.Text",
+          "data": {
+            "channel": "gossip",
+            "talker": "Aria",
+            "text": "Aria gossips: a very long message to see how the window wraps text when somebody pastes their whole plan for the evening, including the lantern, the rope and the north gate."
+          }
+        }
+      ]
+    }
+  ]
+}

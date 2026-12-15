@@ -1,0 +1,229 @@
+{
+  "format": 1,
+  "scenes": [
+    {
+      "title": "Full health",
+      "preview": "client",
+      "with": [
+        "waypoint-chat",
+        "waypoint-mapper"
+      ],
+      "gmcp": {
+        "Char.Status": {
+          "name": "Aria",
+          "race": "Elf",
+          "class": "Ranger",
+          "level": 12,
+          "gold": 1204,
+          "xp": 45300,
+          "position": "standing",
+          "enemy": "",
+          "enemypct": 0
+        },
+        "Char.Vitals": {
+          "hp": 500,
+          "maxhp": 500,
+          "mp": 260,
+          "maxmp": 260,
+          "mv": 150,
+          "maxmv": 150
+        }
+      }
+    },
+    {
+      "title": "Low health in a fight",
+      "gmcp": {
+        "Char.Status": {
+          "name": "Aria",
+          "race": "Elf",
+          "class": "Ranger",
+          "level": 12,
+          "gold": 1204,
+          "xp": 45300,
+          "position": "fighting",
+          "enemy": "a sewer rat",
+          "enemypct": 55
+        },
+        "Char.Vitals": {
+          "hp": 95,
+          "maxhp": 500,
+          "mp": 60,
+          "maxmp": 260,
+          "mv": 82,
+          "maxmv": 150
+        }
+      },
+      "lines": [
+        "A sewer rat lunges at you.",
+        "The sewer rat bites you hard."
+      ]
+    },
+    {
+      "title": "Big group",
+      "gmcp": {
+        "Char.Status": {
+          "name": "Aria",
+          "race": "Elf",
+          "class": "Ranger",
+          "level": 12,
+          "gold": 1204,
+          "xp": 45300,
+          "position": "standing",
+          "enemy": "",
+          "enemypct": 0
+        },
+        "Char.Vitals": {
+          "hp": 430,
+          "maxhp": 500,
+          "mp": 190,
+          "maxmp": 260,
+          "mv": 120,
+          "maxmv": 150
+        },
+        "Group": {
+          "groupname": "Night Watch",
+          "leader": "Aria",
+          "members": [
+            {
+              "name": "Aria",
+              "info": {
+                "hp": 430,
+                "mhp": 500,
+                "mn": 190,
+                "mmn": 260,
+                "mv": 120,
+                "mmv": 150,
+                "lvl": 12,
+                "here": 1
+              }
+            },
+            {
+              "name": "Bram",
+              "info": {
+                "hp": 190,
+                "mhp": 620,
+                "mn": 40,
+                "mmn": 90,
+                "mv": 200,
+                "mmv": 220,
+                "lvl": 15,
+                "here": 0
+              }
+            },
+            {
+              "name": "Tove",
+              "info": {
+                "hp": 310,
+                "mhp": 340,
+                "mn": 400,
+                "mmn": 480,
+                "mv": 90,
+                "mmv": 130,
+                "lvl": 11,
+                "here": 1
+              }
+            },
+            {
+              "name": "Osk",
+              "info": {
+                "hp": 70,
+                "mhp": 540,
+                "mn": 120,
+                "mmn": 160,
+                "mv": 60,
+                "mmv": 180,
+                "lvl": 14,
+                "here": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "No data"
+    },
+    {
+      "title": "Vitals: a fight with a rat, then healing, with a group",
+      "file": "sim/fight.gmcp.json"
+    }
+  ],
+  "controls": [
+    {
+      "type": "slider",
+      "label": "Health",
+      "message": "Char.Vitals",
+      "path": "hp",
+      "min": 0,
+      "max": 500
+    },
+    {
+      "type": "slider",
+      "label": "Mana",
+      "message": "Char.Vitals",
+      "path": "mp",
+      "min": 0,
+      "max": 260
+    },
+    {
+      "type": "slider",
+      "label": "Moves",
+      "message": "Char.Vitals",
+      "path": "mv",
+      "min": 0,
+      "max": 150
+    },
+    {
+      "type": "select",
+      "label": "Position",
+      "message": "Char.Status",
+      "path": "position",
+      "options": [
+        {
+          "label": "Standing",
+          "value": "standing"
+        },
+        {
+          "label": "Fighting",
+          "value": "fighting"
+        },
+        {
+          "label": "Resting",
+          "value": "resting"
+        },
+        {
+          "label": "Sleeping",
+          "value": "sleeping"
+        }
+      ]
+    },
+    {
+      "type": "select",
+      "label": "Enemy",
+      "message": "Char.Status",
+      "path": "enemy",
+      "options": [
+        {
+          "label": "Nobody",
+          "value": ""
+        },
+        {
+          "label": "A sewer rat",
+          "value": "a sewer rat"
+        },
+        {
+          "label": "The bone king",
+          "value": "the bone king"
+        }
+      ]
+    },
+    {
+      "type": "slider",
+      "label": "Enemy health",
+      "message": "Char.Status",
+      "path": "enemypct",
+      "min": 0,
+      "max": 100
+    }
+  ]
+}
