@@ -6,7 +6,8 @@
   "title": "Waypoint Mapper",
   "targets": [
     {
-      "platform": "waypointmu-client"
+      "platform": "waypointmu-client",
+      "versions": "*"
     }
   ]
 }
