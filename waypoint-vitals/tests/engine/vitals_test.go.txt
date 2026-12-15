@@ -20,6 +20,9 @@ import (
 
 	"github.com/waypointmu/gmcpkg"
 	"github.com/waypointmu/waypointmu/ui"
+	"regexp"
+	"github.com/waypointmu/waypointmu/front/tui"
+	"github.com/waypointmu/waypointmu/ui/wm"
 )
 
 type wpRig struct {
@@ -104,15 +107,13 @@ func TestWaypointVitalsInEngine(t *testing.T) {
 		t.Fatalf("a window before any data:\n%s", s)
 	}
 	g.gmcp("Char.Vitals", `{"hp":480,"maxhp":500,"mp":210,"maxmp":260,"mv":140,"maxmv":150}`)
-	s := g.wait(`text="480 / 500"`, `text="210 / 260"`, `text="140 / 150"`, `text="HP  {value} / {max}"`)
-	t.Logf("vitals:\n%s", s)
+	g.wait(`max=500 role="health" text="HP" value=480`, `max=260 role="mana" text="Mana" value=210`, `max=150 role="moves" text="Moves" value=140`)
 	g.gmcp("Char.Vitals", `{"hp":110}`)
-	g.wait(`text="110 / 500"`, `tone="alert"`)
+	g.wait(`role="health low" text="HP" value=110`)
 	g.gmcp("Char.Status", `{"name":"Aria","level":12,"gold":1204,"enemy":"a sewer rat","enemypct":55}`)
-	g.wait(`text="FIGHTING"`, `text="a sewer rat"`, `text="55%"`, `text="LV 12"`, "1,204 gold")
+	g.wait(`text="a sewer rat"`, `role="foe percent" value=55`, `text="LV 12"`, "1,204 gold")
 	g.gmcp("Group", `{"leader":"Aria","members":[{"name":"Bram","info":{"hp":190,"mhp":620,"mn":40,"mmn":90,"lvl":15,"here":0}}]}`)
-	s = g.wait(`text="Bram"`, `text="lv 15  ·  elsewhere"`, `text="190/620"`)
-	t.Logf("all:\n%s", s)
+	g.wait(`"name":"Bram"`, `"detail":"lv 15  ·  elsewhere"`, `"value":190`)
 	for _, l := range g.r.take() {
 		if strings.HasPrefix(l, "log error") {
 			t.Errorf("%s", l)
@@ -183,13 +184,13 @@ func (g *wpRig) gone(part string) {
 func TestWaypointVitalsStepsAside(t *testing.T) {
 	g := wpLoadYielding(t)
 	g.gmcp("Char.Vitals", `{"hp":480,"maxhp":500}`)
-	g.wait(`text="480 / 500"`)
+	g.wait(`value=480`)
 	g.yield(true)
 	g.gone("gauge")
 	g.gmcp("Char.Vitals", `{"hp":300}`)
 	g.gone("gauge")
 	g.yield(false)
-	g.wait("/ 500")
+	g.wait("max=500")
 }
 
 // Every timeline in sim/ plays through (times ignored) and ends where it says it does.
@@ -220,5 +221,90 @@ func TestWaypointVitalsSimTimeline(t *testing.T) {
 		}
 		time.Sleep(30 * time.Millisecond)
 	}
-	g.wait(`text="Bram"`, `text="lv 15  ·  elsewhere"`, `text="LV 12"`, "45,620")
+	g.wait(`"name":"Bram"`, `"detail":"lv 15  ·  elsewhere"`, `text="LV 12"`, "45,620 xp")
 }
+
+// cells is what wpmu draws of the package's window in a 40 x 20 panel: the engine's tree, with the
+// terminal head's variants applied, through the client's own cell renderer.
+func (g *wpRig) cells(title string) string {
+	g.t.Helper()
+	var root *ui.Node
+	if err := g.h.do(func() {
+		for _, tr := range g.h.trees.Snapshot(g.h.world).Trees {
+			if tr.Root != nil && len(tr.Root.Children) > 0 {
+				root = tr.Root.Clone()
+			}
+		}
+	}); err != nil {
+		g.t.Fatal(err)
+	}
+	if root == nil {
+		return ""
+	}
+	head := wm.HeadInfo{Front: "tui", W: 40, H: 27}
+	v := wm.View{Title: title, Root: wm.ApplyVariants(head, root)}
+	v.Window, v.Box = "w", wm.Rect{W: 40, H: 27}
+	b, _ := tui.Compose(tui.Scene{Head: head, Views: []wm.View{v}})
+	var out strings.Builder
+	for y := range 27 {
+		var line strings.Builder
+		for x := range 40 {
+			if c := b.At(x, y); !c.Cont && c.R == 0 {
+				line.WriteByte(' ')
+			} else if !c.Cont {
+				line.WriteRune(c.R)
+			}
+		}
+		out.WriteString(strings.TrimRight(line.String(), " ") + "\n")
+	}
+	return regexp.MustCompile(`\d\d:\d\d`).ReplaceAllString(out.String(), "00:00")
+}
+
+func (g *wpRig) golden(title, want string) {
+	g.t.Helper()
+	var s string
+	for range 100 {
+		if s = g.cells(title); s == want {
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	g.t.Fatalf("cells at 40x20:\n%s\nwant:\n%s", s, want)
+}
+
+func TestWaypointVitalsCells(t *testing.T) {
+	g := wpLoad(t)
+	g.gmcp("Char.Status", `{"name":"Aria","race":"Elf","class":"Ranger","level":12,"gold":1204,"position":"fighting","xp":45300,"maxxp":60000,"enemy":"a sewer rat","enemypct":55}`)
+	g.gmcp("Char.Vitals", `{"hp":95,"maxhp":500,"mp":60,"maxmp":260,"mv":82,"maxmv":150}`)
+	g.gmcp("Group", `{"leader":"Aria","members":[{"name":"Aria","info":{"hp":95,"mhp":500,"mn":60,"mmn":260,"lvl":12}},{"name":"Bram","info":{"hp":190,"mhp":620,"mn":40,"mmn":90,"lvl":15}},{"name":"Tove","info":{"hp":355,"mhp":380,"mn":88,"mmn":95,"lvl":11,"here":0}}]}`)
+	g.golden("Vitals", vitalsCells)
+}
+
+const vitalsCells = `╭─ Vitals ─────────────────────────────╮
+│ Aria                          LV 12  │
+│ Elf Ranger                           │
+│ 1,204 gold · fighting                │
+│                                      │
+│ ♥ HP    ███▊░░░░░░░░░░░░░░░░  95/500 │
+│ ◆ Mana  ████▋░░░░░░░░░░░░░░░  60/260 │
+│ » Moves ██████████▉░░░░░░░░░  82/150 │
+│ ★ XP    ███████████████▏░░░░ 45k/60k │
+│                                      │
+│ ╭─ Fighting ───────────────────────╮ │
+│ │ a sewer rat                      │ │
+│ │ ██████████████▉░░░░░░░░░░░░  55% │ │
+│ ╰──────────────────────────────────╯ │
+│                                      │
+│ GROUP ────────────────────────────── │
+│ Aria                  lv 12 · leader │
+│   █████░░░░░░░░░░░░░░░░░░░░░  95/500 │
+│ Bram                           lv 15 │
+│   ████████░░░░░░░░░░░░░░░░░░ 190/620 │
+│ Tove               lv 11 · elsewhere │
+│   ████████████████████████▎░ 355/380 │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+╰──────────────────────────────────────╯
+`

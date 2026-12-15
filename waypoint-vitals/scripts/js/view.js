@@ -133,3 +133,47 @@ export function ease(shown, goal) {
   const d = goal - shown;
   return Math.abs(d) < Math.max(1, Math.abs(goal) * 0.01) ? goal : shown + d * 0.35;
 }
+
+/** The numbers that ease on screen: gauge key -> the value the game last sent. */
+export function gauges(v) {
+  const out = {};
+  if (!v) return out;
+  for (const b of v.bars) out[b.key] = b.value;
+  if (v.xp && v.xp.max !== null) out.xp = v.xp.value;
+  if (v.target && v.target.pct !== null) out.target = v.target.pct;
+  return out;
+}
+
+/**
+ * The document the layout's `{@Vitals:...}` bindings read. No looks in it beyond style roles: how a
+ * health bar or a member row is drawn is the client's business. `shown` holds the eased values.
+ */
+export function bindings(v, shown = new Map()) {
+  const at = (key, value) => Math.round(shown.has(key) ? shown.get(key) : value);
+  const w = (v && v.who) || { name: "", sub: "", level: "", chips: [] };
+  const doc = {
+    who: { show: !!(v && v.who), initial: w.name.slice(0, 1).toUpperCase(), name: w.name, sub: w.sub,
+      chips: w.chips.join(" \u00b7 "), level: w.level ? "LV " + w.level : "" },
+    xp: { bar: false, value: 0, max: 0, text: "" },
+    target: { show: false, name: "", bar: false, pct: 0 },
+    group: { show: false, members: [] },
+  };
+  for (const b of BARS) doc[b.key] = { show: false, value: 0, max: 0, style: "" };
+  if (!v) return doc;
+  for (const b of v.bars) {
+    doc[b.key] = { show: true, value: at(b.key, b.value), max: b.max || 0,
+      style: b.key === "hp" ? (b.tone === "alert" ? "health low" : "health") : "" };
+  }
+  if (v.xp) {
+    if (v.xp.max !== null) doc.xp = { bar: true, value: at("xp", v.xp.value), max: v.xp.max, text: "" };
+    else doc.xp.text = v.xp.text;
+  }
+  if (v.target) doc.target = { show: true, name: v.target.name, bar: v.target.pct !== null, pct: at("target", v.target.pct || 0) };
+  doc.group = { show: v.group.length > 0, members: v.group.map((m) => {
+    const hp = m.bars.find((b) => b.key === "hp"), mp = m.bars.find((b) => b.key === "mp");
+    return { name: m.name, detail: m.detail, away: m.away,
+      value: hp ? hp.value : 0, max: hp && hp.max !== null ? hp.max : 0,
+      value2: mp ? mp.value : 0, max2: mp && mp.max !== null ? mp.max : 0 };
+  }) };
+  return doc;
+}
