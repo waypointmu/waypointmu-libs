@@ -71,11 +71,17 @@ export function linksOf(map, r) {
   return out;
 }
 
+/** An area with more rooms than this is sent to the mapview a window at a time. */
+export const PAGE_ABOVE = 2500;
+export const PAGE_RADIUS = 24;
+
 export function areaScene(map, area, opts = {}) {
   const rooms = [], links = new Map();
+  const near = opts.near;
   for (const id of map.areas.get(area) ?? []) {
     const r = map.get(id);
     if (r.x === null) continue;
+    if (near && (Math.abs(r.x - near.x) > PAGE_RADIUS || Math.abs(r.y - near.y) > PAGE_RADIUS)) continue;
     rooms.push(roomEntry(map, r, opts));
     for (const l of linksOf(map, r)) if (!links.has(l.id)) links.set(l.id, l);
   }

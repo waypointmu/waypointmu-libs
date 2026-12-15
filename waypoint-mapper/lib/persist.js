@@ -11,16 +11,18 @@ export function createPersist(host, getMap, delayMs = 1500) {
   let timer = null;
   let savedRev = -1;
   let chain = Promise.resolve();
-  let last = null;
 
   async function write() {
     const m = getMap();
     if (m.rev === savedRev) return;
     const rev = m.rev;
-    const text = JSON.stringify(m.toJSON());
+    let text = null;
+    let last = null;
+    try { last = await host.fs.read(FILE); } catch { /* the first save */ }
     if (last !== null) await host.fs.write(BACKUP, last);
+    last = null;
+    text = m.toText();
     await host.fs.write(FILE, text);
-    last = text;
     savedRev = rev;
   }
 
@@ -30,7 +32,8 @@ export function createPersist(host, getMap, delayMs = 1500) {
         let text;
         try { text = await host.fs.read(name); } catch { continue; }
         try {
-          const m = MapData.fromJSON(JSON.parse(text));
+          const m = MapData.fromText(text);
+          text = null;
           savedRev = m.rev;
           return m;
         } catch (e) { host.log?.warn?.(`waypoint-mapper: ${name}: ${e}`); }

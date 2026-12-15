@@ -10,19 +10,28 @@ export const DOOR = { none: 0, open: 1, closed: 2, locked: 3 };
 
 const cellKey = (area, x, y, z) => `${area}\u0000${x}\u0000${y}\u0000${z}`;
 
+// Shared by every room without flags or data: they are replaced, never changed in place.
+const NO_FLAGS = Object.freeze([]);
+const NO_DATA = Object.freeze({});
+
 export function newRoom(id, init = {}) {
-  return {
+  const r = {
     id: String(id), name: "", area: "", x: null, y: null, z: null, pos: "none",
     terrain: "", exits: {}, weight: 1, locked: false, note: "", color: "", symbol: "",
-    flags: [], data: {}, visited: false, ...init,
+    flags: NO_FLAGS, data: NO_DATA, visited: false, ...init,
   };
+  r.id = String(id);
+  if (!r.flags.length) r.flags = NO_FLAGS;
+  for (const _ in r.data) return r;
+  r.data = NO_DATA;
+  return r;
 }
 
 export class MapData {
   constructor() {
     this.rooms = new Map();
     this.areas = new Map(); // name -> set of room ids
-    this.cells = new Map(); // cell key -> set of room ids
+    this.cells = new Map(); // cell key -> the id of the room there, or an array where several are
     this.seq = 0; // for rooms the game gives no id
     this.undoStack = [];
     this.batch = null; // id -> room before (or null), while an undoable change runs
@@ -35,8 +44,8 @@ export class MapData {
   nextId() { let id; do { id = `r${++this.seq}`; } while (this.rooms.has(id)); return id; }
 
   at(area, x, y, z) {
-    const s = this.cells.get(cellKey(area, x, y, z));
-    return s && s.size ? this.rooms.get(s.values().next().value) : null;
+    const c = this.cells.get(cellKey(area, x, y, z));
+    return c === undefined ? null : this.rooms.get(typeof c === "string" ? c : c[0]);
   }
 
   _index(r, add) {
@@ -50,13 +59,16 @@ export class MapData {
     }
     if (r.x === null) return;
     const k = cellKey(r.area, r.x, r.y, r.z);
-    let c = this.cells.get(k);
+    const c = this.cells.get(k);
     if (add) {
-      if (!c) this.cells.set(k, (c = new Set()));
-      c.add(r.id);
+      if (c === undefined) this.cells.set(k, r.id);
+      else if (typeof c === "string") { if (c !== r.id) this.cells.set(k, [c, r.id]); }
+      else if (!c.includes(r.id)) c.push(r.id);
+    } else if (typeof c === "string") {
+      if (c === r.id) this.cells.delete(k);
     } else if (c) {
-      c.delete(r.id);
-      if (!c.size) this.cells.delete(k);
+      const rest = c.filter((id) => id !== r.id);
+      this.cells.set(k, rest.length === 1 ? rest[0] : rest);
     }
   }
 
@@ -173,11 +185,41 @@ export class MapData {
     return { format: FORMAT, seq: this.seq, rooms: [...this.rooms.values()] };
   }
 
+  /** The map file: JSON with one room to a line, so it can be read back a room at a time. */
+  toText() {
+    const lines = [];
+    for (const r of this.rooms.values()) lines.push(JSON.stringify(r));
+    return `{"format":${FORMAT},"seq":${this.seq},"rooms":[\n${lines.join(",\n")}\n]}`;
+  }
+
+  static fromText(text) {
+    const head = /^\{"format":1,"seq":(\d+),"rooms":\[\n/.exec(text);
+    if (!head) return MapData.fromJSON(JSON.parse(text));
+    const m = new MapData();
+    m.seq = Number(head[1]);
+    let at = head[0].length;
+    for (;;) {
+      const end = text.indexOf("\n", at);
+      if (end < 0) break;
+      if (end > at) {
+        const r = JSON.parse(text.slice(at, text[end - 1] === "," ? end - 1 : end));
+        m.add(r);
+      }
+      at = end + 1;
+    }
+    if (text.slice(at) !== "]}") throw new Error("the map file is cut short");
+    m.changed.clear();
+    return m;
+  }
+
   static fromJSON(doc) {
     if (!doc || doc.format !== FORMAT || !Array.isArray(doc.rooms)) throw new Error("not a waypoint-mapper map file");
     const m = new MapData();
     m.seq = Number(doc.seq) || 0;
-    for (const r of doc.rooms) {
+    // rooms leave the parsed document as they are taken, so a large map is in memory once
+    for (let i = 0; i < doc.rooms.length; i++) {
+      const r = doc.rooms[i];
+      doc.rooms[i] = null;
       if (r && r.id !== undefined && r.id !== null) m.add(r);
     }
     m.changed.clear();

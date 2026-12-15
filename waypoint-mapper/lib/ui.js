@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The Map window: chrome, the mapview widget and the room menu.
 
-import { MODES, areaPatch, areaScene, markersFor } from "./scene.js";
+import { MODES, PAGE_ABOVE, PAGE_RADIUS, areaPatch, areaScene, markersFor } from "./scene.js";
 
 const MODE_NAMES = { nodes: "Nodes", plain: "Plain", tiles: "Tiles", rpg: "RPG" };
 const COLOURS = [["Terrain", ""], ["Red", "#c0503f"], ["Amber", "#d8a13a"], ["Green", "#4f9d5c"], ["Blue", "#3f7fbf"], ["Violet", "#8a63b8"]];
@@ -9,7 +9,7 @@ const DOOR_NAMES = ["no door", "open", "closed", "locked"];
 
 export function createUI({ raw, getMap, actions, art }) {
   let win = null, tree = null;
-  let area = null, shown = new Set();
+  let area = null, shown = new Set(), page = null;
   let view = { z: 0, zoom: 1, mode: "nodes", follow: true };
   let here = null, model = null, menuFor = null, routeIds = [], status = "";
   const opts = { art: !!art };
@@ -134,9 +134,12 @@ export function createUI({ raw, getMap, actions, art }) {
       const mp = getMap();
       const r = here === null ? null : mp.get(here);
       if (!r) { patch(header()); return; }
-      if (r.area !== area || changed.size > 2000) {
+      const big = (mp.areas.get(r.area)?.size ?? 0) > PAGE_ABOVE;
+      const left = page && (Math.abs(r.x - page.x) > PAGE_RADIUS / 2 || Math.abs(r.y - page.y) > PAGE_RADIUS / 2);
+      if (r.area !== area || changed.size > 2000 || (big && (!page || left))) {
         area = r.area;
-        const scene = areaScene(mp, area, opts);
+        page = big && r.x !== null ? { x: r.x, y: r.y } : null;
+        const scene = areaScene(mp, area, { ...opts, near: page });
         shown = new Set(scene.rooms.map((x) => x.id));
         map("load", scene);
       } else if (changed.size) {

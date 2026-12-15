@@ -427,3 +427,57 @@ func TestMapperKeepsTheModeForTheWorld(t *testing.T) {
 		t.Fatalf("view in a new session: %v", n.Props["view"])
 	}
 }
+
+// MAPPER_BIG=<rooms> times opening a saved one-area map of that size and walking in it.
+func TestMapperBigMapInEngine(t *testing.T) {
+	total, _ := strconv.Atoi(os.Getenv("MAPPER_BIG"))
+	if total == 0 {
+		t.Skip("set MAPPER_BIG to a room count")
+	}
+	root := t.TempDir()
+	m := newMapperRig(t, root)
+	info := func(i int) map[string]any {
+		return map[string]any{"num": i, "name": "Room", "area": "Big", "coord": map[string]any{"x": i % 200, "y": i / 200, "z": 0}, "exits": map[string]any{"e": i + 1, "w": i - 1}}
+	}
+	m.feed("Room.Info", info(1))
+	m.wait(3 * time.Second)
+	var file string
+	_ = filepath.Walk(root, func(p string, fi os.FileInfo, err error) error {
+		if err == nil && filepath.Base(p) == "map.json" {
+			file = p
+		}
+		return nil
+	})
+	if file == "" {
+		t.Fatal("no map.json")
+	}
+	var b strings.Builder
+	b.WriteString("{\"format\":1,\"seq\":0,\"rooms\":[\n")
+	for i := 1; i <= total; i++ {
+		if i > 1 {
+			b.WriteString(",\n")
+		}
+		e, w, x, y := strconv.Itoa(i+1), strconv.Itoa(i-1), strconv.Itoa(i%200), strconv.Itoa(i/200)
+		b.WriteString(`{"id":"` + strconv.Itoa(i) + `","name":"Room","area":"Big","x":` + x + `,"y":` + y + `,"z":0,"pos":"game","terrain":"","exits":{"e":{"to":"` + e + `","door":0},"w":{"to":"` + w + `","door":0}},"weight":1,"locked":false,"note":"","color":"","symbol":"","flags":[],"data":{},"visited":true}`)
+	}
+	b.WriteString("\n]}")
+	if err := os.WriteFile(file, []byte(b.String()), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t0 := time.Now()
+	again := newMapperRig(t, root)
+	load := time.Since(t0)
+	t0 = time.Now()
+	again.feed("Room.Info", info(2))
+	open := time.Since(t0)
+	again.wait(500 * time.Millisecond)
+	n := len(again.list("rooms"))
+	t0 = time.Now()
+	again.feed("Room.Info", info(3))
+	step := time.Since(t0)
+	t.Logf("%d rooms (%d KB): load %v, first draw %v, %d rooms in the scene, next step %v", total, b.Len()/1024, load, open, n, step)
+	// an area above the page size is sent as the part around the player
+	if (total <= 2500 && n != total) || n == 0 || n > 49*49 {
+		t.Fatalf("drawn %d; log:\n%s", n, strings.Join(again.logs, "\n"))
+	}
+}

@@ -31,6 +31,17 @@ test("delete clears exits into the room, undo restores exactly", () => {
   assert.equal(m.at("A", 1, 0, 0).id, "2");
 });
 
+test("the map file reads back room by room, and a cut one is refused", () => {
+  const m = new MapData();
+  m.add({ id: 1, name: "One\nline", area: "A", x: 0, y: 0, z: 0 });
+  m.add({ id: 2, name: "Two", area: "A", x: 1, y: 0, z: 0 });
+  const text = m.toText();
+  assert.deepEqual(MapData.fromText(text).toJSON(), m.toJSON());
+  assert.deepEqual(MapData.fromText(new MapData().toText()).toJSON(), new MapData().toJSON());
+  assert.deepEqual(MapData.fromText(JSON.stringify(m.toJSON())).toJSON(), m.toJSON());
+  assert.throws(() => MapData.fromText(text.slice(0, -5)));
+});
+
 test("find by name and note", () => {
   const m = new MapData();
   m.add({ id: 1, name: "Market Row" });
