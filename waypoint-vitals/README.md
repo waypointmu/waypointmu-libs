@@ -16,7 +16,7 @@ what you are fighting and your group, drawn from the GMCP an ordinary game sends
 |---|---|
 | `scripts/js/main.js` | The window |
 | `scripts/js/view.js` | What it shows, worked out from the model (no host calls) |
-| `scripts/js/look.js` | Colours from the client theme, and the three bar icons (the art kit's shapes, tinted by the theme) |
+| `widgets/vitals.layout.xml` | What the widget looks like: parts, `{@Vitals:...}` bindings and style roles. The only description of it, for every client |
 | `sim/fight.gmcp.json` | A timeline for Studio's simulator: a fight, healing, then a group |
 
 There is no build step: the sources are what ships. It needs `cairn` (built into the client) and `layout-core`.
@@ -31,5 +31,5 @@ tools/studio-preview.sh          # a copy that Studio's Run panel can open (see 
 
 ## Not done yet
 
-- The look (cards, rounded bars, icons) is CSS on the widgets, which the graphical client applies; a terminal draws the plain labels and gauges.
+- The package has no CSS and no per-client variant. It names style roles (`card`, `health`, `mana`, `badge`, `members`); the desktop client draws them as cards and rounded bars and wpmu as boxes and cell bars, both in the player's theme.
 - MSDP games: layout-core reads MSDP, but the client does not pass MSDP to packages yet.

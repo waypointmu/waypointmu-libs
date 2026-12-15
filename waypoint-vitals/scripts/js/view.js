@@ -134,40 +134,46 @@ export function ease(shown, goal) {
   return Math.abs(d) < Math.max(1, Math.abs(goal) * 0.01) ? goal : shown + d * 0.35;
 }
 
+/** The numbers that ease on screen: gauge key -> the value the game last sent. */
+export function gauges(v) {
+  const out = {};
+  if (!v) return out;
+  for (const b of v.bars) out[b.key] = b.value;
+  if (v.xp && v.xp.max !== null) out.xp = v.xp.value;
+  if (v.target && v.target.pct !== null) out.target = v.target.pct;
+  return out;
+}
+
 /**
- * The window in a terminal: one row of cells per entry. A row with `max` is a bar: its text, then the gauge.
- * The terminal's own layout, so it fits a small panel; the graphical client draws the styled one.
+ * The document the layout's `{@Vitals:...}` bindings read. No looks in it beyond style roles: how a
+ * health bar or a member row is drawn is the client's business. `shown` holds the eased values.
  */
-export function termRows(v) {
-  const rows = [];
-  const line = (text, tone) => rows.push(tone ? { text, tone } : { text });
-  const bar = (text, value, max, tone) => rows.push({ text, value, max, tone });
-  const nums = (b) => (b.max === null ? commas(b.value) : commas(b.value) + "/" + commas(b.max));
-  if (v.who) {
-    const w = v.who;
-    const top = [w.name, w.level ? "LV " + w.level : "", w.sub].filter(Boolean).join("  ");
-    if (top) line(top, "accent");
-    if (w.chips.length) line(w.chips.join(" · "), "dim");
-  }
-  const wide = Math.max(0, ...v.bars.map((b) => nums(b).length));
+export function bindings(v, shown = new Map()) {
+  const at = (key, value) => Math.round(shown.has(key) ? shown.get(key) : value);
+  const w = (v && v.who) || { name: "", sub: "", level: "", chips: [] };
+  const doc = {
+    who: { show: !!(v && v.who), initial: w.name.slice(0, 1).toUpperCase(), name: w.name, sub: w.sub,
+      chips: w.chips.join(" \u00b7 "), level: w.level ? "LV " + w.level : "" },
+    xp: { bar: false, value: 0, max: 0, text: "" },
+    target: { show: false, name: "", bar: false, pct: 0 },
+    group: { show: false, members: [] },
+  };
+  for (const b of BARS) doc[b.key] = { show: false, value: 0, max: 0, style: "" };
+  if (!v) return doc;
   for (const b of v.bars) {
-    const text = b.label.padEnd(5) + " " + nums(b).padStart(wide);
-    if (b.max === null) line(text);
-    else bar(text, b.value, b.max, b.tone);
+    doc[b.key] = { show: true, value: at(b.key, b.value), max: b.max || 0,
+      style: b.key === "hp" ? (b.tone === "alert" ? "health low" : "health") : "" };
   }
   if (v.xp) {
-    if (v.xp.max !== null) bar("XP    " + v.xp.text.replace(/ \/ /, "/"), v.xp.value, v.xp.max, "accent");
-    else line("XP    " + v.xp.text);
+    if (v.xp.max !== null) doc.xp = { bar: true, value: at("xp", v.xp.value), max: v.xp.max, text: "" };
+    else doc.xp.text = v.xp.text;
   }
-  if (v.target) {
-    line("Fighting: " + v.target.name, "alert");
-    if (v.target.pct !== null) bar("Foe", v.target.pct, 100, "alert");
-  }
-  for (const m of v.group) {
-    const name = [...m.name].slice(0, 9).join("").padEnd(9);
-    const hp = m.bars.find((b) => b.key === "hp");
-    if (hp && hp.max !== null) bar(name + " " + nums(hp), hp.value, hp.max, m.away ? "dim" : hp.tone);
-    else line([name, hp ? nums(hp) : "", m.detail].filter(Boolean).join(" "), m.away ? "dim" : undefined);
-  }
-  return rows;
+  if (v.target) doc.target = { show: true, name: v.target.name, bar: v.target.pct !== null, pct: at("target", v.target.pct || 0) };
+  doc.group = { show: v.group.length > 0, members: v.group.map((m) => {
+    const hp = m.bars.find((b) => b.key === "hp"), mp = m.bars.find((b) => b.key === "mp");
+    return { name: m.name, detail: m.detail, away: m.away,
+      value: hp ? hp.value : 0, max: hp && hp.max !== null ? hp.max : 0,
+      value2: mp ? mp.value : 0, max2: mp && mp.max !== null ? mp.max : 0 };
+  }) };
+  return doc;
 }

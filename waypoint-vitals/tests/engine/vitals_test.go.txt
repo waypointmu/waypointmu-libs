@@ -107,15 +107,13 @@ func TestWaypointVitalsInEngine(t *testing.T) {
 		t.Fatalf("a window before any data:\n%s", s)
 	}
 	g.gmcp("Char.Vitals", `{"hp":480,"maxhp":500,"mp":210,"maxmp":260,"mv":140,"maxmv":150}`)
-	s := g.wait(`text="480 / 500"`, `text="210 / 260"`, `text="140 / 150"`, `text="HP  {value} / {max}"`)
-	t.Logf("vitals:\n%s", s)
+	g.wait(`max=500 role="health" text="HP" value=480`, `max=260 role="mana" text="Mana" value=210`, `max=150 role="moves" text="Moves" value=140`)
 	g.gmcp("Char.Vitals", `{"hp":110}`)
-	g.wait(`text="110 / 500"`, `tone="alert"`)
+	g.wait(`role="health low" text="HP" value=110`)
 	g.gmcp("Char.Status", `{"name":"Aria","level":12,"gold":1204,"enemy":"a sewer rat","enemypct":55}`)
-	g.wait(`text="FIGHTING"`, `text="a sewer rat"`, `text="55%"`, `text="LV 12"`, "1,204 gold")
+	g.wait(`text="a sewer rat"`, `role="foe percent" value=55`, `text="LV 12"`, "1,204 gold")
 	g.gmcp("Group", `{"leader":"Aria","members":[{"name":"Bram","info":{"hp":190,"mhp":620,"mn":40,"mmn":90,"lvl":15,"here":0}}]}`)
-	s = g.wait(`text="Bram"`, `text="lv 15  ·  elsewhere"`, `text="190/620"`)
-	t.Logf("all:\n%s", s)
+	g.wait(`"name":"Bram"`, `"detail":"lv 15  ·  elsewhere"`, `"value":190`)
 	for _, l := range g.r.take() {
 		if strings.HasPrefix(l, "log error") {
 			t.Errorf("%s", l)
@@ -186,13 +184,13 @@ func (g *wpRig) gone(part string) {
 func TestWaypointVitalsStepsAside(t *testing.T) {
 	g := wpLoadYielding(t)
 	g.gmcp("Char.Vitals", `{"hp":480,"maxhp":500}`)
-	g.wait(`text="480 / 500"`)
+	g.wait(`value=480`)
 	g.yield(true)
 	g.gone("gauge")
 	g.gmcp("Char.Vitals", `{"hp":300}`)
 	g.gone("gauge")
 	g.yield(false)
-	g.wait("/ 500")
+	g.wait("max=500")
 }
 
 // Every timeline in sim/ plays through (times ignored) and ends where it says it does.
@@ -223,7 +221,7 @@ func TestWaypointVitalsSimTimeline(t *testing.T) {
 		}
 		time.Sleep(30 * time.Millisecond)
 	}
-	g.wait(`text="Bram"`, `text="lv 15  ·  elsewhere"`, `text="LV 12"`, "45,620")
+	g.wait(`"name":"Bram"`, `"detail":"lv 15  ·  elsewhere"`, `text="LV 12"`, "45,620 xp")
 }
 
 // cells is what wpmu draws of the package's window in a 40 x 20 panel: the engine's tree, with the
@@ -243,12 +241,12 @@ func (g *wpRig) cells(title string) string {
 	if root == nil {
 		return ""
 	}
-	head := wm.HeadInfo{Front: "tui", W: 40, H: 20}
+	head := wm.HeadInfo{Front: "tui", W: 40, H: 27}
 	v := wm.View{Title: title, Root: wm.ApplyVariants(head, root)}
-	v.Window, v.Box = "w", wm.Rect{W: 40, H: 20}
+	v.Window, v.Box = "w", wm.Rect{W: 40, H: 27}
 	b, _ := tui.Compose(tui.Scene{Head: head, Views: []wm.View{v}})
 	var out strings.Builder
-	for y := range 20 {
+	for y := range 27 {
 		var line strings.Builder
 		for x := range 40 {
 			if c := b.At(x, y); !c.Cont && c.R == 0 {
@@ -276,50 +274,34 @@ func (g *wpRig) golden(title, want string) {
 
 func TestWaypointVitalsCells(t *testing.T) {
 	g := wpLoad(t)
-	g.gmcp("Char.Vitals", `{"hp":64,"maxhp":100,"mp":68,"maxmp":100,"mv":58,"maxmv":100}`)
-	g.gmcp("Char.Status", `{"name":"Demo","race":"Human","class":"Ranger","level":2,"gold":12,"position":"standing","xp":140,"enemy":"a grey wolf","enemypct":35}`)
-	g.gmcp("Group", `{"leader":"Demo","members":[{"name":"Demo","info":{"hp":64,"mhp":100,"mn":68,"mmn":100,"lvl":2}},{"name":"Brenna","info":{"hp":91,"mhp":110,"mn":40,"mmn":90,"lvl":4}},{"name":"Tomas","info":{"hp":79,"mhp":100,"lvl":3}}]}`)
+	g.gmcp("Char.Status", `{"name":"Aria","race":"Elf","class":"Ranger","level":12,"gold":1204,"position":"fighting","xp":45300,"maxxp":60000,"enemy":"a sewer rat","enemypct":55}`)
+	g.gmcp("Char.Vitals", `{"hp":95,"maxhp":500,"mp":60,"maxmp":260,"mv":82,"maxmv":150}`)
+	g.gmcp("Group", `{"leader":"Aria","members":[{"name":"Aria","info":{"hp":95,"mhp":500,"mn":60,"mmn":260,"lvl":12}},{"name":"Bram","info":{"hp":190,"mhp":620,"mn":40,"mmn":90,"lvl":15}},{"name":"Tove","info":{"hp":355,"mhp":380,"mn":88,"mmn":95,"lvl":11,"here":0}}]}`)
 	g.golden("Vitals", vitalsCells)
-	// the graphical client still gets the styled body, and none of the terminal rows
-	var shown []string
-	if err := g.h.do(func() {
-		for _, tr := range g.h.trees.Snapshot(g.h.world).Trees {
-			var walk func(n *ui.Node)
-			walk = func(n *ui.Node) {
-				if n.ID == "body" || n.ID == "term" {
-					if !n.Layout.Hidden {
-						shown = append(shown, string(n.ID))
-					}
-				}
-				for _, k := range n.Children {
-					walk(k)
-				}
-			}
-			walk(wm.ApplyVariants(wm.HeadInfo{Front: "gui", W: 200, H: 56}, tr.Root))
-		}
-	}); err != nil {
-		g.t.Fatal(err)
-	}
-	if !slices.Equal(shown, []string{"body"}) {
-		t.Fatalf("a graphical head shows %v, want [body]", shown)
-	}
 }
 
 const vitalsCells = `╭─ Vitals ─────────────────────────────╮
-│Demo  LV 2  Human Ranger              │
-│12 gold · standing                    │
-│HP    64/100 █████████████▌        64%│
-│Mana  68/100 ██████████████▎       68%│
-│Moves 58/100 ████████████▏         58%│
-│XP    140 xp                          │
-│Fighting: a grey wolf                 │
-│Foe ██████████▌                    35%│
-│Demo      64/100 ██████████▉       64%│
-│Brenna    91/110 ██████████████▏   83%│
-│Tomas     79/100 █████████████▍    79%│
+│ Aria                          LV 12  │
+│ Elf Ranger                           │
+│ 1,204 gold · fighting                │
 │                                      │
+│ ♥ HP    ███▊░░░░░░░░░░░░░░░░  95/500 │
+│ ◆ Mana  ████▋░░░░░░░░░░░░░░░  60/260 │
+│ » Moves ██████████▉░░░░░░░░░  82/150 │
+│ ★ XP    ███████████████▏░░░░ 45k/60k │
 │                                      │
+│ ╭─ Fighting ───────────────────────╮ │
+│ │ a sewer rat                      │ │
+│ │ ██████████████▉░░░░░░░░░░░░  55% │ │
+│ ╰──────────────────────────────────╯ │
 │                                      │
+│ GROUP ────────────────────────────── │
+│ Aria                  lv 12 · leader │
+│   █████░░░░░░░░░░░░░░░░░░░░░  95/500 │
+│ Bram                           lv 15 │
+│   ████████░░░░░░░░░░░░░░░░░░ 190/620 │
+│ Tove               lv 11 · elsewhere │
+│   ████████████████████████▎░ 355/380 │
 │                                      │
 │                                      │
 │                                      │

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The vitals widget, for every client. Parts, bindings and style roles only: the desktop client draws
+     it as cards and rounded bars, wpmu in character cells, both in the player's theme. -->
+<layout xmlns="http://waypointmu.net/gmcp-plus/1" format="1" id="vitals" version="1.0.0">
+  <screen id="vitals" title="Vitals">
+    <vbox id="body" gap="12px" style="widget">
+      <hbox id="who" gap="1c" style="card identity" show-if="{@Vitals:who.show}">
+        <label id="initial" style="avatar" text="{@Vitals:who.initial}" show-if="{@Vitals:who.initial}"/>
+        <vbox id="words" weight="1">
+          <label id="name" style="title" text="{@Vitals:who.name}" show-if="{@Vitals:who.name}"/>
+          <label id="sub" style="dim" text="{@Vitals:who.sub}" show-if="{@Vitals:who.sub}"/>
+          <label id="chips" style="dim" text="{@Vitals:who.chips}" show-if="{@Vitals:who.chips}"/>
+        </vbox>
+        <label id="level" style="badge" text="{@Vitals:who.level}" show-if="{@Vitals:who.level}"/>
+      </hbox>
+      <vbox id="bars" gap="4px" style="meters">
+        <gauge id="hp" text="HP" style="{@Vitals:hp.style}" value="{@Vitals:hp.value}" max="{@Vitals:hp.max}" show-if="{@Vitals:hp.show}"/>
+        <gauge id="mp" text="Mana" style="mana" value="{@Vitals:mp.value}" max="{@Vitals:mp.max}" show-if="{@Vitals:mp.show}"/>
+        <gauge id="mv" text="Moves" style="moves" value="{@Vitals:mv.value}" max="{@Vitals:mv.max}" show-if="{@Vitals:mv.show}"/>
+        <gauge id="xp" text="XP" style="xp" value="{@Vitals:xp.value}" max="{@Vitals:xp.max}" show-if="{@Vitals:xp.bar}"/>
+        <label id="xptext" style="dim" text="{@Vitals:xp.text}" show-if="{@Vitals:xp.text}"/>
+      </vbox>
+      <vbox id="target" label="Fighting" style="card danger" show-if="{@Vitals:target.show}">
+        <label id="enemy" style="strong" text="{@Vitals:target.name}"/>
+        <gauge id="foe" style="foe percent" value="{@Vitals:target.pct}" max="100" show-if="{@Vitals:target.bar}"/>
+      </vbox>
+      <vbox id="group" label="Group" style="section" show-if="{@Vitals:group.show}">
+        <list id="members" style="members" rows="{@Vitals:group.members}"/>
+      </vbox>
+    </vbox>
+  </screen>
+</layout>

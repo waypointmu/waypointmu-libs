@@ -1,7 +1,7 @@
 // node --test tests/*.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { termRows, bars, barText, cards, ease, experience, header, healthTone, statusLines, target, view } from "../scripts/js/view.js";
+import { bindings, gauges, bars, barText, cards, ease, experience, header, healthTone, statusLines, target, view } from "../scripts/js/view.js";
 import { createModel, reduce } from "../../layout-core/files/lib/layout-core.js";
 
 const feed = (...messages) => messages.reduce((m, [name, data]) => reduce(m, name, data).model, createModel());
@@ -58,8 +58,15 @@ test("header and experience", () => {
   assert.deepEqual(experience({ extra: { tnl: 900 } }), { value: null, max: null, text: "900 to level" });
   assert.equal(experience({ extra: {} }), null);
 });
-test("terminal rows: one per thing, no placeholders", () => {
-  const rows = termRows(view(feed(["Char.Vitals", { hp: 64, maxhp: 100, mp: 8, maxmp: 100 }], ["Char.Status", { name: "Demo", level: 2, enemy: "a wolf", enemypct: 35 }])));
-  assert.deepEqual(rows.map((r) => r.text), ["Demo  LV 2", "HP    64/100", "Mana   8/100", "Fighting: a wolf", "Foe"]);
-  assert.equal(rows[1].max, 100);
+test("bindings: what the layout file reads", () => {
+  const v = view(feed(["Char.Vitals", { hp: 8, maxhp: 100, mp: 8, maxmp: 100 }], ["Char.Status", { name: "Demo", level: 2, enemy: "a wolf", enemypct: 35 }]));
+  const d = bindings(v);
+  assert.deepEqual(d.hp, { show: true, value: 8, max: 100, style: "health low" });
+  assert.equal(d.mv.show, false);
+  assert.deepEqual([d.who.initial, d.who.level], ["D", "LV 2"]);
+  assert.deepEqual(d.target, { show: true, name: "a wolf", bar: true, pct: 35 });
+  assert.equal(d.group.show, false);
+  assert.equal(bindings(v, new Map([["hp", 40.4]])).hp.value, 40);
+  assert.deepEqual(gauges(v), { hp: 8, mp: 8, target: 35 });
+  assert.equal(bindings(null).who.show, false);
 });
