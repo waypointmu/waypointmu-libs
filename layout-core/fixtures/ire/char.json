@@ -1,0 +1,22 @@
+[
+  {
+    "title": "Char.Vitals with numbers as strings",
+    "source": "documented: nexus.ironrealms.com/GMCP (keys and string values)",
+    "gmcp": [["Char.Vitals", {"hp": "4500", "maxhp": "4800", "mp": "1200", "maxmp": "2500", "ep": "15000", "maxep": "16000", "wp": "14000", "maxwp": "15000", "nl": "10", "string": "H:4500/4800 M:1200/2500", "charstats": ["Bleed: 0"]}]],
+    "changed": ["vitals"],
+    "expect": {"dialect": "ire", "vitals": {"hp": 4500, "maxHp": 4800, "mp": 1200, "maxMp": 2500, "mv": 15000, "maxMv": 16000,
+      "extra": {"wp": 14000, "maxwp": 15000, "nl": 10, "string": "H:4500/4800 M:1200/2500", "charstats": ["Bleed: 0"]}}}
+  },
+  {
+    "title": "a partial Char.Vitals keeps what it does not mention",
+    "source": "assumed",
+    "gmcp": [["Char.Vitals", {"hp": "4500", "maxhp": "4800", "ep": "1", "maxep": "2"}], ["Char.Vitals", {"hp": "3000"}]],
+    "expect": {"vitals": {"hp": 3000, "maxHp": 4800, "mp": null, "maxMp": null, "mv": 1, "maxMv": 2, "extra": {}}}
+  },
+  {
+    "title": "Char.Name then Char.Status; level with a percentage",
+    "source": "documented keys: nexus.ironrealms.com/GMCP; the 'N (P%)' level form is assumed",
+    "gmcp": [["Char.Name", {"name": "Tecton"}], ["Char.Status", {"level": "58 (34%)", "city": "Antioch", "class": "Monk", "race": "Human", "target": "a rat"}]],
+    "expect": {"status": {"name": "Tecton", "level": 58, "class": "Monk", "race": "Human", "position": null, "enemy": "a rat", "enemyPct": null, "extra": {"city": "Antioch", "levelText": "58 (34%)"}}}
+  }
+]

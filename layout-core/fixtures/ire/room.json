@@ -1,0 +1,28 @@
+[
+  {
+    "title": "Room.Info with a coords string",
+    "source": "documented: nexus.ironrealms.com/GMCP (keys, coords order area,x,y,z); name and environment values assumed",
+    "gmcp": [["Room.Info", {"num": 12345, "name": "On a hill", "area": "Barren hills", "environment": "Hills", "coords": "45,5,4,3", "map": "example.invalid/map.php?45 5 4", "details": ["shop", "bank"], "exits": {"n": 12344, "se": 12336}}]],
+    "changed": ["room"],
+    "expect": {"dialect": "ire", "room": {"id": "12345", "name": "On a hill", "area": "Barren hills", "x": 5, "y": 4, "z": 3, "terrain": "", "environment": "Hills",
+      "exits": {"n": {"to": "12344", "door": false, "locked": false, "closed": false}, "se": {"to": "12336", "door": false, "locked": false, "closed": false}},
+      "details": ["shop", "bank"], "extra": {"map": "example.invalid/map.php?45 5 4", "coordArea": 45}}}
+  },
+  {
+    "title": "the optional fifth coords number is the building",
+    "source": "documented as optional fifth number: nexus.ironrealms.com/GMCP; values assumed",
+    "gmcp": [["Room.Info", {"num": "7", "name": "A shop", "area": "City", "coords": "45,1,2,0,1", "exits": {}}]],
+    "expect": {"room": {"id": "7", "name": "A shop", "area": "City", "x": 1, "y": 2, "z": 0, "terrain": "", "environment": "", "exits": {}, "details": [], "extra": {"coordArea": 45, "building": 1}}}
+  },
+  {
+    "title": "Room.Players, AddPlayer and RemovePlayer (a bare string)",
+    "source": "documented: nexus.ironrealms.com/GMCP",
+    "gmcp": [
+      ["Room.Players", [{"name": "Tecton", "fullname": "Tecton the Terraformer"}]],
+      ["Room.AddPlayer", {"name": "Cardan", "fullname": "(Cardan, the Curious)"}],
+      ["Room.AddPlayer", {"name": "Sarapis", "fullname": "Sarapis"}],
+      ["Room.RemovePlayer", "Cardan"]
+    ],
+    "expect": {"players": [{"name": "Tecton", "fullname": "Tecton the Terraformer"}, {"name": "Sarapis", "fullname": "Sarapis"}]}
+  }
+]

@@ -1,0 +1,28 @@
+[
+  {
+    "title": "standard reportable vitals as strings",
+    "source": "documented: tintin.mudhalla.net/protocols/msdp",
+    "msdp": [{"HEALTH": "80", "HEALTH_MAX": "120", "MANA": "30", "MANA_MAX": "60", "MOVEMENT": "55", "MOVEMENT_MAX": "100"}, {"HEALTH": "75"}],
+    "changed": ["vitals"],
+    "expect": {"dialect": "msdp", "vitals": {"hp": 75, "maxHp": 120, "mp": 30, "maxMp": 60, "mv": 55, "maxMv": 100, "extra": {}}}
+  },
+  {
+    "title": "the ROOM table",
+    "source": "documented: tintin.mudhalla.net/protocols/msdp (ROOM: VNUM NAME AREA COORDS{X Y Z} TERRAIN EXITS); values assumed",
+    "msdp": [{"ROOM": {"VNUM": "6008", "NAME": "The forest clearing", "AREA": "Haon Dor", "COORDS": {"X": "0", "Y": "-1", "Z": "2"}, "TERRAIN": "forest", "EXITS": {"n": "6011", "e": "6007"}}}],
+    "expect": {"room": {"id": "6008", "name": "The forest clearing", "area": "Haon Dor", "x": 0, "y": -1, "z": 2, "terrain": "forest", "environment": "",
+      "exits": {"n": {"to": "6011", "door": false, "locked": false, "closed": false}, "e": {"to": "6007", "door": false, "locked": false, "closed": false}}, "details": [], "extra": {}}}
+  },
+  {
+    "title": "opponent variables give enemy and its percentage; a later health update recomputes it",
+    "source": "documented variable names; values assumed",
+    "msdp": [{"CHARACTER_NAME": "Bubba", "LEVEL": "12", "OPPONENT_NAME": "a rat", "OPPONENT_HEALTH": "30", "OPPONENT_HEALTH_MAX": "40"}, {"OPPONENT_HEALTH": "10"}],
+    "expect": {"status": {"name": "Bubba", "level": 12, "class": null, "race": null, "position": null, "enemy": "a rat", "enemyPct": 25, "extra": {"opponent_health": 10, "opponent_health_max": 40}}}
+  },
+  {
+    "title": "flat room variables some servers report",
+    "source": "assumed (not in the standard list)",
+    "msdp": [{"ROOM_VNUM": "12", "ROOM_NAME": "Temple", "AREA_NAME": "Midgaard"}, {"ROOM_EXITS": {"north": "13"}}],
+    "expect": {"room": {"id": "12", "name": "Temple", "area": "Midgaard", "x": null, "y": null, "z": null, "terrain": "", "environment": "", "exits": {"n": {"to": "13", "door": false, "locked": false, "closed": false}}, "details": [], "extra": {}}}
+  }
+]

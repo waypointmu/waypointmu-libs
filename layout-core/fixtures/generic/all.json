@@ -1,0 +1,48 @@
+[
+  {
+    "title": "Room.Info with coords and coord, a doors map and a named exit",
+    "source": "our own Evennia gmcp-demo world (README, GMCP sent)",
+    "gmcp": [["Room.Info", {"num": 5, "name": "Market Row", "area": "Greyhaven Village", "environment": "Market", "terrain": "city", "coords": "1,1,0,0", "coord": {"id": 1, "x": 1, "y": 0, "z": 0}, "exits": {"w": 3, "in": 6, "crack": 9, "d": 8}, "doors": {"d": {"name": "trapdoor", "locked": true}}}]],
+    "expect": {"dialect": "generic", "room": {"id": "5", "name": "Market Row", "area": "Greyhaven Village", "x": 1, "y": 0, "z": 0, "terrain": "city", "environment": "Market",
+      "exits": {"w": {"to": "3", "door": false, "locked": false, "closed": false}, "in": {"to": "6", "door": false, "locked": false, "closed": false}, "crack": {"to": "9", "door": false, "locked": false, "closed": false}, "d": {"to": "8", "door": true, "locked": true, "closed": true, "name": "trapdoor"}},
+      "details": [], "extra": {"coordArea": 1}}}
+  },
+  {
+    "title": "exits as objects with id, door name and flags, then Room.UpdateExits",
+    "source": "documented shape: mume.org/help/gmcp_room (exit id, name, flags); values assumed",
+    "gmcp": [
+      ["Room.Info", {"id": 17, "name": "Gate", "area": "Bree", "environment": "city", "exits": {"east": {"id": 222, "name": "gate", "flags": ["closed"]}, "down": {"id": 19, "flags": ["road"]}}}],
+      ["Room.UpdateExits", {"e": {"name": "gate", "flags": []}}]
+    ],
+    "expect": {"room": {"id": "17", "name": "Gate", "area": "Bree", "x": null, "y": null, "z": null, "terrain": "", "environment": "city",
+      "exits": {"e": {"to": "222", "door": true, "locked": false, "closed": false, "name": "gate"}, "d": {"to": "19", "door": false, "locked": false, "closed": false, "flags": ["road"]}}, "details": [], "extra": {}}}
+  },
+  {
+    "title": "module and key case do not matter",
+    "source": "assumed",
+    "gmcp": [["CHAR.VITALS", {"HP": 10, "MaxHP": 20, "Mana": 5, "MaxMana": 6}], ["room.INFO", {"Num": 3, "Name": "X", "Exits": {"North": 4}}]],
+    "expect": {"vitals": {"hp": 10, "maxHp": 20, "mp": 5, "maxMp": 6, "mv": null, "maxMv": null, "extra": {}},
+      "room": {"id": "3", "name": "X", "area": "", "x": null, "y": null, "z": null, "terrain": "", "environment": "", "exits": {"n": {"to": "4", "door": false, "locked": false, "closed": false}}, "details": [], "extra": {}}}
+  },
+  {
+    "title": "Char.Group.List with flat members",
+    "source": "our own Evennia gmcp-demo world (README)",
+    "gmcp": [["Char.Group.List", {"leader": "Demo", "count": 2, "members": [{"name": "Demo", "hp": 100, "maxhp": 100, "mp": 50, "maxmp": 50, "mv": 80, "maxmv": 80, "level": 1, "here": true}, {"name": "Brenna", "hp": 90, "maxhp": 120, "mp": 10, "maxmp": 200, "mv": 70, "maxmv": 70, "level": 3, "here": false}]}]],
+    "expect": {"group": {"name": null, "leader": "Demo", "members": [
+      {"name": "Demo", "hp": 100, "maxHp": 100, "mp": 50, "maxMp": 50, "mv": 80, "maxMv": 80, "level": 1, "here": true, "extra": {}},
+      {"name": "Brenna", "hp": 90, "maxHp": 120, "mp": 10, "maxMp": 200, "mv": 70, "maxMv": 70, "level": 3, "here": false, "extra": {}}]}}
+  },
+  {
+    "title": "Comm.Channel.Text from the demo world",
+    "source": "our own Evennia gmcp-demo world (test_gmcp.py)",
+    "gmcp": [["Comm.Channel.Text", {"channel": "gossip", "talker": "Demo", "text": "hello world"}]],
+    "expect": {"chat": {"seq": 1, "channels": [{"name": "gossip", "caption": "gossip", "command": null}], "messages": [{"seq": 1, "channel": "gossip", "from": "Demo", "text": "hello world"}]}}
+  },
+  {
+    "title": "unknown messages and malformed bodies change nothing",
+    "source": "assumed",
+    "gmcp": [["Core.Ping", {}], ["constructor", {}], ["Room.Info", "nonsense"], ["Char.Vitals", [1]], ["Char.Items.List", {"location": "inv"}], ["Comm.Channel.Text", {"channel": "x"}], ["Room.Players", {}], ["Char.Items.Add", null]],
+    "changed": [],
+    "expect": {"dialect": "generic", "room": null, "players": [], "items": {"inv": [], "room": [], "containers": {}}}
+  }
+]

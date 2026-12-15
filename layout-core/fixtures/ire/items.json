@@ -1,0 +1,24 @@
+[
+  {
+    "title": "Char.Items List, Add, Update, Remove",
+    "source": "documented: nexus.ironrealms.com/GMCP",
+    "gmcp": [
+      ["Char.Items.List", {"location": "inv", "items": [{"id": "12807", "name": "a personal journal", "icon": "scroll", "attrib": "l"}, {"id": "60572", "name": "a steel rapier", "icon": "weapon"}]}],
+      ["Char.Items.Add", {"location": "room", "item": {"id": "303060", "name": "a gold nugget", "icon": "commodity"}}],
+      ["Char.Items.Update", {"location": "inv", "item": {"id": "60572", "name": "an ornate steel rapier"}}],
+      ["Char.Items.Add", {"location": "inv", "item": {"id": "303060", "name": "a gold nugget", "icon": "commodity", "attrib": "t"}}],
+      ["Char.Items.Remove", {"location": "room", "item": {"id": "303060", "name": "a gold nugget", "icon": "commodity"}}]
+    ],
+    "expect": {"items": {"room": [], "containers": {}, "inv": [
+      {"id": "12807", "name": "a personal journal", "icon": "scroll", "attrib": "l"},
+      {"id": "60572", "name": "an ornate steel rapier", "icon": "weapon", "attrib": ""},
+      {"id": "303060", "name": "a gold nugget", "icon": "commodity", "attrib": "t"}
+    ]}}
+  },
+  {
+    "title": "a container location",
+    "source": "documented location form repNUMBER: nexus.ironrealms.com/GMCP; item assumed",
+    "gmcp": [["Char.Items.List", {"location": "rep12807", "items": [{"id": "1", "name": "a key"}]}]],
+    "expect": {"items": {"inv": [], "room": [], "containers": {"12807": [{"id": "1", "name": "a key", "icon": null, "attrib": ""}]}}}
+  }
+]

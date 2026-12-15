@@ -1,0 +1,25 @@
+[
+  {
+    "title": "group with nested member info",
+    "source": "documented outer keys and member info keys (aardwolf wiki, group); member values assumed",
+    "gmcp": [["group", {"groupname": "lsdkfs", "leader": "Lasher", "created": "28 Dec 14:05", "status": "Private", "count": 2, "kills": 0, "exp": 0,
+      "members": [
+        {"name": "Lasher", "info": {"hp": 900, "mhp": 1000, "mn": 400, "mmn": 500, "mv": 300, "mmv": 350, "align": 100, "tnl": 50, "qt": 0, "qs": 0, "lvl": 210, "here": 1}},
+        {"name": "Fiendish", "info": {"hp": 10, "mhp": 20, "mn": 30, "mmn": 40, "mv": 50, "mmv": 60, "lvl": 100, "here": 0}}
+      ]}]],
+    "changed": ["group"],
+    "expect": {"dialect": "aardwolf", "group": {"name": "lsdkfs", "leader": "Lasher", "members": [
+      {"name": "Lasher", "hp": 900, "maxHp": 1000, "mp": 400, "maxMp": 500, "mv": 300, "maxMv": 350, "level": 210, "here": true, "extra": {"align": 100, "tnl": 50, "qt": 0, "qs": 0}},
+      {"name": "Fiendish", "hp": 10, "maxHp": 20, "mp": 30, "maxMp": 40, "mv": 50, "maxMv": 60, "level": 100, "here": false, "extra": {}}
+    ]}}
+  },
+  {
+    "title": "comm.channel; the channel is discovered from the message",
+    "source": "documented: aardwolf wiki, comm.channel",
+    "gmcp": [["comm.channel", {"chan": "gossip", "msg": "You gossip 'Testing'", "player": "Abelinc"}]],
+    "changed": ["chat"],
+    "expect": {"dialect": "aardwolf", "chat": {"seq": 1,
+      "channels": [{"name": "gossip", "caption": "gossip", "command": null}],
+      "messages": [{"seq": 1, "channel": "gossip", "from": "Abelinc", "text": "You gossip 'Testing'"}]}}
+  }
+]

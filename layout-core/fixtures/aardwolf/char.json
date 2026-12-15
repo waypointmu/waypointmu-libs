@@ -1,0 +1,33 @@
+[
+  {
+    "title": "char.vitals and char.maxstats arrive apart and make one vitals",
+    "source": "documented: aardwolf.com/wiki/index.php/Clients/GMCP",
+    "gmcp": [
+      ["char.vitals", {"hp": 100000, "mana": 90000, "moves": 41599}],
+      ["char.maxstats", {"maxhp": 50099, "maxmana": 50029, "maxmoves": 41629, "maxstr": 51, "maxint": 134, "maxwis": 50, "maxdex": 183, "maxcon": 99, "maxluck": 200}]
+    ],
+    "expect": {"dialect": "aardwolf",
+      "vitals": {"hp": 100000, "maxHp": 50099, "mp": 90000, "maxMp": 50029, "mv": 41599, "maxMv": 41629, "extra": {}},
+      "status": {"name": null, "level": null, "class": null, "race": null, "position": null, "enemy": null, "enemyPct": null, "extra": {"maxstr": 51, "maxint": 134, "maxwis": 50, "maxdex": 183, "maxcon": 99, "maxluck": 200}}}
+  },
+  {
+    "title": "char.base, char.status, char.worth merge into status",
+    "source": "documented: aardwolf.com/wiki/index.php/Clients/GMCP (char.base shortened)",
+    "gmcp": [
+      ["char.base", {"name": "Lasher", "class": "Warrior", "race": "Elf", "tier": 1, "level": 210}],
+      ["char.status", {"level": 210, "tnl": 1000, "hunger": 70, "thirst": 70, "align": 1867, "state": 8, "pos": "Fighting", "enemy": "an owl", "enemypct": 93}],
+      ["char.worth", {"gold": 23128310661, "qp": 5052186}]
+    ],
+    "expect": {"status": {"name": "Lasher", "level": 210, "class": "Warrior", "race": "Elf", "position": "Fighting", "enemy": "an owl", "enemyPct": 93,
+      "extra": {"tier": 1, "tnl": 1000, "hunger": 70, "thirst": 70, "align": 1867, "state": 8, "gold": 23128310661, "qp": 5052186}}}
+  },
+  {
+    "title": "the fight ends: an empty enemy clears the percentage",
+    "source": "assumed",
+    "gmcp": [
+      ["char.status", {"enemy": "an owl", "enemypct": 93}],
+      ["char.status", {"enemy": "", "enemypct": 0}]
+    ],
+    "expect": {"status": {"name": null, "level": null, "class": null, "race": null, "position": null, "enemy": null, "enemyPct": null, "extra": {}}}
+  }
+]

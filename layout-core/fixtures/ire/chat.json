@@ -1,0 +1,17 @@
+[
+  {
+    "title": "Comm.Channel.List then Text; a tell names the other party",
+    "source": "documented: nexus.ironrealms.com/GMCP; message texts assumed",
+    "gmcp": [
+      ["Comm.Channel.List", [{"name": "ct", "caption": "Some city", "command": "ct"}]],
+      ["Comm.Channel.Text", {"channel": "ct", "talker": "Tecton", "text": "(Some city): Tecton says, \"Hello.\""}],
+      ["Comm.Channel.Text", {"channel": "tell Jeremy", "talker": "Olad", "text": "You tell Jeremy, \"hi\""}]
+    ],
+    "expect": {"chat": {"seq": 2,
+      "channels": [{"name": "ct", "caption": "Some city", "command": "ct"}, {"name": "tell", "caption": "tell", "command": null}],
+      "messages": [
+        {"seq": 1, "channel": "ct", "from": "Tecton", "text": "(Some city): Tecton says, \"Hello.\""},
+        {"seq": 2, "channel": "tell", "from": "Olad", "text": "You tell Jeremy, \"hi\""}
+      ]}}
+  }
+]

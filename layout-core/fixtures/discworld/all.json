@@ -1,0 +1,26 @@
+[
+  {
+    "title": "char.vitals: guild points are the second bar",
+    "source": "assumed: the game's help page says hitpoints, guildpoints, xp, alignment and burden are sent but gives no key names",
+    "gmcp": [["char.vitals", {"hp": 1200, "maxhp": 1500, "gp": 300, "maxgp": 420, "xp": 98765, "alignment": "neutral", "burden": 12}]],
+    "changed": ["vitals"],
+    "expect": {"dialect": "discworld", "vitals": {"hp": 1200, "maxHp": 1500, "mp": 300, "maxMp": 420, "mv": null, "maxMv": null, "extra": {"xp": 98765, "alignment": "neutral", "burden": 12}}}
+  },
+  {
+    "title": "room.info with an identifier, then room.map and room.writtenmap",
+    "source": "assumed shapes; documented only as: name, identifier, status, visibility; a minimap string; a written map (discworld.starturtle.net help, concepts/gmcp)",
+    "gmcp": [
+      ["room.info", {"identifier": "abc123", "name": "Sator Square", "kind": "outside"}],
+      ["room.map", "+-@-+"],
+      ["room.writtenmap", "exits north and south"]
+    ],
+    "expect": {"dialect": "discworld", "room": {"id": "abc123", "name": "Sator Square", "area": "", "x": null, "y": null, "z": null, "terrain": "", "environment": "", "exits": {}, "details": [],
+      "extra": {"kind": "outside", "map": "+-@-+", "writtenmap": "exits north and south"}}}
+  },
+  {
+    "title": "char.info carries static character data",
+    "source": "assumed keys; documented only as guild and role information",
+    "gmcp": [["char.info", {"name": "Rincewind", "guild": "wizards"}]],
+    "expect": {"status": {"name": "Rincewind", "level": null, "class": null, "race": null, "position": null, "enemy": null, "enemyPct": null, "extra": {"guild": "wizards"}}}
+  }
+]
