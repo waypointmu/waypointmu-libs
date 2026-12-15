@@ -1,6 +1,35 @@
 # Waypoint Vitals (`waypointmu/waypoint-vitals`)
 
-HP, mana and moves bars, status and group cards for WaypointMU.
+A world package in JavaScript: one window with health, mana and moves, the character's status line,
+what you are fighting and your group, drawn from the GMCP an ordinary game sends.
 
-Base GMCP/MSDP through `layout-core`; art from `waypointmu/waypoint-art-kit`; colours from the client theme.
-JavaScript. Code not written yet.
+- Hidden until the game sends something for it. Each part appears only when the game sends it.
+- Bars ease to a new value. Health turns `warn` at half and `alert` at a quarter; colours are theme tones.
+- Closing the window keeps it closed until the next connection.
+- Steps aside when a GMCP+ world shows its own vitals (layout-core's `shouldYield("vitals")`) and comes back after.
+- Reads through layout-core: `Char.Vitals`, `Char.MaxStats`, `Char.Status`, `Char.Worth`, `Group`, `Char.Group` and the
+  other shapes it knows. No permissions are declared; it sends nothing to the game.
+
+## Files
+
+| Path | What it is |
+|---|---|
+| `scripts/js/main.js` | The window |
+| `scripts/js/view.js` | What it shows, worked out from the model (no host calls) |
+| `art/icon-*.mudart` | The three bar icons, cut from `waypoint-art-kit` by `tools/icons.py` (run it again after the kit changes) |
+| `sim/fight.gmcp.json` | A timeline for Studio's simulator: a fight, healing, then a group |
+
+There is no build step: the sources are what ships. It needs `cairn` (built into the client) and `layout-core`.
+
+## Trying and testing
+
+```sh
+node --test tests/*.test.mjs     # unit tests, no install
+tests/engine/run.sh              # loads the package in the engine's go-quickjs and feeds it GMCP
+tools/studio-preview.sh          # a copy that Studio's Run panel can open (see the script)
+```
+
+## Not done yet
+
+- The icons keep the art kit's default colours; the bars and text follow the client theme.
+- MSDP games: layout-core reads MSDP, but the client does not pass MSDP to packages yet.
