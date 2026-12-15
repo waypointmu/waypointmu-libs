@@ -16,7 +16,7 @@ what you are fighting and your group, drawn from the GMCP an ordinary game sends
 |---|---|
 | `scripts/js/main.js` | The window |
 | `scripts/js/view.js` | What it shows, worked out from the model (no host calls) |
-| `art/icon-*.mudart` | The three bar icons, cut from `waypoint-art-kit` by `tools/icons.py` (run it again after the kit changes) |
+| `scripts/js/look.js` | Colours from the client theme, and the three bar icons (the art kit's shapes, tinted by the theme) |
 | `sim/fight.gmcp.json` | A timeline for Studio's simulator: a fight, healing, then a group |
 
 There is no build step: the sources are what ships. It needs `cairn` (built into the client) and `layout-core`.
@@ -31,5 +31,5 @@ tools/studio-preview.sh          # a copy that Studio's Run panel can open (see 
 
 ## Not done yet
 
-- The icons keep the art kit's default colours; the bars and text follow the client theme.
+- The look (cards, rounded bars, icons) is CSS on the widgets, which the graphical client applies; a terminal draws the plain labels and gauges.
 - MSDP games: layout-core reads MSDP, but the client does not pass MSDP to packages yet.

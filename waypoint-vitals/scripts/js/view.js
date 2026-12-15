@@ -70,6 +70,37 @@ export function statusLines(status, vitals) {
   return { name, line: parts.join("  ·  ") };
 }
 
+/** The header: who the character is, apart from the numbers. Null when the game names nobody. */
+export function header(status, vitals) {
+  if (!status) return null;
+  const x = status.extra || {}, vx = (vitals && vitals.extra) || {};
+  const name = status.name ? String(status.name) : "";
+  const sub = [status.race, status.class].filter(Boolean).join(" ");
+  const level = status.level !== null && status.level !== undefined ? String(status.level) : "";
+  const chips = [];
+  const gold = num(pick(["gold", "money", "coins"], x, vx));
+  if (gold !== null) chips.push(commas(gold) + " gold");
+  const state = status.position || pick(["state", "status"], x);
+  if (state && !/^\d+$/.test(String(state))) chips.push(String(state));
+  if (!name && !sub && !level && !chips.length) return null;
+  return { name, sub, level, chips };
+}
+
+/** Experience: a bar when the game says how far the next level is, else what it does say. */
+export function experience(status, vitals) {
+  if (!status) return null;
+  const x = status.extra || {}, vx = (vitals && vitals.extra) || {};
+  const xp = num(pick(["xp", "exp", "experience"], x, vx));
+  const max = num(pick(["maxxp", "xpmax", "maxexp", "expmax"], x, vx));
+  const tnl = num(pick(["tnl", "nl"], x, vx));
+  const per = num(pick(["perlevel", "maxtnl", "tnlmax"], x, vx));
+  if (xp !== null && max !== null && max > 0) return { value: xp, max, text: commas(xp) + " / " + commas(max) };
+  if (tnl !== null && per !== null && per > 0) return { value: Math.max(0, per - tnl), max: per, text: commas(tnl) + " to level" };
+  if (xp !== null) return { value: null, max: null, text: commas(xp) + " xp" };
+  if (tnl !== null) return { value: null, max: null, text: commas(tnl) + " to level" };
+  return null;
+}
+
 export function target(status) {
   if (!status || !status.enemy) return null;
   let pct = num(status.enemyPct);
@@ -85,7 +116,7 @@ export function cards(group) {
     if (m.level !== null && m.level !== undefined) detail.push("lv " + m.level);
     if (lead) detail.push("leader");
     if (m.here === false) detail.push("elsewhere");
-    return { name: String(m.name), detail: detail.join("  ·  "), bars: bars(m) };
+    return { name: String(m.name), detail: detail.join("  ·  "), away: m.here === false, bars: bars(m) };
   });
 }
 
@@ -94,7 +125,7 @@ export function view(model) {
   const b = bars(model.vitals), t = target(model.status), g = cards(model.group);
   const s = statusLines(model.status, model.vitals);
   if (!b.length && !t && !g.length && !s.line) return null;
-  return { ...s, bars: b, target: t, group: g };
+  return { ...s, who: header(model.status, model.vitals), xp: experience(model.status, model.vitals), bars: b, target: t, group: g };
 }
 
 /** One frame of the gauge easing: a third of the way, and the last bit at once. */
