@@ -119,3 +119,75 @@ func TestWaypointVitalsInEngine(t *testing.T) {
 		}
 	}
 }
+
+// wpLoadYielding loads the package with a layout-core whose shouldYield the test turns on and off
+// (the headless host has no GMCP+ views to yield to).
+func wpLoadYielding(t *testing.T) *wpRig {
+	t.Helper()
+	dir := t.TempDir()
+	real, err := os.ReadFile(filepath.Join(os.Getenv("WP_LAYOUT_CORE"), "files", "lib", "layout-core.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(dir, "files", "lib"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	src := string(real)
+	for _, n := range []string{"shouldYield", "onYieldChange"} {
+		if !strings.Contains(src, "var "+n+" = ") {
+			t.Fatalf("layout-core has no %s to replace", n)
+		}
+		src = strings.Replace(src, "var "+n+" = ", "var "+n+"__real = ", 1)
+	}
+	src += `
+var __y = false, __fns = [], __on = false;
+function __listen() { if (__on) return; __on = true; wpmu.events.on("test.yield", (v) => { __y = v; __fns.forEach((f) => f(v)); }); }
+function shouldYield() { __listen(); return __y; }
+function onYieldChange(role, fn) { __listen(); __fns.push(fn); return () => {}; }
+`
+	if err := os.WriteFile(filepath.Join(dir, "files", "lib", "layout-core.js"), []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r := &rec{}
+	h, err := New(Options{Emit: r, Report: r.report, StorageDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(h.Close)
+	if _, err := h.Load(Spec{Dir: os.Getenv("WP_PKG_DIR"), Libraries: []gmcpkg.Library{{Name: "layout-core", Lang: "js",
+		Dir: filepath.Join(dir, "files"), Module: "lib/layout-core.js"}}}); err != nil {
+		t.Fatal(err)
+	}
+	return &wpRig{t, h, r}
+}
+
+func (g *wpRig) yield(on bool) {
+	g.t.Helper()
+	if err := g.h.do(func() { g.h.js.Raise(g.h.world, "test.yield", on) }); err != nil {
+		g.t.Fatal(err)
+	}
+}
+
+func (g *wpRig) gone(part string) {
+	g.t.Helper()
+	var s string
+	for range 50 {
+		time.Sleep(20 * time.Millisecond)
+		if s = g.tree(); !strings.Contains(s, part) {
+			return
+		}
+	}
+	g.t.Fatalf("still shows %q:\n%s", part, s)
+}
+
+func TestWaypointVitalsStepsAside(t *testing.T) {
+	g := wpLoadYielding(t)
+	g.gmcp("Char.Vitals", `{"hp":480,"maxhp":500}`)
+	g.wait("HP  480 / 500")
+	g.yield(true)
+	g.gone("gauge")
+	g.gmcp("Char.Vitals", `{"hp":300}`)
+	g.gone("gauge")
+	g.yield(false)
+	g.wait("/ 500")
+}

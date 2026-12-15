@@ -4,16 +4,61 @@
   "kind": "world",
   "version": "0.1.0",
   "title": "Waypoint Chat",
+  "description": "The game's channels in one window: a tab for each, unread counts, mute, pop-out windows and history, from GMCP Comm.Channel.",
+  "scope": "world",
+  "publisher": {
+    "name": "waypointmu"
+  },
+  "license": "GPL-3.0-or-later",
+  "attributes": {
+    "categories": [
+      "ui",
+      "js"
+    ]
+  },
   "targets": [
     {
       "platform": "waypointmu-client",
-      "versions": "*"
+      "versions": "*",
+      "sandbox": "enforced"
+    },
+    {
+      "platform": "waypointmu-engine",
+      "versions": "*",
+      "sandbox": "enforced"
     }
   ],
   "requires": [
     {
+      "id": "waypointmu/layout-core",
+      "version": "^0.1.0"
+    },
+    {
       "id": "waypointmu/waypoint-art-kit",
       "version": "^0.1.0"
+    }
+  ],
+  "permissions": [
+    {
+      "name": "lines",
+      "reason": "To keep a channel you chose to hide out of the main text"
+    }
+  ],
+  "entries": [
+    {
+      "lang": "js",
+      "file": "scripts/js/main.js",
+      "priority": 1,
+      "libraries": [
+        {
+          "id": "cairn",
+          "version": "^0.9"
+        },
+        {
+          "id": "layout-core",
+          "version": "^0.1"
+        }
+      ]
     }
   ]
 }
