@@ -1,0 +1,19 @@
+<!DOCTYPE html><meta charset=utf-8><body style="margin:0;background:#000;overflow:hidden"><canvas id=c width=1100 height=900></canvas>
+<script src=chrome.js></script><script src=pix.js></script><script src=tiles.js></script><script>
+const m=document.createElement('canvas');m.width=356;m.height=272;
+const q=new URLSearchParams(location.search);let TH=THEMES[q.get('theme')||'waypoint'];
+const C=document.getElementById('c'),G=C.getContext('2d');
+let cam=null;
+function frame(t,follow){THEME=TH;const tiles=q.get('mode')=='tiles';MODE=tiles?'Tiles':'Graphical RPG';const labels=(tiles?sceneTiles:sceneA)(m.getContext('2d',{willReadFrequently:true}),t,TH);
+ let z=1,cx=178,cy=136;
+ if(follow){const p=walkState(t)[0];z=1+.22*Math.min(1,t/2.5);const tx=p.x+8,ty=p.y;
+  if(!cam)cam=[178,136];cam[0]+=(tx-cam[0])*.06;cam[1]+=(ty-cam[1])*.06;
+  cx=Math.max(178/z,Math.min(356-178/z,cam[0]));cy=Math.max(136/z,Math.min(272-136/z,cam[1]));}
+ const v=document.createElement('canvas');v.width=1068;v.height=816;const vg=v.getContext('2d');vg.imageSmoothingEnabled=false;
+ const s=3*z;vg.drawImage(m,Math.round((178-cx*z)*3),Math.round((136-cy*z)*3),356*s,272*s);
+ chrome(G,v,'pixel');
+ G.save();rr(G,VX,VY,VW,VH,14);G.clip();
+ labels.forEach(l=>plate(G,VX+(l[0]-cx)*s+534,VY+(l[1]-cy)*s+408,l[2],l[3],l[4]));G.restore();
+ hud(G);}
+frame(+q.get('t')||0,false);
+</script>

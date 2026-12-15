@@ -1,0 +1,58 @@
+<!DOCTYPE html><meta charset=utf-8><body>
+<script src=pix.js></script><script src=tiles.js></script><script>
+// Renders every asset once with sentinel colours, so each pixel is known as (slot, shade).
+window.exportAll=function(){
+ const real=JSON.parse(JSON.stringify(P)),names=Object.keys(P);
+ const TOKSLOT={h:'hair',c:'cloth',p:'legs',k:'skin',b:'gear'},tokReal={};
+ for(const k in TOK){tokReal[k]={};for(const l in TOK[k].s){tokReal[k][l]=names.find(n=>P[n]===TOK[k].s[l]);}}
+ const sent=(id)=>[0,1,2,3,4].map(s=>'#'+(id+1).toString(16).padStart(2,'0')+(s*40).toString(16).padStart(2,'0')+'4d');
+ names.forEach((n,i)=>{P[n].splice(0,5,...sent(i));});
+ const tokIds={},letters=Object.keys(TOKSLOT);
+ letters.forEach((l,i)=>tokIds[l]=sent(100+i));
+ for(const k in TOK)for(const l in TOK[k].s)TOK[k].s[l]=tokIds[l];
+ oval=()=>{};shadow=()=>{};
+ chimney=(x,y,h)=>{for(let j=0;j<h;j++)for(let i=0;i<8;i++){let s=(j%3==2||(i+(j/3|0)*3)%5==4)?1:3;if(i>5)s--;px(x+i,y+j,P.stone[cl(s)]);}R_(x-1,y-2,10,3,P.stone[4]);R_(x+1,y-2,6,2,P.iron[0]);};
+ window.FLK=null;
+ const out={ramps:real,names,assets:[],seamless:{}};
+ function add(path,w,h,anchor,draw,extra){const c=document.createElement('canvas');c.width=w;c.height=h;g=c.getContext('2d',{willReadFrequently:true});draw();
+  const d=g.getImageData(0,0,w,h).data,pal=[],look={},px_=new Uint8Array(w*h);
+  for(let i=0;i<w*h;i++){const r=d[i*4],G_=d[i*4+1],b=d[i*4+2],a=d[i*4+3];if(a<250){continue;}
+   let key;if(b==0x4d&&G_%40==0&&G_<=160&&r>0&&(r<=names.length||(r>100&&r<=105))){const s=G_/40;
+     if(r>100){const l=letters[r-101],tk=extra.token;key=[TOKSLOT[l],s,tokReal[tk][l]];}else key=[(extra.rename||{})[names[r-1]]||names[r-1],s,names[r-1]];}
+   else key=['fixed','#'+[r,G_,b].map(v=>v.toString(16).padStart(2,'0')).join(''),null];
+   const kk=key.join('|');if(!(kk in look)){look[kk]=pal.length+1;pal.push(key);}px_[i]=look[kk];}
+  let bin='';for(let i=0;i<px_.length;i++)bin+=String.fromCharCode(px_[i]);
+  out.assets.push({path,w,h,anchor,pal,data:btoa(bin),extra});}
+ for(const k of ['cobble','flag','dirt','grass','sand','plank','water','cave','rock']){
+  add('terrain/'+k+'.png',64,64,[0,0],()=>fillT((x,y)=>T[k](x,y),0,0,64,64),{kind:'terrain',tiles:'xy'});
+  let bad=0;for(let y=0;y<64;y++)for(let x=0;x<64;x++){const v=T[k](x,y);if(v!==T[k](x+64,y)||v!==T[k](x,y+64))bad++;}out.seamless[k]=bad;}
+ const W='wall';
+ add('walls/edge-h.png',32,4,[0,2],()=>{for(let i=0;i<32;i++){const q=i%8==7;px(i,0,P.stone[q?2:4]);px(i,1,P.stone[q?1:3]);px(i,2,P.stone[q?1:2]);px(i,3,P.stone[0]);}},{kind:W,tiles:'x'});
+ add('walls/edge-v.png',3,32,[1,0],()=>{for(let j=0;j<32;j++){const q=j%8==7;px(0,j,P.stone[q?2:4]);px(1,j,P.stone[q?1:3]);px(2,j,P.stone[q?0:1]);}},{kind:W,tiles:'y'});
+ add('walls/door-h.png',32,4,[0,2],()=>{R_(0,0,7,4,P.stone[3]);R_(25,0,7,4,P.stone[3]);R_(7,1,18,3,P.gold[3]);R_(7,0,18,1,P.gold[4]);},{kind:W,rename:{gold:'door'},theme:{door:'warn'}});
+ add('walls/door-v.png',3,32,[1,0],()=>{R_(0,0,3,7,P.stone[3]);R_(0,25,3,7,P.stone[3]);R_(0,7,2,18,P.gold[3]);R_(2,7,1,18,P.gold[4]);},{kind:W,rename:{gold:'door'},theme:{door:'warn'}});
+ for(const s of ['stone','frame','plaster','board'])add('walls/face-'+s+'.png',96,38,[0,38],()=>wall(0,0,96,38,s),{kind:W});
+ add('structures/door-arched.png',20,29,[10,26],()=>door(3,0,14,26),{kind:'structure'});
+ add('structures/door-square.png',20,29,[10,26],()=>door(3,0,14,26,false),{kind:'structure'});
+ add('structures/stairs.png',36,26,[18,24],()=>stairs(4,3,28,4),{kind:'structure'});
+ const ren={tavern:{roofA:'roof'},chandler:{roofB:'roof'},bakery:{roofC:'roof'},boathouse:{roofD:'roof'}};
+ const dim={tavern:[92,78],chandler:[84,80],bakery:[78,72],boathouse:[70,67]};
+ for(const k in dim)add('buildings/'+k+'.png',dim[k][0]+6,dim[k][1]+10,[dim[k][0]/2+3,dim[k][1]+8],()=>house(k,3,8),{kind:'building',rename:ren[k]});
+ add('nature/oak.png',66,66,[33,63],()=>tree(33,63,1,0),{kind:'nature'});
+ add('nature/pine.png',56,68,[28,65],()=>tree(28,65,1,1),{kind:'nature'});
+ add('nature/bush.png',30,18,[15,15],()=>bush(15,11),{kind:'nature'});
+ add('props/crate.png',18,21,[9,19],()=>crate(2,5,14),{kind:'prop'});
+ add('props/barrel.png',18,23,[9,20],()=>barrel(3,3),{kind:'prop'});
+ add('props/lamp.png',17,63,[8,61],()=>lamp(7,61),{kind:'prop',light:{at:[7,16],radius:84}});
+ add('props/stall.png',80,58,[38,56],()=>stall(7,9),{kind:'prop'});
+ add('props/fountain.png',54,69,[27,56],()=>well(27,34),{kind:'prop'});
+ add('props/boat.png',42,61,[21,58],()=>boat(0,0),{kind:'prop',rename:{roofB:'hull'}});
+ add('props/mooring-post.png',15,24,[7,17],()=>post(7,16),{kind:'prop'});
+ add('props/net.png',36,22,[17,20],()=>net(1,1),{kind:'prop'});
+ add('props/cat.png',16,14,[6,12],()=>cat(1,3,0),{kind:'prop'});
+ const toks={you:'ranger',smith:'smith',mage:'mage',keeper:'shopkeeper',guard:'guard',crab:'tide-crab'};
+ for(const k in toks){const w=Math.max(...TOK[k].rows.map(r=>r.length)),h=TOK[k].rows.length;
+  add('tokens/'+toks[k]+'.png',w+2,h+4,[w/2+1,h+2],()=>token(k,1,2),{kind:'token',token:k,
+   rig:{frames:4,fps:7,legRows:[h+2-(k=='crab'?5:4),h+3],splitX:(w>>1)+1,lift:2,bodyBob:[0,-1,0,-1],idleBreathPx:1}});}
+ return out;};
+</script>
