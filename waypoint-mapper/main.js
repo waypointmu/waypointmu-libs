@@ -1,0 +1,291 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Waypoint Mapper: an automap from GMCP and MSDP room data, drawn in a Map window.
+
+import { createStore, shouldYield } from "layout-core";
+import { MapData, DOOR } from "./lib/mapdata.js";
+import { createPersist } from "./lib/persist.js";
+import { createTracker } from "./lib/place.js";
+import { createWalker } from "./lib/walker.js";
+import { parseSpeedwalk } from "./lib/speedwalk.js";
+import { importMudlet, exportMudlet } from "./lib/mudlet.js";
+import { createUI } from "./lib/ui.js";
+import { direction, exitKey, OFFSETS } from "./lib/dirs.js";
+
+const ART = "art/map-kit.mudart";
+
+export function start(api) {
+  let map = new MapData();
+  const getMap = () => map;
+  const persist = createPersist(wpmu, getMap);
+  const tracker = createTracker(getMap);
+  const store = createStore();
+  const warn = (e) => api.log("warn", `waypoint-mapper: ${e && e.stack ? `${e}\n${e.stack}` : e}`);
+
+  const send = (command) => {
+    tracker.sent(command);
+    api.send(command);
+  };
+  const say = (text) => {
+    api.log("info", `mapper: ${text}`);
+    try { ui.say(text); } catch (e) { warn(e); }
+  };
+
+  let art = null;
+  try { if (api.read(ART)?.text) art = ART; } catch { /* drawn without art */ }
+
+  const walker = createWalker({
+    getMap, here: () => tracker.here(), send, say, timer: wpmu.timer,
+    onChange: () => { try { ui.highlight(walker.route()); } catch (e) { warn(e); } },
+  });
+
+  let typed = null; // a running /mapper walk: { steps, i, clock }
+  function stopTyped() {
+    if (!typed) return false;
+    wpmu.timer.cancel(typed.clock);
+    typed = null;
+    return true;
+  }
+  function speedwalk(text) {
+    const p = parseSpeedwalk(text);
+    if (p.error) { say(`Nothing sent: ${p.error}.`); return; }
+    stopTyped();
+    walker.cancel(null);
+    typed = { steps: p.steps, i: 0, clock: null };
+    const next = () => {
+      send(typed.steps[typed.i++]);
+      if (typed.i >= typed.steps.length) { typed = null; return; }
+      typed.clock = wpmu.timer.after(150, next);
+    };
+    say(`Speedwalk: ${p.steps.length} step${p.steps.length === 1 ? "" : "s"}.`);
+    next();
+  }
+
+  function after(label) {
+    redraw();
+    persist.touch();
+    if (label) say(label);
+  }
+  function redraw() {
+    ui.show(tracker.here(), store.model(), map.takeChanged());
+  }
+
+  let recording = null; // /mapper exit <command>: { from, command, clock }
+
+  const actions = {
+    modeChanged(m) { wpmu.store.kv.set("mode", m).catch(warn); },
+    walk(id) { stopTyped(); walker.start(id); },
+    stop() {
+      const a = stopTyped(), b = walker.cancel();
+      say(a || b ? "Walk cancelled." : "Not walking.");
+    },
+    note(id, text) { map.edit("note", () => map.update(id, { note: text })); after(text ? "Note saved." : "Note removed."); },
+    color(id, color) { map.edit("colour", () => map.update(id, { color })); after("Colour set."); },
+    symbol(id, symbol) { map.edit("symbol", () => map.update(id, { symbol: [...symbol].slice(0, 3).join("") })); after("Symbol set."); },
+    lockRoom(id) {
+      const locked = !map.get(id)?.locked;
+      map.edit("lock room", () => map.update(id, { locked }));
+      after(locked ? "Room locked: routes will avoid it." : "Room unlocked.");
+      ui.refreshMenu();
+    },
+    cycleDoor(id, key) {
+      const x = map.get(id)?.exits[key];
+      if (!x) return;
+      const door = ((x.locked ? 3 : x.door) + 1) % 4;
+      map.edit("door", () => map.setExit(id, key, { door, locked: false }));
+      after(`Exit ${key}: ${Object.keys(DOOR)[door] === "none" ? "no door" : Object.keys(DOOR)[door]}.`);
+      ui.refreshMenu();
+    },
+    remove(id) {
+      map.edit("delete room", () => map.remove(id));
+      if (tracker.here() === id) tracker.setHere(null);
+      after("Room deleted. /mapper undo brings it back.");
+    },
+  };
+
+  const ui = createUI({ raw: wpmu.ui._raw, getMap, actions, art });
+
+  function pick(text) {
+    const t = text.trim();
+    if (!t) return tracker.here();
+    if (map.get(t)) return t;
+    const hits = map.find(t, 10);
+    if (hits.length === 1) return hits[0].id;
+    say(hits.length ? `Several rooms match: ${hits.map((r) => `#${r.id} ${r.name}`).join(", ")}` : `No room matches "${t}".`);
+    return null;
+  }
+  function room() {
+    const id = tracker.here();
+    if (id === null || !map.get(id)) { say("The mapper does not know which room you are in yet."); return null; }
+    return id;
+  }
+  const safeName = (name, fallback) => {
+    const n = (name || fallback).trim();
+    return /^[\w][\w. -]*$/.test(n) ? n : null;
+  };
+
+  const commands = {
+    async help() {
+      say("/mapper walk 3n2e s | goto <room> | stop | find <text> | note <text> | colour <#hex> | symbol <text> | weight <n> | lock [exit] | unlock [exit] | door <exit> none|open|closed|locked | exit <command> | move <dir> | here <room> | delete [room] | undo | mode nodes|plain|tiles|rpg | zoom in|out | floor up|down | centre | show | save | export [mudlet] [file] | import <file>");
+    },
+    async show() { ui.open(); },
+    async walk(rest) { speedwalk(rest); },
+    async goto(rest) { const id = rest.trim() ? pick(rest) : null; if (id) actions.walk(id); },
+    async stop() { actions.stop(); },
+    async find(rest) {
+      const hits = rest.trim() ? map.find(rest.trim(), 20) : [];
+      ui.highlight(hits.map((r) => r.id));
+      say(hits.length ? hits.map((r) => `#${r.id} ${r.name}${r.area ? ` (${r.area})` : ""}`).join("\n") : "No rooms found.");
+    },
+    async note(rest) { const id = room(); if (id) actions.note(id, rest.trim()); },
+    async colour(rest) {
+      const id = room(), c = rest.trim();
+      if (!id) return;
+      if (c && !/^#[0-9a-f]{6}$/i.test(c)) { say("A colour is #rrggbb, or nothing for the terrain's colour."); return; }
+      actions.color(id, c);
+    },
+    async color(rest) { return commands.colour(rest); },
+    async symbol(rest) { const id = room(); if (id) actions.symbol(id, rest.trim()); },
+    async weight(rest) {
+      const id = room(), n = Number(rest);
+      if (!id) return;
+      if (!(n > 0)) { say("A weight is a number above 0."); return; }
+      map.edit("weight", () => map.update(id, { weight: n }));
+      after(`Room weight ${n}.`);
+    },
+    async lock(rest) { lockIt(rest, true); },
+    async unlock(rest) { lockIt(rest, false); },
+    async door(rest) {
+      const id = room();
+      const m = /^(.+)\s+(none|open|closed|locked)$/.exec(rest.trim());
+      if (!id) return;
+      if (!m || !map.get(id).exits[exitKey(m[1])]) { say("Use: /mapper door <exit> none|open|closed|locked"); return; }
+      map.edit("door", () => map.setExit(id, m[1], { door: DOOR[m[2]] }));
+      after(`Exit ${m[1]}: ${m[2]}.`);
+    },
+    async exit(rest) {
+      const id = room(), command = rest.trim();
+      if (!id) return;
+      if (!command) { say("Use: /mapper exit <command>, for example /mapper exit enter portal"); return; }
+      if (recording) wpmu.timer.cancel(recording.clock);
+      recording = { from: id, command, clock: wpmu.timer.after(10000, () => { recording = null; say(`No new room after "${command}": nothing recorded.`); }) };
+      api.send(command);
+    },
+    async move(rest) {
+      const id = room(), d = direction(rest);
+      if (!id) return;
+      if (!d || !OFFSETS[d]) { say("Use: /mapper move n|ne|e|se|s|sw|w|nw|u|d"); return; }
+      const r = map.get(id), o = OFFSETS[d];
+      map.edit("move room", () => map.update(id, { x: r.x + o[0], y: r.y + o[1], z: r.z + o[2], pos: "user" }));
+      after("Room moved.");
+    },
+    async here(rest) {
+      const id = pick(rest);
+      if (!id) return;
+      walker.cancel(null);
+      tracker.setHere(id);
+      after(`You are in #${id}.`);
+    },
+    async delete(rest) { const id = rest.trim() ? pick(rest) : room(); if (id) actions.remove(id); },
+    async undo() { const what = map.undo(); after(what ? `Undone: ${what}.` : "Nothing to undo."); },
+    async mode(rest) { if (!ui.mode(rest.trim().toLowerCase())) say("Modes: nodes, plain, tiles, rpg."); },
+    async zoom(rest) { ui.zoom(rest.trim() === "out" ? 1 / 1.25 : 1.25); },
+    async floor(rest) { ui.floor(rest.trim() === "down" ? -1 : 1); },
+    async centre() { ui.recentre(); },
+    async center() { ui.recentre(); },
+    async save() { await persist.flush(); say(`Map saved: ${map.size} rooms.`); },
+    async export(rest) {
+      const m = /^mudlet\b\s*(.*)$/i.exec(rest.trim());
+      const name = safeName(m ? m[1] : rest, m ? "map-mudlet.json" : "map-export.json");
+      if (!name) { say("Give a plain file name, for example /mapper export mudlet town.json"); return; }
+      await wpmu.fs.write(name, JSON.stringify(m ? exportMudlet(map) : map.toJSON()));
+      say(`Exported ${map.size} rooms to ${name} in the mapper's folder for this world.`);
+    },
+    async import(rest) {
+      const name = safeName(rest.trim(), "");
+      if (!name) { say("Put the file in the mapper's folder for this world, then: /mapper import town.json"); return; }
+      let doc;
+      try { doc = JSON.parse(await wpmu.fs.read(name)); } catch (e) { say(`Cannot read ${name}: ${e.message ?? e}`); return; }
+      try {
+        if (Array.isArray(doc.areas)) {
+          const r = importMudlet(map, doc);
+          after(`Imported ${r.rooms} rooms in ${r.areas} areas${r.skipped ? `, ${r.skipped} skipped` : ""}. /mapper undo takes them out.`);
+        } else {
+          const other = MapData.fromJSON(doc);
+          map.edit("import", () => { for (const r of other.rooms.values()) map.add(r); });
+          after(`Imported ${other.size} rooms. /mapper undo takes them out.`);
+        }
+      } catch (e) { say(`Not imported: ${e.message ?? e}`); }
+    },
+  };
+
+  function lockIt(rest, locked) {
+    const id = room();
+    if (!id) return;
+    const key = rest.trim();
+    if (!key) {
+      map.edit("lock room", () => map.update(id, { locked }));
+      after(locked ? "Room locked: routes will avoid it." : "Room unlocked.");
+    } else if (map.get(id).exits[exitKey(key)]) {
+      map.edit("lock exit", () => map.setExit(id, key, locked ? { locked: true } : { locked: false, door: map.get(id).exits[exitKey(key)].door === 3 ? 2 : map.get(id).exits[exitKey(key)].door }));
+      after(`Exit ${key} ${locked ? "locked" : "unlocked"}.`);
+    } else say(`This room has no exit "${key}".`);
+  }
+
+  async function command(rest) {
+    const t = String(rest ?? "").trim();
+    if (!t) { ui.open(); return; }
+    const m = /^(\S+)\s*([\s\S]*)$/.exec(t);
+    const fn = Object.prototype.hasOwnProperty.call(commands, m[1].toLowerCase()) ? commands[m[1].toLowerCase()] : null;
+    if (!fn) { say(`Unknown mapper command "${m[1]}". Try /mapper help.`); return; }
+    try { await fn(m[2]); } catch (e) { warn(e); say(String(e.message ?? e)); }
+  }
+
+  const optional = (what, fn) => { try { fn(); } catch (e) { warn(`${what}: ${e}`); } };
+  optional("commands", () => {
+    api.on("command", "/mapper", (rest) => { command(rest); });
+    api.on("command", "mapper", (rest) => { command(rest); });
+  });
+  // what the player types is how a game that sends no room numbers is mapped
+  optional("input", () => api.on("input", (line) => {
+    if (direction(line)) tracker.sent(line);
+  }));
+  api.on("connect", () => { tracker.reset(); walker.cancel(null); stopTyped(); });
+  api.on("disconnect", () => { walker.cancel(null); stopTyped(); persist.flush().catch(warn); });
+  api.on("disable", () => { persist.flush().catch(warn); });
+  optional("wrongdir", () => {
+    for (const name of ["Room.WrongDir", "room.wrongdir"]) {
+      wpmu.gmcp.on(name, () => {
+        tracker.moveFailed();
+        stopTyped();
+        walker.failed("the game says there is no exit that way.");
+      });
+    }
+  });
+
+  function onRoom(seen) {
+    if (!seen || shouldYield("map")) return;
+    const before = tracker.here();
+    const res = tracker.room(seen);
+    if (!res) return;
+    if (recording && res.id !== recording.from) {
+      const { from, command: cmd, clock } = recording;
+      recording = null;
+      wpmu.timer.cancel(clock);
+      map.edit("record exit", () => map.setExit(from, cmd, { to: res.id, special: true }));
+      say(`Recorded: ${cmd} leads to ${map.get(res.id).name || res.id}.`);
+    }
+    ui.open();
+    redraw();
+    if (map.rev) persist.touch();
+    if (res.id !== before) walker.arrived(res.id);
+  }
+
+  Promise.all([persist.load(), wpmu.store.kv.get("mode").catch(() => null)]).then(([loaded, mode]) => {
+    map = loaded;
+    if (typeof mode === "string") ui.setMode(mode);
+    store.on("room", (r) => { try { onRoom(r); } catch (e) { warn(e); } });
+    store.on("players", () => { if (tracker.here() !== null) redraw(); });
+    store.on("group", () => { if (tracker.here() !== null) redraw(); });
+    store.start();
+  }, warn);
+}

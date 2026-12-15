@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The mapview scene of one area, derived from the map. Every view mode draws from the same
+// entries: Nodes uses rooms and links; Plain and Tiles use material and sides; all of them get
+// exits and doors. Map y grows north; the scene's y grows down.
+
+import { OFFSETS } from "./dirs.js";
+import { fillFor, kitFor, materialFor } from "./terrain.js";
+
+export const MODES = ["nodes", "plain", "tiles", "rpg"];
+const CARDINAL = ["n", "e", "s", "w"];
+
+/** 2 bits per side, n e s w from the low bits: 0 wall, 1 open, 2 closed door, 3 locked door. */
+export function sidesOf(map, r) {
+  let sides = 0;
+  CARDINAL.forEach((d, i) => {
+    const x = r.exits[d];
+    if (!x) return;
+    let door = x.locked ? 3 : x.door;
+    const o = x.to === null ? null : map.get(x.to);
+    const back = o?.exits[{ n: "s", e: "w", s: "n", w: "e" }[d]];
+    if (back && back.to === r.id) door = Math.max(door, back.locked ? 3 : back.door);
+    sides |= (door >= 2 ? door : 1) << (2 * i);
+  });
+  return sides;
+}
+
+export function roomEntry(map, r, opts = {}) {
+  const material = materialFor(r.terrain);
+  const exits = {}, doors = {}, states = [];
+  let locked = r.locked;
+  for (const [k, x] of Object.entries(r.exits)) {
+    exits[k] = x.to ?? "";
+    const door = x.locked ? 3 : x.door;
+    if (door) doors[k] = ["", "open", "closed", "locked"][door];
+    if (door === 3) locked = true;
+  }
+  if (locked) states.push("locked");
+  if (!r.visited) states.push("unseen");
+  if (r.note) states.push("note");
+  const e = {
+    id: r.id, x: r.x, y: -r.y, z: r.z, name: r.name, terrain: material, material,
+    sides: sidesOf(map, r), exits, doors, states, slots: { fill: r.color || fillFor(material) },
+  };
+  if (opts.art) e.symbol = `room.${kitFor(material)}`;
+  if (r.symbol) e.label = r.symbol;
+  else if (r.exits.u && r.exits.d) e.label = "↕";
+  else if (r.exits.u) e.label = "▲";
+  else if (r.exits.d) e.label = "▼";
+  return e;
+}
+
+const linkId = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+
+/** The links of a room to placed rooms of its own area and floor. */
+export function linksOf(map, r) {
+  const out = [];
+  for (const [k, x] of Object.entries(r.exits)) {
+    if (x.to === null || k === "u" || k === "d") continue;
+    const o = map.get(x.to);
+    if (!o || o.x === null || o.area !== r.area || o.z !== r.z || o.id === r.id) continue;
+    const door = x.locked ? 3 : x.door;
+    out.push({ id: linkId(r.id, o.id), from: r.id, to: o.id, dir: k,
+      slots: door >= 2 ? { door: door === 3 ? "locked" : "closed" } : {},
+      ...(OFFSETS[k] ? {} : { special: true }) });
+  }
+  return out;
+}
+
+export function areaScene(map, area, opts = {}) {
+  const rooms = [], links = new Map();
+  for (const id of map.areas.get(area) ?? []) {
+    const r = map.get(id);
+    if (r.x === null) continue;
+    rooms.push(roomEntry(map, r, opts));
+    for (const l of linksOf(map, r)) if (!links.has(l.id)) links.set(l.id, l);
+  }
+  return { cell: 34, rooms, links: [...links.values()] };
+}
+
+/** The change to a loaded area scene for the rooms in `ids` (changed or removed). */
+export function areaPatch(map, area, ids, shown, opts = {}) {
+  const set = new Map(), remove = [], links = new Map();
+  const touch = (r) => {
+    set.set(r.id, roomEntry(map, r, opts));
+    for (const l of linksOf(map, r)) links.set(l.id, l);
+  };
+  for (const id of ids) {
+    const r = map.get(id);
+    if (r && r.area === area && r.x !== null) {
+      touch(r);
+      // a neighbour's walls can change with this room's doors
+      for (const x of Object.values(r.exits)) {
+        const o = x.to === null ? null : map.get(x.to);
+        if (o && o.area === area && o.x !== null && !set.has(o.id)) touch(o);
+      }
+    } else if (shown.has(id)) remove.push(id);
+  }
+  return { rooms: { set: [...set.values()], remove }, links: { set: [...links.values()], remove: [] } };
+}
+
+export function markersFor(map, hereId, model, opts = {}) {
+  const out = [];
+  if (hereId === null || !map.get(hereId)) return out;
+  const art = (id) => (opts.art ? { symbol: id } : {});
+  const me = String(model?.status?.name ?? "").toLowerCase();
+  const party = (model?.group?.members ?? []).filter((p) => p.here !== false && String(p.name ?? "").toLowerCase() !== me);
+  const players = model?.players ?? [];
+  if (players.length) out.push({ id: "players", room: hereId, color: "#d8a13a", count: players.length, name: players.map((p) => p.name).join(", "), ...art("marker.player") });
+  if (party.length) out.push({ id: "group", room: hereId, color: "#4aa3df", count: party.length, name: party.map((p) => p.name).join(", "), ...art("marker.party") });
+  out.push({ id: "you", room: hereId, color: "accent", count: 1, name: "You", ...art("marker.you") });
+  return out;
+}
