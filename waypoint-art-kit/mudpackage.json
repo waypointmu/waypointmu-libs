@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "waypointmu/waypoint-art-kit",
+  "kind": "library",
+  "version": "0.1.0",
+  "title": "Waypoint Art Kit",
+  "attributes": {
+    "role": "art"
+  }
+}

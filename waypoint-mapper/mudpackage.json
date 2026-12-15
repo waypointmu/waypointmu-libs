@@ -9,5 +9,11 @@
       "platform": "waypointmu-client",
       "versions": "*"
     }
+  ],
+  "requires": [
+    {
+      "id": "waypointmu/waypoint-art-kit",
+      "versions": "^0.1.0"
+    }
   ]
 }
