@@ -196,6 +196,11 @@ func TestMapperDrawsTheEvenniaTour(t *testing.T) {
 	}
 	t.Logf("%d room messages drawn; most rooms per area %v", rooms, byArea)
 
+	n, _ := m.node("m")
+	if art, _ := n.Props["art"].(map[string]ui.Value); art["room.city"] == nil || art["marker.you"] == nil {
+		t.Fatalf("the kit's symbols are not on the mapview: %d symbols", len(art))
+	}
+
 	// autosave, per world
 	m.wait(3 * time.Second)
 	var saved string
@@ -357,5 +362,61 @@ func TestMapperWalksMenusAndCommands(t *testing.T) {
 	m.wait(time.Second)
 	if !strings.Contains(m.text("status"), "Imported 30 rooms in 3 areas") {
 		t.Fatalf("import: %q\nlog:\n%s", m.text("status"), strings.Join(m.logs, "\n"))
+	}
+}
+
+// A game that sends room names and exit directions but no numbers or coordinates is mapped from
+// the directions the player types, and a portal is recorded by walking it.
+func TestMapperMapsFromTypedDirectionsAndRecordsAPortal(t *testing.T) {
+	m := newMapperRig(t, t.TempDir())
+	info := func(name string, exits ...string) map[string]any {
+		ex := map[string]any{}
+		for _, e := range exits {
+			ex[e] = nil
+		}
+		return map[string]any{"name": name, "area": "Plain", "exits": ex}
+	}
+	m.feed("Room.Info", info("Square", "n"))
+	m.wait(time.Second)
+	m.typed("n")
+	m.feed("Room.Info", info("Road", "s", "e"))
+	m.wait(time.Second)
+	m.typed("e")
+	m.feed("Room.Info", info("Orchard", "w"))
+	m.wait(time.Second)
+	at := map[string][2]float64{}
+	for _, r := range m.list("rooms") {
+		at[r["name"].(string)] = [2]float64{r["x"].(float64), r["y"].(float64)}
+	}
+	want := map[string][2]float64{"Square": {0, 0}, "Road": {0, -1}, "Orchard": {1, -1}}
+	if len(at) != 3 || at["Square"] != want["Square"] || at["Road"] != want["Road"] || at["Orchard"] != want["Orchard"] {
+		t.Fatalf("placed %v, want %v; log:\n%s", at, want, strings.Join(m.logs, "\n"))
+	}
+	m.sent = nil
+	m.typed("/mapper exit touch mirror")
+	if strings.Join(m.sent, ",") != "touch mirror" {
+		t.Fatalf("recording sent %v", m.sent)
+	}
+	m.feed("Room.Info", map[string]any{"num": 99, "name": "Mirror Hall", "area": "Plain", "exits": map[string]any{}})
+	m.wait(time.Second)
+	if !strings.Contains(m.text("status"), "Recorded: touch mirror leads to Mirror Hall") {
+		t.Fatalf("status %q", m.text("status"))
+	}
+}
+
+func TestMapperKeepsTheModeForTheWorld(t *testing.T) {
+	root := t.TempDir()
+	m := newMapperRig(t, root)
+	room := map[string]any{"num": 1, "name": "Square", "area": "T", "exits": map[string]any{}}
+	m.feed("Room.Info", room)
+	m.wait(time.Second)
+	m.emit("mode-tiles", "click", nil)
+	m.wait(time.Second)
+	again := newMapperRig(t, root)
+	again.feed("Room.Info", room)
+	again.wait(time.Second)
+	n, _ := again.node("m")
+	if v, _ := n.Props["view"].(map[string]ui.Value); v["mode"] != "tiles" {
+		t.Fatalf("view in a new session: %v", n.Props["view"])
 	}
 }

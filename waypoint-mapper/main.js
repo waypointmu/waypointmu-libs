@@ -9,9 +9,11 @@ import { createWalker } from "./lib/walker.js";
 import { parseSpeedwalk } from "./lib/speedwalk.js";
 import { importMudlet, exportMudlet } from "./lib/mudlet.js";
 import { createUI } from "./lib/ui.js";
+import { relayout } from "./lib/relayout.js";
+import { route } from "./lib/path.js";
 import { direction, exitKey, OFFSETS } from "./lib/dirs.js";
 
-const ART = "art/map-kit.mudart";
+const ART = "art/map-symbols.mudart";
 
 export function start(api) {
   let map = new MapData();
@@ -31,7 +33,7 @@ export function start(api) {
   };
 
   let art = null;
-  try { if (api.read(ART)?.text) art = ART; } catch { /* drawn without art */ }
+  try { if (typeof api.read(ART) === "string") art = ART; } catch { /* drawn without art */ }
 
   const walker = createWalker({
     getMap, here: () => tracker.here(), send, say, timer: wpmu.timer,
@@ -95,6 +97,19 @@ export function start(api) {
       after(`Exit ${key}: ${Object.keys(DOOR)[door] === "none" ? "no door" : Object.keys(DOOR)[door]}.`);
       ui.refreshMenu();
     },
+    move(id, d) {
+      const r = map.get(id), o = OFFSETS[d];
+      if (!r || !o || r.x === null) return;
+      map.edit("move room", () => map.update(id, { x: r.x + o[0], y: r.y + o[1], z: r.z + o[2], pos: "user" }));
+      after("Room moved.");
+    },
+    undo() { const what = map.undo(); after(what ? `Undone: ${what}.` : "Nothing to undo."); },
+    preview(id) {
+      if (walker.walking()) return;
+      const from = tracker.here();
+      const steps = id !== null && from !== null && map.size < 5000 ? route(map, from, id) : null;
+      ui.highlight(steps ? steps.map((s) => s.to) : []);
+    },
     remove(id) {
       map.edit("delete room", () => map.remove(id));
       if (tracker.here() === id) tracker.setHere(null);
@@ -125,7 +140,7 @@ export function start(api) {
 
   const commands = {
     async help() {
-      say("/mapper walk 3n2e s | goto <room> | stop | find <text> | note <text> | colour <#hex> | symbol <text> | weight <n> | lock [exit] | unlock [exit] | door <exit> none|open|closed|locked | exit <command> | move <dir> | here <room> | delete [room] | undo | mode nodes|plain|tiles|rpg | zoom in|out | floor up|down | centre | show | save | export [mudlet] [file] | import <file>");
+      say("/mapper walk 3n2e s | goto <room> | stop | find <text> | note <text> | colour <#hex> | symbol <text> | weight <n> [exit] | link <exit> > <room> | unlink <exit> | flag <name> | relayout | lock [exit] | unlock [exit] | door <exit> none|open|closed|locked | exit <command> | move <dir> | here <room> | delete [room] | undo | mode nodes|plain|tiles|rpg | zoom in|out | floor up|down | centre | show | save | export [mudlet] [file] | import <file>");
     },
     async show() { ui.open(); },
     async walk(rest) { speedwalk(rest); },
@@ -146,9 +161,15 @@ export function start(api) {
     async color(rest) { return commands.colour(rest); },
     async symbol(rest) { const id = room(); if (id) actions.symbol(id, rest.trim()); },
     async weight(rest) {
-      const id = room(), n = Number(rest);
+      const id = room(), m = /^(\S+)\s*(.*)$/.exec(rest.trim()), n = Number(m?.[1]);
       if (!id) return;
-      if (!(n > 0)) { say("A weight is a number above 0."); return; }
+      if (!(n > 0)) { say("Use: /mapper weight <number above 0> [exit]"); return; }
+      if (m[2]) {
+        if (!map.get(id).exits[exitKey(m[2])]) { say(`This room has no exit "${m[2]}".`); return; }
+        map.edit("weight", () => map.setExit(id, m[2], { weight: n }));
+        after(`Exit ${m[2]} weight ${n}.`);
+        return;
+      }
       map.edit("weight", () => map.update(id, { weight: n }));
       after(`Room weight ${n}.`);
     },
@@ -174,9 +195,38 @@ export function start(api) {
       const id = room(), d = direction(rest);
       if (!id) return;
       if (!d || !OFFSETS[d]) { say("Use: /mapper move n|ne|e|se|s|sw|w|nw|u|d"); return; }
-      const r = map.get(id), o = OFFSETS[d];
-      map.edit("move room", () => map.update(id, { x: r.x + o[0], y: r.y + o[1], z: r.z + o[2], pos: "user" }));
-      after("Room moved.");
+      actions.move(id, d);
+    },
+    async link(rest) {
+      const id = room();
+      if (!id) return;
+      const m = /^(.+?)\s*>\s*(.+)$/.exec(rest.trim());
+      if (!m) { say("Use: /mapper link <exit or command> > <room number or name>"); return; }
+      const to = pick(m[2]);
+      if (!to) return;
+      map.edit("link", () => map.setExit(id, m[1], { to, ...(direction(m[1]) ? {} : { special: true }) }));
+      after(`Exit ${m[1]} leads to #${to}.`);
+    },
+    async unlink(rest) {
+      const id = room(), key = rest.trim();
+      if (!id) return;
+      if (!key || !map.get(id).exits[exitKey(key)]) { say(`This room has no exit "${key}".`); return; }
+      map.edit("unlink", () => map.removeExit(id, key));
+      after(`Exit ${key} removed.`);
+    },
+    async flag(rest) {
+      const id = room(), f = rest.trim();
+      if (!id) return;
+      if (!f) { say(`Flags: ${map.get(id).flags.join(", ") || "none"}`); return; }
+      const had = map.get(id).flags.includes(f);
+      map.edit("flag", () => map.update(id, { flags: had ? map.get(id).flags.filter((x) => x !== f) : [...map.get(id).flags, f] }));
+      after(`Flag ${f} ${had ? "removed" : "set"}.`);
+    },
+    async relayout() {
+      const id = room();
+      if (!id) return;
+      const moved = map.edit("relayout", () => relayout(map, id));
+      after(`${moved} room${moved === 1 ? "" : "s"} moved. /mapper undo puts them back.`);
     },
     async here(rest) {
       const id = pick(rest);
@@ -186,7 +236,7 @@ export function start(api) {
       after(`You are in #${id}.`);
     },
     async delete(rest) { const id = rest.trim() ? pick(rest) : room(); if (id) actions.remove(id); },
-    async undo() { const what = map.undo(); after(what ? `Undone: ${what}.` : "Nothing to undo."); },
+    async undo() { actions.undo(); },
     async mode(rest) { if (!ui.mode(rest.trim().toLowerCase())) say("Modes: nodes, plain, tiles, rpg."); },
     async zoom(rest) { ui.zoom(rest.trim() === "out" ? 1 / 1.25 : 1.25); },
     async floor(rest) { ui.floor(rest.trim() === "down" ? -1 : 1); },

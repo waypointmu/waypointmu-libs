@@ -153,7 +153,8 @@ export function createTracker(getMap) {
         if (i >= 0) { dir = dir ?? moves[i]; moves.splice(0, i + 1); }
       }
       if (!id0 && from && !dir && !looksLike(from, seen)) from = null;
-      return map.edit("automap", () => {
+      // automapping is not an undo step: undo is for what the player did
+      return (() => {
         const id = resolve(map, seen, from, dir);
         const old = map.get(id);
         const area = seen.area || old?.area || from?.area || "";
@@ -192,7 +193,7 @@ export function createTracker(getMap) {
         const moved = here !== id;
         here = id;
         return { id, created: !old, moved };
-      });
+      })();
     },
   };
 }

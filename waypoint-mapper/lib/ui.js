@@ -28,6 +28,8 @@ export function createUI({ raw, getMap, actions, art }) {
     menuCb = {
       walk: act("walk"), lockRoom: act("lockRoom"), remove: act("remove"),
       close: cb(() => closeMenu()),
+      undo: cb(() => actions.undo()),
+      move: ["w", "n", "s", "e"].map((d) => act("move", d)),
       note: cb((e) => { if (menuFor !== null) actions.note(menuFor, String(e.value?.value ?? e.value ?? "")); }),
       symbol: cb((e) => { if (menuFor !== null) actions.symbol(menuFor, String(e.value?.value ?? e.value ?? "")); }),
       colours: COLOURS.map(([, c]) => act("color", c)),
@@ -50,6 +52,8 @@ export function createUI({ raw, getMap, actions, art }) {
         { id: "menu-symbol", widget: "input", props: { value: r.symbol, placeholder: "Symbol, then Enter" }, on: { submit: a.symbol } },
         { id: "menu-colours", widget: "row", children: COLOURS.map(([name], i) => b(`menu-colour-${i}`, name, a.colours[i])) },
         ...exitRows,
+        { id: "menu-move", widget: "row", children: [["w", "\u25c0"], ["n", "\u25b2"], ["s", "\u25bc"], ["e", "\u25b6"]].map(([d, t], i) => b(`menu-move-${d}`, t, a.move[i])) },
+        b("menu-undo", "Undo", a.undo),
         b("menu-lock", r.locked ? "Unlock room" : "Lock room (routes avoid it)", a.lockRoom),
         b("menu-delete", "Delete room", a.remove),
         b("menu-close", "Close", a.close),
@@ -77,6 +81,7 @@ export function createUI({ raw, getMap, actions, art }) {
       set("room", "value", r ? `${r.name || "Unnamed room"}  #${r.id}` : "Waiting for a room from the game"),
       set("area", "value", area === null ? "" : area || "Unnamed area"),
       set("floor", "value", `Floor ${view.z}`),
+      set("m", "alt", r ? `Map of ${area || "this area"}. You are in ${r.name || "an unnamed room"}. Exits: ${Object.keys(r.exits).join(", ") || "none"}.` : "Map"),
     ];
   }
 
@@ -101,6 +106,7 @@ export function createUI({ raw, getMap, actions, art }) {
       { id: "m", widget: "mapview", props: { alt: "Map", cell: 34, rooms: [], links: [], markers: [], ...(art ? { symbols: art } : {}), style: { grow: 1 } }, on: {
         select: cb((e) => { const id = e.value?.room ?? e.value?.id; if (id) { closeMenu(); actions.walk(String(id)); } }),
         menu: cb((e) => { const id = e.value?.room ?? e.value?.id; if (id) openMenu(String(id)); else closeMenu(); }),
+        hover: cb((e) => { actions.preview(e.value?.id ? String(e.value.id) : null); }),
         view: cb((e) => { if (Number.isFinite(e.value?.zoom)) view.zoom = e.value.zoom; }),
       } },
       { id: "status", widget: "text", props: { value: "", live: "polite", wrap: true } },

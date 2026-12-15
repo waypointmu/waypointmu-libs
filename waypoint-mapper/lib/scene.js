@@ -41,7 +41,11 @@ export function roomEntry(map, r, opts = {}) {
     id: r.id, x: r.x, y: -r.y, z: r.z, name: r.name, terrain: material, material,
     sides: sidesOf(map, r), exits, doors, states, slots: { fill: r.color || fillFor(material) },
   };
-  if (opts.art) e.symbol = `room.${kitFor(material)}`;
+  if (opts.art) {
+    const kind = kitFor(material);
+    e.symbol = `room.${kind}`;
+    if (r.color) e.slots[`terrain_${kind}`] = r.color;
+  }
   if (r.symbol) e.label = r.symbol;
   else if (r.exits.u && r.exits.d) e.label = "↕";
   else if (r.exits.u) e.label = "▲";

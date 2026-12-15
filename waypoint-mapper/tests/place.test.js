@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MapData } from "../lib/mapdata.js";
 import { createTracker, findCell } from "../lib/place.js";
+import { relayout } from "../lib/relayout.js";
 
 const seen = (name, exits, more = {}) => ({
   id: null, name, area: "Town", x: null, y: null, z: null, terrain: "", environment: "",
@@ -76,6 +77,29 @@ test("collision: a full row falls back to the nearest free cell", () => {
   for (let i = 1; i <= 7; i++) m.add({ id: `b${i}`, area: "T", x: i, y: 0, z: 0, pos: "user" });
   const c = findCell(m, "T", m.get("a"), "e");
   assert.equal(m.at("T", c.x, c.y, 0), null);
+});
+
+test("automapping is not an undo step", () => {
+  const { m, t } = rig();
+  t.room(seen("A", {}, { id: "1" }));
+  m.edit("note", () => m.update("1", { note: "x" }));
+  t.room(seen("B", {}, { id: "2" }));
+  assert.equal(m.undo(), "note");
+  assert.equal(m.size, 2);
+});
+
+test("relayout re-derives walked rooms from their exits, and undo puts them back", () => {
+  const m = new MapData();
+  m.add({ id: "a", area: "T", x: 0, y: 0, z: 0, pos: "walked" });
+  m.add({ id: "b", area: "T", x: 9, y: 9, z: 0, pos: "walked" });
+  m.add({ id: "c", area: "T", x: -4, y: 3, z: 0, pos: "walked" });
+  m.setExit("a", "e", { to: "b" }); m.setExit("b", "w", { to: "a" });
+  m.setExit("b", "u", { to: "c" });
+  assert.equal(m.edit("relayout", () => relayout(m, "a")), 2);
+  assert.deepEqual(xyz(m, "b"), [1, 0, 0]);
+  assert.deepEqual(xyz(m, "c"), [1, 0, 1]);
+  m.undo();
+  assert.deepEqual(xyz(m, "b"), [9, 9, 0]);
 });
 
 test("a random exits-only walk never puts two rooms on one cell", () => {
