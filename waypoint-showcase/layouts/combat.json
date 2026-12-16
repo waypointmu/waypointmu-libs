@@ -11,21 +11,21 @@
             },
             "slots": [
               {
-                "fr": 0.18,
+                "fr": 0.44,
                 "tabs": [
                   "pkg:waypointmu/waypoint-mapper/map"
                 ],
                 "shown": "pkg:waypointmu/waypoint-mapper/map"
               },
               {
-                "fr": 0.6,
+                "fr": 0.33,
                 "tabs": [
                   "pkg:waypointmu/waypoint-vitals/waypoint-vitals"
                 ],
                 "shown": "pkg:waypointmu/waypoint-vitals/waypoint-vitals"
               },
               {
-                "fr": 0.22,
+                "fr": 0.23,
                 "tabs": [
                   "pkg:waypointmu/waypoint-chat/waypoint-chat"
                 ],
