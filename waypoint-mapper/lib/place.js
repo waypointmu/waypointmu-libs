@@ -6,7 +6,7 @@
 // taken the blocking rooms are pushed along, or the link is lengthened, or the nearest free cell
 // is used. Rooms the player placed (pos "user") are never moved.
 
-import { OFFSETS, OPPOSITE, exitKey } from "./dirs.js";
+import { OFFSETS, OPPOSITE, compass, direction, exitKey, headingOf, lengthOf } from "./dirs.js";
 
 const PUSH_LIMIT = 40;
 const REACH = 6;
@@ -52,8 +52,52 @@ function nearestFree(map, area, x, y, z) {
   }
 }
 
-/** A cell for a new room of `area` reached from `from` by `dir`. May move other rooms (in map). */
-export function findCell(map, area, from, dir) {
+/**
+ * A free cell for a room joined to `from` by an exit with no known direction: two or more cells away, with nothing
+ * beside it where that can be had, so that it does not look like a neighbour of anything.
+ */
+function looseSpot(map, area, from) {
+  let fallback = null;
+  for (let ring = 2; ring <= 9; ring++) {
+    // off the eight compass lines first
+    const cells = [];
+    for (let dx = -ring; dx <= ring; dx++) for (let dy = -ring; dy <= ring; dy++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== ring) continue;
+      const line = dx === 0 || dy === 0 || Math.abs(dx) === Math.abs(dy);
+      cells.push([dx, dy, (line ? 1000 : 0) + dx * dx + dy * dy]);
+    }
+    cells.sort((a, b) => a[2] - b[2] || b[1] - a[1] || b[0] - a[0]);
+    for (const [dx, dy] of cells) {
+      const x = from.x + dx, y = from.y + dy;
+      if (map.at(area, x, y, from.z)) continue;
+      fallback ??= [x, y];
+      let alone = true;
+      for (const d of Object.values(OFFSETS)) if (!d[2] && map.at(area, x + d[0], y + d[1], from.z)) { alone = false; break; }
+      if (alone) return { x, y, z: from.z };
+    }
+  }
+  const [x, y] = fallback ?? nearestFree(map, area, from.x, from.y, from.z);
+  return { x, y, z: from.z };
+}
+
+/** The way the exit `key` of `from` leads and how far; when it does not say, the new room's exit back may. */
+function wayOf(from, key, arriving) {
+  const exit = key === null || key === undefined ? null : from.exits[key];
+  const h = key === null || key === undefined ? null : headingOf(key, exit);
+  if (h) return { heading: h, length: lengthOf(exit) };
+  for (const [k, x] of Object.entries(arriving ?? {})) {
+    if (x?.to === null || x?.to === undefined || String(x.to) !== from.id) continue;
+    const back = headingOf(exitKey(k), x);
+    if (back) return { heading: OPPOSITE[back], length: lengthOf(x.length ? x : exit) };
+  }
+  return { heading: null, length: lengthOf(exit) };
+}
+
+/**
+ * A cell for a new room of `area` reached from `from` by the exit `key`; `arriving` is the new room's own exits.
+ * May move other rooms (in map).
+ */
+export function findCell(map, area, from, key, arriving) {
   if (!from || from.x === null || from.area !== area) {
     // a new area starts at its origin; an unexplained jump starts a new piece to the right
     const ids = map.areas.get(area);
@@ -64,12 +108,19 @@ export function findCell(map, area, from, dir) {
     }
     return { x: right === null ? 0 : right + 3, y: 0, z: 0 };
   }
-  const off = OFFSETS[dir];
-  if (!off) {
-    const [x, y] = nearestFree(map, area, from.x + 1, from.y - 1, from.z);
-    return { x, y, z: from.z };
-  }
+  const { heading, length } = wayOf(from, key, arriving);
+  if (!heading) return looseSpot(map, area, from);
+  const off = OFFSETS[heading];
   const z = from.z + off[2];
+  if (length > 1 && !off[2]) {
+    // a long way: the distance the game gave, else the nearest free cell along the same line
+    const tries = [];
+    for (let k = length; k <= length + REACH; k++) tries.push(k);
+    for (let k = length - 1; k >= 1; k--) tries.push(k);
+    for (const k of tries) {
+      if (!map.at(area, from.x + k * off[0], from.y + k * off[1], z)) return { x: from.x + k * off[0], y: from.y + k * off[1], z };
+    }
+  }
   const x = from.x + off[0], y = from.y + off[1];
   const block = map.at(area, x, y, z);
   if (!block) return { x, y, z };
@@ -108,14 +159,22 @@ export function createTracker(getMap) {
   let here = null;
   let moves = []; // exit keys or commands sent and not yet explained by a room change
 
+  // the exit a typed command names: games match their exit names without case
+  function keyFor(text) {
+    const key = exitKey(text), exits = here === null ? null : getMap().get(here)?.exits;
+    if (!exits || exits[key]) return key;
+    const low = text.toLowerCase();
+    return Object.keys(exits).find((k) => k.toLowerCase() === low) ?? key;
+  }
+
   function resolve(map, seen, from, dir) {
     if (seen.id !== null && seen.id !== undefined && seen.id !== "") return String(seen.id);
     if (from && dir) {
       const t = from.exits[dir]?.to;
       if (t && map.get(t)?.name === seen.name) return t;
-      const off = OFFSETS[dir];
+      const x = from.exits[dir], off = OFFSETS[headingOf(dir, x)], n = off?.[2] ? 1 : lengthOf(x);
       if (off && from.x !== null) {
-        const r = map.at(from.area, from.x + off[0], from.y + off[1], from.z + off[2]);
+        const r = map.at(from.area, from.x + n * off[0], from.y + n * off[1], from.z + off[2]);
         if (looksLike(r, seen)) return r.id;
       }
     }
@@ -134,10 +193,17 @@ export function createTracker(getMap) {
     sent(command) {
       const t = String(command).trim();
       if (!t) return;
-      moves.push(exitKey(t));
+      moves.push(keyFor(t));
       if (moves.length > 32) moves.shift();
     },
     moveFailed() { moves.shift(); },
+    /** Could this typed line be a move? A direction, a ship direction, or an exit of the room we are in. */
+    knows(command) {
+      const t = String(command).trim();
+      if (!t) return false;
+      if (direction(t) || compass(t)) return true;
+      return !!(here !== null && getMap().get(here)?.exits[keyFor(t)]);
+    },
     reset() { here = null; moves = []; },
     /** Returns { id, created, moved }, or null for a room that cannot be mapped. */
     room(seen) {
@@ -149,7 +215,7 @@ export function createTracker(getMap) {
       if (from && id0 !== from.id) {
         // the exit the game says leads here, else the oldest typed move the room left explains
         if (id0) dir = Object.keys(from.exits).find((k) => from.exits[k].to === id0) ?? null;
-        const i = moves.findIndex((m) => (dir ? m === dir : from.exits[m] || OFFSETS[m]));
+        const i = moves.findIndex((m) => (dir ? m === dir : from.exits[m] || OFFSETS[m] || compass(m)));
         if (i >= 0) { dir = dir ?? moves[i]; moves.splice(0, i + 1); }
       }
       if (!id0 && from && !dir && !looksLike(from, seen)) from = null;
@@ -167,7 +233,7 @@ export function createTracker(getMap) {
         };
         if (old?.pos === "user") { /* the player's placement stands */ }
         else if (coords) Object.assign(patch, { x: seen.x, y: seen.y, z: seen.z ?? 0, pos: "game" });
-        else if (!old || old.x === null) Object.assign(patch, findCell(map, area, from, dir), { pos: "walked" });
+        else if (!old || old.x === null) Object.assign(patch, findCell(map, area, from, dir, seen.exits), { pos: "walked" });
         if (old) {
           const differs = Object.keys(patch).some((k) => old[k] !== patch[k]);
           if (differs) map.update(id, patch);
@@ -176,18 +242,24 @@ export function createTracker(getMap) {
         for (const [k, x] of Object.entries(seen.exits ?? {})) {
           const key = exitKey(k);
           const cur = room.exits[key];
+          const said = { ...(x.length > 1 ? { length: lengthOf(x) } : {}), ...(x.dir && compass(x.dir) ? { dir: compass(x.dir) } : {}) };
           const next = {
             to: x.to ?? cur?.to ?? null,
             door: x.door || x.locked || x.closed ? doorState(x) : cur?.door ?? 0,
-            ...(key.length > 3 || !(key in OPPOSITE) ? { special: true } : {}),
+            ...said,
+            ...(!cur && !(key in OPPOSITE) && !headingOf(key, said) ? { special: true } : {}),
           };
-          if (!cur || cur.to !== (next.to === null ? null : String(next.to)) || cur.door !== next.door) map.setExit(id, key, next);
+          if (!cur || cur.to !== (next.to === null ? null : String(next.to)) || cur.door !== next.door
+            || Object.keys(said).some((f) => cur[f] !== said[f])) map.setExit(id, key, next);
         }
         if (from && dir && from.id !== id) {
-          if (from.exits[dir]?.to !== id) map.setExit(from.id, dir, { to: id, ...(OPPOSITE[dir] ? {} : { special: true }) });
+          const way = headingOf(dir, from.exits[dir]);
+          if (from.exits[dir]?.to !== id) map.setExit(from.id, dir, { to: id, ...(OPPOSITE[dir] || way ? {} : { special: true }) });
           // the way back is assumed only when the new room lists it without saying where it goes
-          const back = OPPOSITE[dir];
-          const b = back && map.get(id).exits[back];
+          const exits = map.get(id).exits;
+          let back = OPPOSITE[dir];
+          if (!back || !exits[back]) back = way ? Object.keys(exits).find((k) => exits[k].to === null && headingOf(k, exits[k]) === OPPOSITE[way]) ?? back : back;
+          const b = back && exits[back];
           if (b && b.to === null) map.setExit(id, back, { to: from.id });
         }
         const moved = here !== id;

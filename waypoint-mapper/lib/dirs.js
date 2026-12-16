@@ -29,3 +29,36 @@ export function direction(text) {
 export function exitKey(text) {
   return direction(text) ?? String(text);
 }
+
+// A ship's own directions, for placement and drawing. The exit keeps its own name (walking sends it); only the
+// cell it leads to comes from here. Fore is north and starboard is east.
+const SHIP = {
+  fore: "n", forward: "n", f: "n", aft: "s", a: "s", port: "w", p: "w", starboard: "e", sb: "e",
+  foreport: "nw", fp: "nw", forestarboard: "ne", fsb: "ne", aftport: "sw", ap: "sw", aftstarboard: "se", asb: "se",
+  forwardport: "nw", forwardstarboard: "ne",
+};
+
+/** The compass or vertical direction a name stands for (ship directions included), or null. */
+export function compass(text) {
+  const d = direction(text);
+  if (d !== null) return OFFSETS[d] ? d : null;
+  const t = String(text ?? "").trim().toLowerCase().replace(/[\s_-]+/g, "");
+  return Object.prototype.hasOwnProperty.call(SHIP, t) ? SHIP[t] : null;
+}
+
+/**
+ * Which way an exit leads, or null when nobody has said. The game's own `dir` wins. An exit stored as special
+ * (the player recorded it, or it was saved before ship directions were known) keeps having no direction.
+ */
+export function headingOf(key, exit) {
+  if (exit?.dir) { const d = compass(exit.dir); if (d) return d; }
+  if (exit?.special) return null;
+  return compass(key);
+}
+
+/** How many cells an exit spans: 1 unless the game said otherwise. */
+export const MAX_LENGTH = 12;
+export function lengthOf(exit) {
+  const n = Math.round(Number(exit?.length));
+  return n >= 1 ? Math.min(n, MAX_LENGTH) : 1;
+}

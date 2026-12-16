@@ -47,6 +47,10 @@ function exitFrom(v: unknown): Exit {
   };
   if (name !== null) e.name = name;
   if (flags.length) e.flags = flags;
+  const length = num(o.length);
+  if (length !== null && length >= 1) e.length = Math.round(length);
+  const dir = str(o.dir);
+  if (dir) e.dir = direction(dir);
   return e;
 }
 

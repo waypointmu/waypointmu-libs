@@ -3,7 +3,7 @@
 // entries: Nodes uses rooms and links; Plain and Tiles use material and sides; all of them get
 // exits and doors. Map y grows north; the scene's y grows down.
 
-import { OFFSETS } from "./dirs.js";
+import { OFFSETS, OPPOSITE, headingOf } from "./dirs.js";
 import { fillFor, kitFor, materialFor } from "./terrain.js";
 
 export const MODES = ["nodes", "plain", "tiles", "rpg"];
@@ -11,17 +11,18 @@ const CARDINAL = ["n", "e", "s", "w"];
 
 /** 2 bits per side, n e s w from the low bits: 0 wall, 1 open, 2 closed door, 3 locked door. */
 export function sidesOf(map, r) {
-  let sides = 0;
-  CARDINAL.forEach((d, i) => {
-    const x = r.exits[d];
-    if (!x) return;
+  const state = [null, null, null, null];
+  for (const [k, x] of Object.entries(r.exits)) {
+    const i = CARDINAL.indexOf(headingOf(k, x));
+    if (i < 0) continue;
     let door = x.locked ? 3 : x.door;
     const o = x.to === null ? null : map.get(x.to);
-    const back = o?.exits[{ n: "s", e: "w", s: "n", w: "e" }[d]];
-    if (back && back.to === r.id) door = Math.max(door, back.locked ? 3 : back.door);
-    sides |= (door >= 2 ? door : 1) << (2 * i);
-  });
-  return sides;
+    for (const [bk, back] of Object.entries(o?.exits ?? {})) {
+      if (back.to === r.id && headingOf(bk, back) === OPPOSITE[CARDINAL[i]]) door = Math.max(door, back.locked ? 3 : back.door);
+    }
+    state[i] = Math.max(state[i] ?? 0, door >= 2 ? door : 1);
+  }
+  return state.reduce((sides, v, i) => sides | ((v ?? 0) << (2 * i)), 0);
 }
 
 export function roomEntry(map, r, opts = {}) {
@@ -60,15 +61,34 @@ const linkId = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 export function linksOf(map, r) {
   const out = [];
   for (const [k, x] of Object.entries(r.exits)) {
-    if (x.to === null || k === "u" || k === "d") continue;
+    const way = headingOf(k, x);
+    if (x.to === null || way === "u" || way === "d") continue;
     const o = map.get(x.to);
     if (!o || o.x === null || o.area !== r.area || o.z !== r.z || o.id === r.id) continue;
     const door = x.locked ? 3 : x.door;
-    out.push({ id: linkId(r.id, o.id), from: r.id, to: o.id, dir: k,
+    out.push({ id: linkId(r.id, o.id), from: r.id, to: o.id, dir: way ?? k,
       slots: door === 3 ? { door: "locked", stroke: "#c0503f" } : door === 2 ? { door: "closed", stroke: "#d8a13a" } : { stroke: "#5d8296" },
-      ...(OFFSETS[k] ? {} : { special: true }) });
+      ...(OFFSETS[k] ? {} : { special: true }),
+      // nobody has said which way this exit leads: it is drawn dotted, under its own name
+      ...(way ? {} : { named: true, label: namedLabel(map, r, o) }) });
   }
   return out;
+}
+
+/** The names of the exits with no direction between two rooms, the same whichever end asks. */
+function namedLabel(map, a, b) {
+  const [p, q] = a.id < b.id ? [a, b] : [b, a];
+  const names = [];
+  for (const [from, to] of [[p, q], [q, p]]) {
+    for (const [k, x] of Object.entries(from.exits)) if (x.to === to.id && !headingOf(k, x) && !names.includes(k)) names.push(k);
+  }
+  return names.join(" / ");
+}
+
+// one link to a pair of rooms; an exit with a direction says more than a named one
+function addLink(links, l) {
+  const had = links.get(l.id);
+  if (!had || (had.named && !l.named)) links.set(l.id, l);
 }
 
 /** An area with more rooms than this is sent to the mapview a window at a time. */
@@ -83,7 +103,7 @@ export function areaScene(map, area, opts = {}) {
     if (r.x === null) continue;
     if (near && (Math.abs(r.x - near.x) > PAGE_RADIUS || Math.abs(r.y - near.y) > PAGE_RADIUS)) continue;
     rooms.push(roomEntry(map, r, opts));
-    for (const l of linksOf(map, r)) if (!links.has(l.id)) links.set(l.id, l);
+    for (const l of linksOf(map, r)) addLink(links, l);
   }
   return { cell: 34, rooms, links: [...links.values()] };
 }
@@ -93,7 +113,7 @@ export function areaPatch(map, area, ids, shown, opts = {}) {
   const set = new Map(), remove = [], links = new Map();
   const touch = (r) => {
     set.set(r.id, roomEntry(map, r, opts));
-    for (const l of linksOf(map, r)) links.set(l.id, l);
+    for (const l of linksOf(map, r)) addLink(links, l);
   };
   for (const id of ids) {
     const r = map.get(id);

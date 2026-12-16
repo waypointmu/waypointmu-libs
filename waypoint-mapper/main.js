@@ -11,7 +11,7 @@ import { importMudlet, exportMudlet } from "./lib/mudlet.js";
 import { createUI } from "./lib/ui.js";
 import { relayout } from "./lib/relayout.js";
 import { route } from "./lib/path.js";
-import { direction, exitKey, OFFSETS } from "./lib/dirs.js";
+import { compass, direction, exitKey, OFFSETS } from "./lib/dirs.js";
 
 const ART = "art/map-symbols.mudart";
 
@@ -206,7 +206,7 @@ export function start(api) {
       if (!m) { say("Use: /mapper link <exit or command> > <room number or name>"); return; }
       const to = pick(m[2]);
       if (!to) return;
-      map.edit("link", () => map.setExit(id, m[1], { to, ...(direction(m[1]) ? {} : { special: true }) }));
+      map.edit("link", () => map.setExit(id, m[1], { to, ...(direction(m[1]) || compass(m[1]) ? {} : { special: true }) }));
       after(`Exit ${m[1]} leads to #${to}.`);
     },
     async unlink(rest) {
@@ -299,7 +299,7 @@ export function start(api) {
   optional("input", () => api.on("input", (line) => {
     const m = /^\/mapper(?:\s+([\s\S]*))?$/.exec(line);
     if (m) { command(m[1]); return false; }
-    if (direction(line)) tracker.sent(line);
+    if (tracker.knows(line)) tracker.sent(line);
     return undefined;
   }));
   api.on("connect", () => { tracker.reset(); walker.cancel(null); stopTyped(); });

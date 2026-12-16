@@ -15,6 +15,8 @@ export interface Exit {
   closed: boolean;
   name?: string; // door name, when the game gives one
   flags?: string[];
+  length?: number; // how many rooms' distance the exit spans, when the game says
+  dir?: string; // which way the exit leads, when its name does not say
 }
 
 export interface Room {
