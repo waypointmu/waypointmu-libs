@@ -14,6 +14,7 @@ Studio: open `Waypoint.mudsln`, pick `waypoint-starship`, and choose a scene in 
 | Tour | The bridge alone on the map, the turbolift to deck 5, a lap of the habitat ring, then down the tubes to the warp core |
 | Red alert | Lighting turns red, a bulkhead seals on the way to sickbay, and the route goes the long way round |
 | Away team | Three officers from the briefing room to the shuttle Kestrel |
+| Like a MUSH | Eight rooms with no coordinates, mapped by `waypoint-mapper` in its Map window: a hallway six rooms long, exits called `TF` and `sickbay door`, ship directions, and a lab that says it is to port |
 
 Play, pause and step are the simulator's. The buttons take the turbolift to a deck, and **Alert** switches red alert.
 In the window, the deck buttons look at any deck already mapped.

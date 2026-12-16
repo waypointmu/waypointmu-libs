@@ -139,6 +139,56 @@ func tour(t *testing.T) []struct {
 	return doc.Messages
 }
 
+// The starship demo's "Like a MUSH" scene: no coordinates, so every room is placed by the automapper.
+func TestMapperMapsLikeAMush(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join(os.Getenv("MAPPER_DIR"), "..", "waypoint-starship", "sim", "like-a-mush.gmcp.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Messages []struct {
+			GMCP string         `json:"gmcp"`
+			Data json.RawMessage `json:"data"`
+		} `json:"messages"`
+	}
+	if err := json.Unmarshal(b, &doc); err != nil {
+		t.Fatal(err)
+	}
+	m := newMapperRig(t, t.TempDir())
+	for _, msg := range doc.Messages {
+		if msg.GMCP != "Room.Info" {
+			continue
+		}
+		var data any
+		if err := json.Unmarshal(msg.Data, &data); err != nil {
+			t.Fatal(err)
+		}
+		m.feed(msg.GMCP, data)
+		m.wait(300 * time.Millisecond)
+	}
+	at := map[string][2]any{}
+	for _, r := range m.list("rooms") {
+		at[r["id"].(string)] = [2]any{r["x"], r["y"]}
+	}
+	if len(at) != 8 {
+		t.Fatalf("rooms: %v", at)
+	}
+	for id, want := range map[string][2]any{"2": {0.0, 1.0}, "3": {0.0, 7.0}, "4": {1.0, 1.0}, "7": {0.0, 9.0}, "8": {-3.0, 9.0}} {
+		if at[id] != want {
+			t.Errorf("room %s is at %v, want %v", id, at[id], want)
+		}
+	}
+	labels := map[string]any{}
+	for _, l := range m.list("links") {
+		if l["named"] == true {
+			labels[l["id"].(string)] = l["label"]
+		}
+	}
+	if len(labels) != 2 || labels["3|5"] != "TF / out" || labels["3|6"] != "sickbay door / out" {
+		t.Errorf("named links: %v", labels)
+	}
+}
+
 func TestMapperDrawsTheEvenniaTour(t *testing.T) {
 	root := t.TempDir()
 	m := newMapperRig(t, root)
