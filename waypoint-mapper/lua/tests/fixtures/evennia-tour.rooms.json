@@ -1,0 +1,1939 @@
+[
+ {
+  "id": "1",
+  "name": "Town Square",
+  "area": "Greyhaven Village",
+  "x": 0,
+  "y": 0,
+  "z": 0,
+  "terrain": "city",
+  "environment": "Plaza",
+  "exits": {
+   "n": {
+    "to": "2",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "e": {
+    "to": "3",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "w": {
+    "to": "6",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "s": {
+    "to": "10",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "se": {
+    "to": "9",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "nw": {
+    "to": "11",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "ne": {
+    "to": "13",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 1
+  }
+ },
+ {
+  "id": "3",
+  "name": "Market Row",
+  "area": "Greyhaven Village",
+  "x": 1,
+  "y": 0,
+  "z": 0,
+  "terrain": "city",
+  "environment": "Market",
+  "exits": {
+   "w": {
+    "to": "1",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "in": {
+    "to": "4",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 1
+  }
+ },
+ {
+  "id": "4",
+  "name": "The Gilded Mug",
+  "area": "Greyhaven Village",
+  "x": 2,
+  "y": 0,
+  "z": 0,
+  "terrain": "inside",
+  "environment": "Tavern",
+  "exits": {
+   "out": {
+    "to": "3",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "d": {
+    "to": "5",
+    "door": true,
+    "locked": true,
+    "closed": true,
+    "name": "trapdoor"
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 1
+  }
+ },
+ {
+  "id": "5",
+  "name": "Tavern Cellar",
+  "area": "Greyhaven Village",
+  "x": 2,
+  "y": 0,
+  "z": -1,
+  "terrain": "inside",
+  "environment": "Cellar",
+  "exits": {
+   "u": {
+    "to": "4",
+    "door": true,
+    "locked": true,
+    "closed": true,
+    "name": "trapdoor"
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 1
+  }
+ },
+ {
+  "id": "4",
+  "name": "The Gilded Mug",
+  "area": "Greyhaven Village",
+  "x": 2,
+  "y": 0,
+  "z": 0,
+  "terrain": "inside",
+  "environment": "Tavern",
+  "exits": {
+   "out": {
+    "to": "3",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "d": {
+    "to": "5",
+    "door": true,
+    "locked": true,
+    "closed": true,
+    "name": "trapdoor"
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 1
+  }
+ },
+ {
+  "id": "3",
+  "name": "Market Row",
+  "area": "Greyhaven Village",
+  "x": 1,
+  "y": 0,
+  "z": 0,
+  "terrain": "city",
+  "environment": "Market",
+  "exits": {
+   "w": {
+    "to": "1",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "in": {
+    "to": "4",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 1
+  }
+ },
+ {
+  "id": "1",
+  "name": "Town Square",
+  "area": "Greyhaven Village",
+  "x": 0,
+  "y": 0,
+  "z": 0,
+  "terrain": "city",
+  "environment": "Plaza",
+  "exits": {
+   "n": {
+    "to": "2",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "e": {
+    "to": "3",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "w": {
+    "to": "6",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "s": {
+    "to": "10",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "se": {
+    "to": "9",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "nw": {
+    "to": "11",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "ne": {
+    "to": "13",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 1
+  }
+ },
+ {
+  "id": "2",
+  "name": "North Gate Road",
+  "area": "Greyhaven Village",
+  "x": 0,
+  "y": 1,
+  "z": 0,
+  "terrain": "road",
+  "environment": "Road",
+  "exits": {
+   "s": {
+    "to": "1",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 1
+  }
+ },
+ {
+  "id": "1",
+  "name": "Town Square",
+  "area": "Greyhaven Village",
+  "x": 0,
+  "y": 0,
+  "z": 0,
+  "terrain": "city",
+  "environment": "Plaza",
+  "exits": {
+   "n": {
+    "to": "2",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "e": {
+    "to": "3",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "w": {
+    "to": "6",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "s": {
+    "to": "10",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "se": {
+    "to": "9",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "nw": {
+    "to": "11",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "ne": {
+    "to": "13",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 1
+  }
+ },
+ {
+  "id": "13",
+  "name": "Bakery",
+  "area": "Greyhaven Village",
+  "x": 1,
+  "y": 1,
+  "z": 0,
+  "terrain": "inside",
+  "environment": "Shop",
+  "exits": {
+   "sw": {
+    "to": "1",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 1
+  }
+ },
+ {
+  "id": "1",
+  "name": "Town Square",
+  "area": "Greyhaven Village",
+  "x": 0,
+  "y": 0,
+  "z": 0,
+  "terrain": "city",
+  "environment": "Plaza",
+  "exits": {
+   "n": {
+    "to": "2",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "e": {
+    "to": "3",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "w": {
+    "to": "6",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "s": {
+    "to": "10",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "se": {
+    "to": "9",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "nw": {
+    "to": "11",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "ne": {
+    "to": "13",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 1
+  }
+ },
+ {
+  "id": "11",
+  "name": "Adventurers' Guild Hall",
+  "area": "Greyhaven Village",
+  "x": -1,
+  "y": 1,
+  "z": 0,
+  "terrain": "inside",
+  "environment": "Guildhall",
+  "exits": {
+   "se": {
+    "to": "1",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "u": {
+    "to": "12",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 1
+  }
+ },
+ {
+  "id": "12",
+  "name": "Guild Library",
+  "area": "Greyhaven Village",
+  "x": -1,
+  "y": 1,
+  "z": 1,
+  "terrain": "inside",
+  "environment": "Library",
+  "exits": {
+   "d": {
+    "to": "11",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 1
+  }
+ },
+ {
+  "id": "11",
+  "name": "Adventurers' Guild Hall",
+  "area": "Greyhaven Village",
+  "x": -1,
+  "y": 1,
+  "z": 0,
+  "terrain": "inside",
+  "environment": "Guildhall",
+  "exits": {
+   "se": {
+    "to": "1",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "u": {
+    "to": "12",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 1
+  }
+ },
+ {
+  "id": "1",
+  "name": "Town Square",
+  "area": "Greyhaven Village",
+  "x": 0,
+  "y": 0,
+  "z": 0,
+  "terrain": "city",
+  "environment": "Plaza",
+  "exits": {
+   "n": {
+    "to": "2",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "e": {
+    "to": "3",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "w": {
+    "to": "6",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "s": {
+    "to": "10",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "se": {
+    "to": "9",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "nw": {
+    "to": "11",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "ne": {
+    "to": "13",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 1
+  }
+ },
+ {
+  "id": "10",
+  "name": "South Gate",
+  "area": "Greyhaven Village",
+  "x": 0,
+  "y": -1,
+  "z": 0,
+  "terrain": "road",
+  "environment": "Gate",
+  "exits": {
+   "n": {
+    "to": "1",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "s": {
+    "to": "14",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 1
+  }
+ },
+ {
+  "id": "14",
+  "name": "Forest Edge",
+  "area": "Whispering Woods",
+  "x": 0,
+  "y": -2,
+  "z": 0,
+  "terrain": "forest",
+  "environment": "Woodland",
+  "exits": {
+   "n": {
+    "to": "10",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "s": {
+    "to": "15",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 2
+  }
+ },
+ {
+  "id": "15",
+  "name": "Old Oak Trail",
+  "area": "Whispering Woods",
+  "x": 0,
+  "y": -3,
+  "z": 0,
+  "terrain": "forest",
+  "environment": "Woodland",
+  "exits": {
+   "n": {
+    "to": "14",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "e": {
+    "to": "16",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "w": {
+    "to": "17",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "sw": {
+    "to": "21",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 2
+  }
+ },
+ {
+  "id": "16",
+  "name": "Sunlit Glade",
+  "area": "Whispering Woods",
+  "x": 1,
+  "y": -3,
+  "z": 0,
+  "terrain": "field",
+  "environment": "Glade",
+  "exits": {
+   "w": {
+    "to": "15",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "s": {
+    "to": "18",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 2
+  }
+ },
+ {
+  "id": "18",
+  "name": "Brook Crossing",
+  "area": "Whispering Woods",
+  "x": 1,
+  "y": -4,
+  "z": 0,
+  "terrain": "water",
+  "environment": "Stream",
+  "exits": {
+   "n": {
+    "to": "16",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "e": {
+    "to": "19",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "sw": {
+    "to": "22",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 2
+  }
+ },
+ {
+  "id": "19",
+  "name": "Hollow Tree",
+  "area": "Whispering Woods",
+  "x": 2,
+  "y": -4,
+  "z": 0,
+  "terrain": "forest",
+  "environment": "Hollow",
+  "exits": {
+   "w": {
+    "to": "18",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "u": {
+    "to": "20",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 2
+  }
+ },
+ {
+  "id": "20",
+  "name": "Treetop Platform",
+  "area": "Whispering Woods",
+  "x": 2,
+  "y": -4,
+  "z": 1,
+  "terrain": "forest",
+  "environment": "Canopy",
+  "exits": {
+   "d": {
+    "to": "19",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 2
+  }
+ },
+ {
+  "id": "19",
+  "name": "Hollow Tree",
+  "area": "Whispering Woods",
+  "x": 2,
+  "y": -4,
+  "z": 0,
+  "terrain": "forest",
+  "environment": "Hollow",
+  "exits": {
+   "w": {
+    "to": "18",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "u": {
+    "to": "20",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 2
+  }
+ },
+ {
+  "id": "18",
+  "name": "Brook Crossing",
+  "area": "Whispering Woods",
+  "x": 1,
+  "y": -4,
+  "z": 0,
+  "terrain": "water",
+  "environment": "Stream",
+  "exits": {
+   "n": {
+    "to": "16",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "e": {
+    "to": "19",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "sw": {
+    "to": "22",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 2
+  }
+ },
+ {
+  "id": "22",
+  "name": "Cave Mouth",
+  "area": "Whispering Woods",
+  "x": 0,
+  "y": -5,
+  "z": 0,
+  "terrain": "hills",
+  "environment": "Cave",
+  "exits": {
+   "ne": {
+    "to": "18",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "d": {
+    "to": "23",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 2
+  }
+ },
+ {
+  "id": "23",
+  "name": "Mine Entrance",
+  "area": "Deepdelve Mine",
+  "x": 0,
+  "y": -5,
+  "z": -1,
+  "terrain": "inside",
+  "environment": "Mine",
+  "exits": {
+   "u": {
+    "to": "22",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "s": {
+    "to": "24",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 3
+  }
+ },
+ {
+  "id": "24",
+  "name": "Main Tunnel",
+  "area": "Deepdelve Mine",
+  "x": 0,
+  "y": -6,
+  "z": -1,
+  "terrain": "inside",
+  "environment": "Mine",
+  "exits": {
+   "n": {
+    "to": "23",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "e": {
+    "to": "25",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "w": {
+    "to": "27",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "s": {
+    "to": "28",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 3
+  }
+ },
+ {
+  "id": "25",
+  "name": "Ore Chamber",
+  "area": "Deepdelve Mine",
+  "x": 1,
+  "y": -6,
+  "z": -1,
+  "terrain": "inside",
+  "environment": "Mine",
+  "exits": {
+   "w": {
+    "to": "24",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "s": {
+    "to": "26",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 3
+  }
+ },
+ {
+  "id": "26",
+  "name": "Crystal Grotto",
+  "area": "Deepdelve Mine",
+  "x": 1,
+  "y": -7,
+  "z": -1,
+  "terrain": "inside",
+  "environment": "Cavern",
+  "exits": {
+   "n": {
+    "to": "25",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 3
+  }
+ },
+ {
+  "id": "25",
+  "name": "Ore Chamber",
+  "area": "Deepdelve Mine",
+  "x": 1,
+  "y": -6,
+  "z": -1,
+  "terrain": "inside",
+  "environment": "Mine",
+  "exits": {
+   "w": {
+    "to": "24",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "s": {
+    "to": "26",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 3
+  }
+ },
+ {
+  "id": "24",
+  "name": "Main Tunnel",
+  "area": "Deepdelve Mine",
+  "x": 0,
+  "y": -6,
+  "z": -1,
+  "terrain": "inside",
+  "environment": "Mine",
+  "exits": {
+   "n": {
+    "to": "23",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "e": {
+    "to": "25",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "w": {
+    "to": "27",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "s": {
+    "to": "28",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 3
+  }
+ },
+ {
+  "id": "28",
+  "name": "Underground Lake",
+  "area": "Deepdelve Mine",
+  "x": 0,
+  "y": -7,
+  "z": -1,
+  "terrain": "water",
+  "environment": "Lake",
+  "exits": {
+   "n": {
+    "to": "24",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "d": {
+    "to": "29",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 3
+  }
+ },
+ {
+  "id": "29",
+  "name": "Lower Shaft",
+  "area": "Deepdelve Mine",
+  "x": 0,
+  "y": -7,
+  "z": -2,
+  "terrain": "inside",
+  "environment": "Mine",
+  "exits": {
+   "u": {
+    "to": "28",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 3
+  }
+ },
+ {
+  "id": "28",
+  "name": "Underground Lake",
+  "area": "Deepdelve Mine",
+  "x": 0,
+  "y": -7,
+  "z": -1,
+  "terrain": "water",
+  "environment": "Lake",
+  "exits": {
+   "n": {
+    "to": "24",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "d": {
+    "to": "29",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 3
+  }
+ },
+ {
+  "id": "24",
+  "name": "Main Tunnel",
+  "area": "Deepdelve Mine",
+  "x": 0,
+  "y": -6,
+  "z": -1,
+  "terrain": "inside",
+  "environment": "Mine",
+  "exits": {
+   "n": {
+    "to": "23",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "e": {
+    "to": "25",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "w": {
+    "to": "27",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "s": {
+    "to": "28",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 3
+  }
+ },
+ {
+  "id": "27",
+  "name": "Collapsed Passage",
+  "area": "Deepdelve Mine",
+  "x": -1,
+  "y": -6,
+  "z": -1,
+  "terrain": "inside",
+  "environment": "Mine",
+  "exits": {
+   "e": {
+    "to": "24",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "crack": {
+    "to": "30",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 3
+  }
+ },
+ {
+  "id": "30",
+  "name": "Hidden Vault",
+  "area": "Deepdelve Mine",
+  "x": -1,
+  "y": -7,
+  "z": -2,
+  "terrain": "inside",
+  "environment": "Vault",
+  "exits": {
+   "crack": {
+    "to": "27",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 3
+  }
+ },
+ {
+  "id": "27",
+  "name": "Collapsed Passage",
+  "area": "Deepdelve Mine",
+  "x": -1,
+  "y": -6,
+  "z": -1,
+  "terrain": "inside",
+  "environment": "Mine",
+  "exits": {
+   "e": {
+    "to": "24",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "crack": {
+    "to": "30",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 3
+  }
+ },
+ {
+  "id": "24",
+  "name": "Main Tunnel",
+  "area": "Deepdelve Mine",
+  "x": 0,
+  "y": -6,
+  "z": -1,
+  "terrain": "inside",
+  "environment": "Mine",
+  "exits": {
+   "n": {
+    "to": "23",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "e": {
+    "to": "25",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "w": {
+    "to": "27",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "s": {
+    "to": "28",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 3
+  }
+ },
+ {
+  "id": "23",
+  "name": "Mine Entrance",
+  "area": "Deepdelve Mine",
+  "x": 0,
+  "y": -5,
+  "z": -1,
+  "terrain": "inside",
+  "environment": "Mine",
+  "exits": {
+   "u": {
+    "to": "22",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "s": {
+    "to": "24",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 3
+  }
+ },
+ {
+  "id": "22",
+  "name": "Cave Mouth",
+  "area": "Whispering Woods",
+  "x": 0,
+  "y": -5,
+  "z": 0,
+  "terrain": "hills",
+  "environment": "Cave",
+  "exits": {
+   "ne": {
+    "to": "18",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "d": {
+    "to": "23",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 2
+  }
+ },
+ {
+  "id": "18",
+  "name": "Brook Crossing",
+  "area": "Whispering Woods",
+  "x": 1,
+  "y": -4,
+  "z": 0,
+  "terrain": "water",
+  "environment": "Stream",
+  "exits": {
+   "n": {
+    "to": "16",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "e": {
+    "to": "19",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "sw": {
+    "to": "22",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 2
+  }
+ },
+ {
+  "id": "16",
+  "name": "Sunlit Glade",
+  "area": "Whispering Woods",
+  "x": 1,
+  "y": -3,
+  "z": 0,
+  "terrain": "field",
+  "environment": "Glade",
+  "exits": {
+   "w": {
+    "to": "15",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "s": {
+    "to": "18",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 2
+  }
+ },
+ {
+  "id": "15",
+  "name": "Old Oak Trail",
+  "area": "Whispering Woods",
+  "x": 0,
+  "y": -3,
+  "z": 0,
+  "terrain": "forest",
+  "environment": "Woodland",
+  "exits": {
+   "n": {
+    "to": "14",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "e": {
+    "to": "16",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "w": {
+    "to": "17",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "sw": {
+    "to": "21",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 2
+  }
+ },
+ {
+  "id": "21",
+  "name": "Wolf Den",
+  "area": "Whispering Woods",
+  "x": -1,
+  "y": -4,
+  "z": 0,
+  "terrain": "forest",
+  "environment": "Den",
+  "exits": {
+   "ne": {
+    "to": "15",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 2
+  }
+ },
+ {
+  "id": "15",
+  "name": "Old Oak Trail",
+  "area": "Whispering Woods",
+  "x": 0,
+  "y": -3,
+  "z": 0,
+  "terrain": "forest",
+  "environment": "Woodland",
+  "exits": {
+   "n": {
+    "to": "14",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "e": {
+    "to": "16",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "w": {
+    "to": "17",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "sw": {
+    "to": "21",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 2
+  }
+ },
+ {
+  "id": "17",
+  "name": "Dark Thicket",
+  "area": "Whispering Woods",
+  "x": -1,
+  "y": -3,
+  "z": 0,
+  "terrain": "forest",
+  "environment": "Thicket",
+  "exits": {
+   "e": {
+    "to": "15",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 2
+  }
+ },
+ {
+  "id": "15",
+  "name": "Old Oak Trail",
+  "area": "Whispering Woods",
+  "x": 0,
+  "y": -3,
+  "z": 0,
+  "terrain": "forest",
+  "environment": "Woodland",
+  "exits": {
+   "n": {
+    "to": "14",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "e": {
+    "to": "16",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "w": {
+    "to": "17",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "sw": {
+    "to": "21",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 2
+  }
+ },
+ {
+  "id": "14",
+  "name": "Forest Edge",
+  "area": "Whispering Woods",
+  "x": 0,
+  "y": -2,
+  "z": 0,
+  "terrain": "forest",
+  "environment": "Woodland",
+  "exits": {
+   "n": {
+    "to": "10",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "s": {
+    "to": "15",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 2
+  }
+ },
+ {
+  "id": "10",
+  "name": "South Gate",
+  "area": "Greyhaven Village",
+  "x": 0,
+  "y": -1,
+  "z": 0,
+  "terrain": "road",
+  "environment": "Gate",
+  "exits": {
+   "n": {
+    "to": "1",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "s": {
+    "to": "14",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 1
+  }
+ },
+ {
+  "id": "1",
+  "name": "Town Square",
+  "area": "Greyhaven Village",
+  "x": 0,
+  "y": 0,
+  "z": 0,
+  "terrain": "city",
+  "environment": "Plaza",
+  "exits": {
+   "n": {
+    "to": "2",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "e": {
+    "to": "3",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "w": {
+    "to": "6",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "s": {
+    "to": "10",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "se": {
+    "to": "9",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "nw": {
+    "to": "11",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "ne": {
+    "to": "13",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 1
+  }
+ },
+ {
+  "id": "9",
+  "name": "Smithy Yard",
+  "area": "Greyhaven Village",
+  "x": 1,
+  "y": -1,
+  "z": 0,
+  "terrain": "city",
+  "environment": "Yard",
+  "exits": {
+   "nw": {
+    "to": "1",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 1
+  }
+ },
+ {
+  "id": "1",
+  "name": "Town Square",
+  "area": "Greyhaven Village",
+  "x": 0,
+  "y": 0,
+  "z": 0,
+  "terrain": "city",
+  "environment": "Plaza",
+  "exits": {
+   "n": {
+    "to": "2",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "e": {
+    "to": "3",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "w": {
+    "to": "6",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "s": {
+    "to": "10",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "se": {
+    "to": "9",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "nw": {
+    "to": "11",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "ne": {
+    "to": "13",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 1
+  }
+ },
+ {
+  "id": "6",
+  "name": "Chapel of the Dawn",
+  "area": "Greyhaven Village",
+  "x": -1,
+  "y": 0,
+  "z": 0,
+  "terrain": "inside",
+  "environment": "Temple",
+  "exits": {
+   "e": {
+    "to": "1",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "u": {
+    "to": "7",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 1
+  }
+ },
+ {
+  "id": "7",
+  "name": "Bell Tower",
+  "area": "Greyhaven Village",
+  "x": -1,
+  "y": 0,
+  "z": 1,
+  "terrain": "inside",
+  "environment": "Tower",
+  "exits": {
+   "d": {
+    "to": "6",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "u": {
+    "to": "8",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 1
+  }
+ },
+ {
+  "id": "8",
+  "name": "Tower Roof",
+  "area": "Greyhaven Village",
+  "x": -1,
+  "y": 0,
+  "z": 2,
+  "terrain": "mountain",
+  "environment": "Rooftop",
+  "exits": {
+   "d": {
+    "to": "7",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 1
+  }
+ },
+ {
+  "id": "7",
+  "name": "Bell Tower",
+  "area": "Greyhaven Village",
+  "x": -1,
+  "y": 0,
+  "z": 1,
+  "terrain": "inside",
+  "environment": "Tower",
+  "exits": {
+   "d": {
+    "to": "6",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "u": {
+    "to": "8",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 1
+  }
+ },
+ {
+  "id": "6",
+  "name": "Chapel of the Dawn",
+  "area": "Greyhaven Village",
+  "x": -1,
+  "y": 0,
+  "z": 0,
+  "terrain": "inside",
+  "environment": "Temple",
+  "exits": {
+   "e": {
+    "to": "1",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "u": {
+    "to": "7",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 1
+  }
+ },
+ {
+  "id": "1",
+  "name": "Town Square",
+  "area": "Greyhaven Village",
+  "x": 0,
+  "y": 0,
+  "z": 0,
+  "terrain": "city",
+  "environment": "Plaza",
+  "exits": {
+   "n": {
+    "to": "2",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "e": {
+    "to": "3",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "w": {
+    "to": "6",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "s": {
+    "to": "10",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "se": {
+    "to": "9",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "nw": {
+    "to": "11",
+    "door": false,
+    "locked": false,
+    "closed": false
+   },
+   "ne": {
+    "to": "13",
+    "door": false,
+    "locked": false,
+    "closed": false
+   }
+  },
+  "details": [],
+  "extra": {
+   "coordArea": 1
+  }
+ }
+]
