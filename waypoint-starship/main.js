@@ -17,6 +17,9 @@ export function start(api) {
   let alert = false, sealed = new Set(), route = [];
   let win = null, tree = null, loaded = null, deckKey = "", alertShown = null;
   let mode = "rpg";
+  // the same map twice: pixel art for the graphical client, the cell view for a terminal
+  const VIEWS = ["m", "t"];
+  const each = (fn, ...a) => { for (const n of VIEWS) raw.mapview[fn](tree, n, ...a); };
 
   const cb = (fn) => ({ callback: raw.callback(safe(fn)) });
   const set = (node, prop, value) => ({ op: "set_prop", node, prop, value });
@@ -24,7 +27,7 @@ export function start(api) {
 
   // One button per deck that has been visited, and one spare slot for each deck still dark.
   const SLOTS = 8;
-  const deckZ = () => [...decks.keys()].sort((a, b) => b - a);
+  const deckZ = () => [...decks.keys()].sort((a, b) => a - b);
   const slotCb = [];
   function decksNode(list) {
     const buttons = list.slice(0, SLOTS).map((k, i) => {
@@ -35,7 +38,9 @@ export function start(api) {
   }
   function tree0() {
     return { id: "root", widget: "col", layout: { weight: 1, gui: { dir: "abs" } }, children: [
-      { id: "m", widget: "mapview", layout: { weight: 1, gui: { x: "0px", y: "0px" } },
+      { id: "t", widget: "mapview", layout: { weight: 1, only: ["tui"] },
+        props: { alt: "Deck plan", cell: 34, rooms: [], links: [], markers: [], mode: "tiles", pack: "package:tilepack", chrome: { title: "Waiting for the ship" } } },
+      { id: "m", widget: "mapview", layout: { weight: 1, only: ["gui"], gui: { x: "0px", y: "0px" } },
         props: { alt: "Deck plan", cell: 34, rooms: [], links: [], markers: [], mode, pack: "package:tilepack",
           chrome: { title: "Waiting for the ship" }, style: { grow: 1 } },
         on: { mode: cb((e) => { if (e.value?.mode) mode = e.value.mode; }) } },
@@ -56,7 +61,9 @@ export function start(api) {
     const r = here === null ? null : rooms.get(here);
     const d = decks.get(z);
     const label = d ? deckLabel(d) : "";
+    const head = { title: r ? r.name : "Waiting for the ship", subtitle: [alert ? "RED ALERT" : "", label, r?.area ?? ""].filter(Boolean).join("  ·  "), area: label };
     const ops = [
+      set("t", "chrome", head),
       set("m", "chrome", { title: r ? r.name : "Waiting for the ship", subtitle: [alert ? "RED ALERT" : "", label, r?.area ?? ""].filter(Boolean).join("  ·  "), area: label }),
       set("m", "alt", r ? `Deck plan, ${label}. You are in ${r.name}.${alert ? " Red alert." : ""} Exits: ${Object.keys(r.exits).join(", ") || "none"}.` : "Deck plan"),
     ];
@@ -64,13 +71,13 @@ export function start(api) {
     const key = JSON.stringify([list, z]);
     if (key !== deckKey) {
       deckKey = key;
-      ops.push({ op: "remove", node: "decks" }, { op: "insert", node: "root", index: 1, sub: decksNode(list) });
+      ops.push({ op: "remove", node: "decks" }, { op: "insert", node: "root", index: 2, sub: decksNode(list) });
     }
     if (alertShown !== alert) {
       alertShown = alert;
       ops.push(set("alert", "text", alert ? "Stand down" : "Red alert"));
       // the lighting is the renderer's time-of-day tint: evening light is the red end of it
-      raw.mapview.effects(tree, "m", { hour: alert ? 19.05 : 13 });
+      each("effects", { hour: alert ? 19.05 : 13 });
     }
     patch(ops);
   }
@@ -79,16 +86,21 @@ export function start(api) {
     if (!win || z === null) return;
     const scene = sceneOf(rooms, sealed);
     const json = JSON.stringify(scene);
-    if (json !== loaded) { loaded = json; raw.mapview.load(tree, "m", scene); }
-    raw.mapview.markers(tree, "m", markersOf(rooms, here, model, alert));
+    if (json !== loaded) { loaded = json; each("load", scene); }
+    each("markers", markersOf(rooms, here, model, alert));
     const r = rooms.get(here);
-    if (r && r.z === z) raw.mapview.view(tree, "m", { x: r.x, y: -r.y, z, zoom: 2, mode, follow: "you", fit: true });
+    if (r && r.z === z) {
+      raw.mapview.view(tree, "m", { x: r.x, y: -r.y, z, zoom: 2, mode, follow: "you", fit: true });
+      raw.mapview.view(tree, "t", { x: r.x, y: -r.y, z, zoom: 1, mode: "tiles", follow: "you", fit: true });
+    }
     else if (refit) {
       const first = [...rooms.values()].find((x) => x.z === z);
-      raw.mapview.view(tree, "m", { x: first ? first.x : 0, y: first ? -first.y : 0, z, zoom: 1.7, mode });
+      const at = { x: first ? first.x : 0, y: first ? -first.y : 0, z };
+      raw.mapview.view(tree, "m", { ...at, zoom: 1.7, mode });
+      raw.mapview.view(tree, "t", { ...at, zoom: 1, mode: "tiles" });
     }
     const onRoute = route.length > 1;
-    raw.mapview.highlight(tree, "m", onRoute ? route : [], { color: alert ? "alert" : "accent" });
+    each("highlight", onRoute ? route : [], { color: alert ? "alert" : "accent" });
     chrome();
   }
 
@@ -121,9 +133,15 @@ export function start(api) {
     draw(false);
   }
 
-  function onShip() {
-    const s = wpmu.gmcp.get("Ship.Status");
+  let shipSeen = "";
+  function onShip(...args) {
+    // the event names the path as the game spelled it
+    const full = args.find((a) => typeof a === "string" && /^gmcp\./.test(a));
+    const s = wpmu.gmcp.get(full ? full.slice(5) : "Ship.Status");
     if (!s || typeof s !== "object") return;
+    const json = JSON.stringify(s);
+    if (json === shipSeen) return; // also read on a timer: keep a local red alert switch until the game speaks
+    shipSeen = json;
     alert = String(s.alert ?? "").toLowerCase() === "red";
     sealed = new Set((Array.isArray(s.sealed) ? s.sealed : []).filter(Array.isArray).map(([a, b]) => sealKey(a, b)));
     if (Array.isArray(s.route)) route = s.route.map(String);
@@ -148,7 +166,7 @@ export function start(api) {
     });
   } catch (e) { warn(e); }
 
-  for (const name of ["Ship.Status", "ship.status"]) {
+  for (const name of ["Ship", "ship", "Ship.Status", "ship.status"]) {
     try { wpmu.gmcp.on(name, safe(onShip)); } catch (e) { warn(e); }
   }
   const store = createStore();
@@ -157,4 +175,6 @@ export function start(api) {
   store.start();
   model = store.model();
   safe(onShip)();
+  // hosts that do not raise an event for a game's own namespace still keep it in the GMCP tree
+  try { wpmu.timer.every(400, safe(() => onShip())); } catch (e) { warn(e); }
 }

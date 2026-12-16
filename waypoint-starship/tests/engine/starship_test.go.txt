@@ -125,6 +125,6 @@ func playShip(t *testing.T, feed string, rooms int, decks []float64, alert bool)
 	}
 }
 
-func TestStarshipTour(t *testing.T)     { playShip(t, "tour.gmcp.json", 40, []float64{11, 7, 1}, false) }
-func TestStarshipRedAlert(t *testing.T) { playShip(t, "red-alert.gmcp.json", 20, []float64{7}, true) }
-func TestStarshipAwayTeam(t *testing.T) { playShip(t, "away-team.gmcp.json", 15, []float64{11, 4}, false) }
+func TestStarshipTour(t *testing.T)     { playShip(t, "tour.gmcp.json", 40, []float64{1, 5, 8, 11}, false) }
+func TestStarshipRedAlert(t *testing.T) { playShip(t, "red-alert.gmcp.json", 20, []float64{5}, true) }
+func TestStarshipAwayTeam(t *testing.T) { playShip(t, "away-team.gmcp.json", 15, []float64{1, 8}, false) }

@@ -7,7 +7,7 @@ from collections import deque
 out = sys.argv[1]
 os.makedirs(out, exist_ok=True)
 SHIP = 'ISV Meridian'
-DECKS = {1: ('Bridge', 11), 3: ('Operations', 9), 5: ('Habitat', 7), 8: ('Shuttlebay', 4), 11: ('Engineering', 1)}
+DECKS = {1: ('Bridge', 1), 3: ('Operations', 3), 5: ('Habitat', 5), 8: ('Shuttlebay', 8), 11: ('Engineering', 11)}
 rooms, key = {}, {}
 links = []  # (a, b, door)
 

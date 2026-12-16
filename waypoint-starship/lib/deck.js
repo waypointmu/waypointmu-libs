@@ -2,6 +2,11 @@
 // The mapview scene and markers of the rooms mapped so far. Pure: no host calls.
 
 const SIDES = ["n", "e", "s", "w"];
+// the mapview material each terrain is drawn with: the tile pack's pictures hang on these, and a terminal colours by them
+const MATERIAL = {
+  plating: "cave", corridor: "catacomb", quarters: "ruins", sickbay: "snow", grating: "sewer", shuttlebay: "sand",
+  turbolift: "rock", jefferies: "swamp", "warp-floor": "lava", command: "deep", viewscreen: "sky",
+};
 const BACK = { n: "s", e: "w", s: "n", w: "e" };
 
 export const deckLabel = (d) => `Deck ${d.deck}${d.name ? ` ${d.name}` : ""}`;
@@ -34,7 +39,7 @@ export function sceneOf(rooms, sealed) {
       const o = r.exits[d].to === null ? null : rooms.get(String(r.exits[d].to));
       if (o && o.z === r.z && r.id < o.id) links.push({ id: `${r.id}|${o.id}`, from: r.id, to: o.id, dir: d });
     });
-    out.push({ id: r.id, x: r.x, y: -r.y, z: r.z, name: r.name, terrain: r.terrain, sides, exits, doors, states: [], slots: {} });
+    out.push({ id: r.id, x: r.x, y: -r.y, z: r.z, name: r.name, terrain: r.terrain, material: MATERIAL[r.terrain] ?? "floor", sides, exits, doors, states: [], slots: {} });
   }
   return { cell: 34, rooms: out, links };
 }

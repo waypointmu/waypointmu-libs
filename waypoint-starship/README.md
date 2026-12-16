@@ -20,7 +20,7 @@ In the window, the deck buttons look at any deck already mapped.
 
 ## What a game sends
 
-`Room.Info` with `coord {x, y, z}` (one z per deck), `terrain`, `exits` and `doors`, plus three optional keys:
+`Room.Info` with `coord {x, y, z}` (z is the deck number, so a floor label reads as the deck), `terrain`, `exits` and `doors`, plus three optional keys:
 `deck` (number), `deckname` and `fixtures` (names of sprites in the tile pack, such as `console` or `warp-core`).
 
 `Ship.Status` with `alert` (`green` or `red`), and optionally `sealed` (a list of `[roomA, roomB]`) and `route`
