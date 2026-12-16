@@ -11,7 +11,6 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const skipDirs = new Set(["tests", "art", "node_modules", "dist"]);
 const skipPackages = new Set([
   "waypoint-art-kit", // art
-  "waypoint-favlayouts", // its page is being replaced by a themed dialog; drop this line with it
 ]);
 // art and data, with how many lines each may hold
 const allowed = {

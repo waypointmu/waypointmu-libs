@@ -161,3 +161,75 @@ test("picking a layout applies it and tells the dialog to close", async () => {
   c.handlers.message({ op: "load", name: "Nope" }, "w");
   assert.equal(c.posted.at(-1).close, undefined);
 });
+
+// ---- miniatures and Duplicate
+const region = (tabs, active) => ({ kind: "region", id: "r", tabs, active });
+const text = { kind: "text" };
+const round = (cells) => cells.map((c) => [c.text ? "text" : c.names.join("+"), ...[c.x, c.y, c.w, c.h].map((v) => Math.round(v * 100) / 100)]);
+
+test("miniature: nested splits become boxes; empty and closed regions take no room", () => {
+  const m = f.miniature({ widgets: { v: 1, input: "full", closed: ["win:map"], floats: {}, root: { kind: "split", dir: "row", sizes: [0.2, 0.6, 0.2], kids: [
+    region(["win:map"]),
+    text,
+    { kind: "split", dir: "col", sizes: [0.25, 0.25, 0.5], kids: [region(["win:vitals"]), region([]), region(["gp:ship/status", "win:cargo"], "win:cargo")] },
+  ] } } });
+  assert.equal(m.input, "full");
+  assert.deepEqual(round(m.cells), [["text", 0, 0, 0.75, 1], ["Vitals", 0.75, 0, 0.25, 0.33], ["Cargo+Status", 0.75, 0.33, 0.25, 0.67]]);
+  assert.equal(f.describe(m), "Vitals, Cargo, Status right");
+});
+
+test("miniature: sides, floats and words", () => {
+  const m = f.miniature({ widgets: { floats: { "win:map": { x: 0.9, y: 0.1, w: 0.3, h: 0.4 }, "win:gone": { x: 0, y: 0, w: 0.5, h: 0.5 } }, closed: ["win:gone"], root: { kind: "split", dir: "col", sizes: [0.7, 0.3], kids: [
+    { kind: "split", dir: "row", sizes: [0.25, 0.75], kids: [region(["win:who"]), text] },
+    region(["win:chat"]),
+  ] } } });
+  assert.deepEqual(m.floats, [{ x: 0.7, y: 0.1, w: 0.3, h: 0.4, names: ["Map"] }]);
+  assert.equal(f.describe(m), "Who left \u00b7 Chat bottom \u00b7 Map floating");
+});
+
+test("miniature: docked panel edges without a widget tree; hidden panels left out", () => {
+  const m = f.miniature({ edges: { left: { depth: { frac: 0.25 }, slots: [{ tabs: ["map"] }] }, top: { depth: { frac: 0.2 }, slots: [{ tabs: ["clock"] }] } }, panels: { clock: { hidden: true } } });
+  assert.deepEqual(round(m.cells), [["Map", 0, 0, 0.25, 1], ["text", 0.25, 0, 0.75, 1]]);
+});
+
+test("miniature: unknown or empty is the game text alone", () => {
+  for (const a of [null, undefined, {}, 7, { widgets: "nope" }, { widgets: { root: { kind: "weird" } } }, { widgets: { root: text } }]) {
+    const m = f.miniature(a);
+    assert.deepEqual(round(m.cells), [["text", 0, 0, 1, 1]], JSON.stringify(a));
+    assert.equal(f.describe(m), "Just the game text");
+  }
+});
+
+test("copy names are free and within the length rule", () => {
+  assert.equal(f.copyName("Combat", ["Combat"]), "Combat copy");
+  assert.equal(f.copyName("Combat", ["Combat", "Combat copy", "Combat copy 2"]), "Combat copy 3");
+  const long = f.copyName("x".repeat(64), []);
+  assert.equal(f.nameProblem(long), "");
+});
+
+test("duplicate copies every front under a new name and leaves the one in use alone", async () => {
+  const both = { gui: { floats: [{ key: "a" }] }, tui: { corners: "sides" } };
+  const kv = { layouts: { worlds: { w: { Night: both } }, imported: { w: true } } };
+  const c = client({ gplus: null, fields: {}, kv });
+  await f.start();
+  c.handlers.message({ op: "duplicate", name: "Night" }, "w");
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(kv.layouts.worlds.w["Night copy"], both);
+  assert.deepEqual(c.posted.at(-1).layouts.map((l) => l.name), ["Night", "Night copy"]);
+  assert.equal(c.posted.at(-1).applied, "");
+  c.handlers.message({ op: "duplicate", name: "Nope" }, "w");
+  assert.match(c.posted.at(-1).error, /no saved layout/);
+});
+
+test("the view is remembered", async () => {
+  const kv = {};
+  let c = client({ gplus: null, fields: {}, kv });
+  await f.start();
+  c.handlers.message({ op: "view", view: "list" }, "w");
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(kv.state.view, "list");
+  c = client({ gplus: null, fields: {}, kv });
+  await f.start();
+  c.handlers.message({ op: "ready" }, "w");
+  assert.equal(c.posted.at(-1).view, "list");
+});

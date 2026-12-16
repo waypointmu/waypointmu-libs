@@ -5,161 +5,547 @@
      fills from the client's theme, again whenever the theme changes. -->
 <style>
   * { box-sizing: border-box; }
-  html, body { height: 100%; }
-  body { margin:0; background:transparent; color:var(--ui-text); font:13px/1.45 system-ui, -apple-system, sans-serif; display:grid; grid-template-columns:180px minmax(0,1fr); }
-  nav { display:flex; flex-direction:column; gap:2px; padding:12px 8px 12px 14px; border-right:1px solid var(--ui-border); }
-  nav button { text-align:left; background:none; border-color:transparent; border-left:2px solid transparent; border-radius:0 4px 4px 0; }
-  nav button.sel { background:var(--ui-panel-alt); border-left-color:var(--ui-accent); font-weight:600; }
-  nav label { margin-top:auto; display:grid; gap:4px; font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--ui-text-dim); }
-  nav select { min-width:0; text-transform:none; letter-spacing:0; }
-  main { overflow:auto; padding:14px 16px 24px; min-width:0; }
-  section[hidden] { display:none; }
-  h3 { margin:0 0 10px; font-size:13px; color:var(--ui-text-dim); font-weight:600; }
-  h3:not(:first-child) { margin-top:22px; }
-  input, select, textarea, button { font:inherit; color:inherit; background:var(--ui-panel-alt); border:1px solid var(--ui-border); border-radius:6px; padding:5px 10px; }
-  input, textarea { flex:1; min-width:0; }
-  textarea { width:100%; min-height:140px; font:12px ui-monospace, monospace; }
-  button { cursor:pointer; }
-  button:hover { border-color:var(--ui-accent); }
-  button.primary { background:var(--ui-accent); border-color:var(--ui-accent); color:var(--ui-accent-text); }
-  button.danger:hover, button.danger.armed { border-color:var(--ui-danger); color:var(--ui-danger); }
-  :focus-visible { outline:2px solid var(--ui-accent); outline-offset:1px; }
-  .row { display:flex; gap:8px; align-items:center; }
-  ul { list-style:none; margin:0; padding:0; }
-  li { display:flex; gap:6px; align-items:center; padding:5px 0; border-bottom:1px solid var(--ui-border); }
-  li:last-child { border-bottom:0; }
-  li .pick { flex:1; min-width:0; text-align:left; background:none; border-color:transparent; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  li .pick:hover { background:var(--ui-panel-alt); }
-  li.on .pick { border-left:2px solid var(--ui-accent); font-weight:600; }
-  li .pick small { color:var(--ui-text-dim); margin-left:8px; font-weight:400; }
-  li .name { flex:1; min-width:0; padding-left:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .empty { color:var(--ui-text-dim); }
-  #status { min-height:20px; margin-top:14px; color:var(--ui-ok); }
-  #status.bad { color:var(--ui-danger); }
-  @media (max-width: 560px) {
-    body { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); }
-    nav { flex-direction:row; flex-wrap:wrap; border-right:0; border-bottom:1px solid var(--ui-border); padding:8px; }
-    nav label { margin:0 0 0 auto; }
+  [hidden] { display:none !important; }
+  :root {
+    --r: var(--ui-radius, 8px);
+    --sp: var(--ui-space, 1);
+    --bw: var(--ui-border-width, 1px);
+    --card-r: min(calc(var(--r) * 2.25), 26px);
+    --mini-r: min(calc(var(--r) * 1.5), 18px);
+    --lift: 0 1px 2px color-mix(in srgb, var(--ui-shadow) 10%, transparent), 0 4px 14px color-mix(in srgb, var(--ui-shadow) 10%, transparent);
+    --lift-hi: 0 2px 4px color-mix(in srgb, var(--ui-shadow) 12%, transparent), 0 12px 28px color-mix(in srgb, var(--ui-shadow) 20%, transparent);
+    --soft: color-mix(in srgb, var(--ui-text) 7%, transparent);
+    --softer: color-mix(in srgb, var(--ui-text) 4%, transparent);
+    --line: color-mix(in srgb, var(--ui-border) 70%, transparent);
+    --t: 190ms cubic-bezier(.3,.7,.2,1);
+  }
+  html, body { height:100%; }
+  body { margin:0; background:transparent; color:var(--ui-text); font:14px/1.4 var(--ui-font, system-ui, -apple-system, sans-serif); display:flex; flex-direction:column; overflow:hidden; -webkit-tap-highlight-color:transparent; }
+  button, input, select, textarea { font:inherit; color:inherit; }
+  button { cursor:pointer; background:none; border:0; padding:0; }
+  svg { display:block; }
+  :focus-visible { outline:2px solid var(--ui-accent); outline-offset:2px; }
+
+  header { display:flex; align-items:center; gap:10px; padding:calc(14px * var(--sp)) calc(22px * var(--sp)) 8px; }
+  .pill { position:relative; display:flex; align-items:center; gap:8px; min-width:0; max-width:300px; height:44px; padding:0 14px; border-radius:999px; background:var(--soft); transition:background var(--t); }
+  .pill:hover { background:color-mix(in srgb, var(--ui-text) 11%, transparent); }
+  .pill:has(select:focus-visible) { outline:2px solid var(--ui-accent); outline-offset:2px; }
+  .pill .dot { width:8px; height:8px; border-radius:99px; background:var(--ui-accent); flex:none; }
+  .pill b { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pill svg { width:14px; height:14px; color:var(--ui-text-dim); flex:none; }
+  .pill select { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer; }
+  .grow { flex:1; }
+  .seg { position:relative; display:flex; padding:3px; border-radius:999px; background:var(--soft); flex:none; }
+  .seg button { position:relative; z-index:1; width:46px; height:38px; display:grid; place-items:center; border-radius:999px; color:var(--ui-text-dim); transition:color var(--t); }
+  .seg button[aria-pressed=true] { color:var(--ui-accent-text); }
+  .seg i { position:absolute; top:3px; left:3px; width:46px; height:38px; border-radius:999px; background:var(--ui-accent); transition:transform var(--t); }
+  .seg.list i { transform:translateX(46px); }
+  .seg svg { width:19px; height:19px; }
+  .text-btn { height:44px; padding:0 14px; border-radius:999px; color:var(--ui-text-dim); transition:background var(--t), color var(--t); white-space:nowrap; }
+  .text-btn:hover { background:var(--soft); color:var(--ui-text); }
+
+  main { flex:1; min-height:0; overflow-y:auto; padding:10px calc(22px * var(--sp)) 32px; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:calc(18px * var(--sp)); }
+  .grid.quiet { grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:calc(14px * var(--sp)); }
+  h3 { display:flex; align-items:center; gap:12px; margin:30px 2px 14px; font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--ui-text-dim); }
+  h3::after { content:""; flex:1; height:1px; background:var(--line); }
+
+  .card { position:relative; min-width:0; border-radius:var(--card-r); background:var(--w-card-bg, var(--ui-panel-alt)); border:var(--bw) solid var(--line); box-shadow:var(--lift); padding:8px 8px 6px; display:flex; flex-direction:column; transition:transform var(--t), box-shadow var(--t), border-color var(--t); }
+  .card:hover, .card.menu-open { transform:translateY(-3px); box-shadow:var(--lift-hi); border-color:color-mix(in srgb, var(--ui-accent) 45%, var(--line)); }
+  .card:active:has(.use:active) { transform:translateY(-1px) scale(.99); }
+  .card.on { border-color:var(--ui-accent); box-shadow:0 0 0 1px var(--ui-accent), var(--lift); }
+  .use { position:absolute; inset:0; z-index:1; border-radius:inherit; }
+  .meta { display:flex; align-items:center; gap:4px; min-height:52px; padding:4px 0 0 8px; }
+  .words { flex:1; min-width:0; display:grid; gap:1px; }
+  .name { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .desc { font-size:12px; color:var(--ui-text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .more { position:relative; z-index:2; width:44px; height:44px; flex:none; display:grid; place-items:center; border-radius:999px; color:var(--ui-text-dim); transition:background var(--t), color var(--t); }
+  .more:hover, .more[aria-expanded=true] { background:var(--soft); color:var(--ui-text); }
+  .more svg { width:20px; height:20px; }
+  .badge { position:absolute; z-index:2; pointer-events:none; top:-11px; right:16px; display:flex; align-items:center; gap:5px; height:24px; padding:0 10px 0 7px; border-radius:999px; background:var(--ui-accent); color:var(--ui-accent-text); font-size:11px; font-weight:600; box-shadow:var(--lift); }
+  .badge svg { width:13px; height:13px; }
+  .quiet .card { box-shadow:none; background:var(--softer); }
+  .quiet .card:hover { box-shadow:var(--lift); }
+  .quiet .card.on { box-shadow:0 0 0 1px var(--ui-accent); }
+  .quiet .meta { padding-right:8px; }
+  .quiet .desc { white-space:normal; line-height:1.3; }
+
+  /* the drawing of a layout */
+  .mini { position:relative; width:100%; aspect-ratio:16/10; border-radius:var(--mini-r); background:var(--bg); overflow:hidden; container-type:size; box-shadow:inset 0 0 0 1px var(--line); }
+  .mini .in { position:absolute; inset:5px; }
+  .cell { position:absolute; padding:2px; }
+  .cell > div { position:relative; width:100%; height:100%; border-radius:calc(var(--mini-r) * .5); overflow:hidden; }
+  .cell.t > div { background:color-mix(in srgb, var(--fg) 5%, var(--bg)); display:flex; flex-direction:column; padding:7cqh 3.5cqw 4cqh; gap:5.5cqh; }
+  .cell.t s { display:block; flex:none; height:3cqh; min-height:2px; border-radius:99px; background:color-mix(in srgb, var(--fg) 30%, transparent); }
+  .cell.t s.a { background:color-mix(in srgb, var(--ansi-6) 65%, transparent); }
+  .cell.t s.b { background:color-mix(in srgb, var(--ansi-3) 65%, transparent); }
+  .cell.t s.c { background:color-mix(in srgb, var(--ansi-2) 60%, transparent); }
+  .cell.t u { position:absolute; left:3.5cqw; right:3.5cqw; bottom:3.5cqh; height:8cqh; border-radius:99px; background:var(--bg); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--fg) 22%, transparent); }
+  .cell.w > div, .float { background:color-mix(in srgb, var(--ui-accent) 13%, var(--ui-panel)); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--ui-accent) 38%, transparent); color:var(--ui-text); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:2px; container-type:size; }
+  .float { position:absolute; border-radius:calc(var(--mini-r) * .5); background:color-mix(in srgb, var(--ui-accent) 22%, var(--ui-panel)); box-shadow:inset 0 0 0 1px var(--ui-accent), 0 3px 10px color-mix(in srgb, var(--ui-shadow) 35%, transparent); }
+  .tag { display:flex; flex-direction:column; align-items:center; gap:2px; max-width:100%; min-width:0; font-size:9.5px; line-height:1.15; }
+  .tag svg { width:15px; height:15px; color:var(--ui-accent); }
+  .tag span { max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tag.more-tag { color:var(--ui-text-dim); }
+  @container (max-height: 62px) { .tag:not(:first-child) { display:none; } }
+  @container (max-height: 96px) { .tag:nth-child(n+3) { display:none; } }
+  @container (max-height: 34px) { .tag span { display:none; } }
+  @container (max-width: 46px) { .tag span { display:none; } }
+  .fullbar { position:absolute; left:2px; right:2px; bottom:2px; height:7.5%; border-radius:99px; background:color-mix(in srgb, var(--fg) 5%, var(--bg)); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--fg) 22%, transparent); }
+
+  /* + Save current */
+  .card.add { border:1.5px dashed color-mix(in srgb, var(--ui-accent) 55%, transparent); background:color-mix(in srgb, var(--ui-accent) 5%, transparent); box-shadow:none; min-height:200px; }
+  .card.add:hover { background:color-mix(in srgb, var(--ui-accent) 10%, transparent); box-shadow:none; }
+  .add .invite { position:absolute; inset:0; z-index:1; border-radius:inherit; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; font-weight:600; }
+  .plus { width:52px; height:52px; flex:none; border-radius:999px; display:grid; place-items:center; background:var(--ui-accent); color:var(--ui-accent-text); box-shadow:var(--lift); transition:transform var(--t); }
+  .plus svg { width:24px; height:24px; }
+  .add:hover .plus { transform:scale(1.07); }
+  .card.add.editing { border-style:solid; background:var(--ui-panel-alt); box-shadow:var(--lift-hi); transform:none; animation:pop var(--t); }
+  .form { display:flex; flex-direction:column; gap:8px; padding:8px 2px 2px; min-width:0; }
+  .field { width:100%; min-width:0; height:44px; padding:0 16px; border-radius:999px; border:1px solid var(--ui-border); background:var(--bg); color:var(--fg); outline:none; transition:border-color var(--t), box-shadow var(--t); }
+  .field:focus { border-color:var(--ui-accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--ui-accent) 22%, transparent); }
+  .field::placeholder { color:var(--ui-text-dim); }
+  .btns { display:flex; gap:8px; }
+  .btn { flex:1; min-height:44px; padding:0 16px; border-radius:999px; background:var(--soft); font-weight:600; transition:background var(--t), filter var(--t); }
+  .btn:hover { background:color-mix(in srgb, var(--ui-text) 13%, transparent); }
+  .btn.primary { background:var(--ui-accent); color:var(--ui-accent-text); }
+  .btn.primary:hover { filter:brightness(1.08); }
+  .btn.danger { background:var(--ui-danger); color:var(--ui-danger-text); }
+  .err { font-size:12px; color:var(--ui-danger); padding:0 8px; }
+
+  .rename { position:relative; z-index:2; display:flex; gap:4px; align-items:center; flex:1; min-width:0; }
+  .rename .field { flex:1; padding:0 12px; }
+  .round { width:44px; height:44px; flex:none; display:grid; place-items:center; border-radius:999px; background:var(--soft); }
+  .round.primary { background:var(--ui-accent); color:var(--ui-accent-text); }
+  .round svg { width:19px; height:19px; }
+  .meta.renaming { padding-left:0; }
+
+  .empty { grid-column:span 2; display:flex; flex-direction:column; justify-content:center; gap:6px; padding:12px 18px; color:var(--ui-text-dim); max-width:340px; }
+  .empty b { color:var(--ui-text); font-size:17px; font-weight:600; }
+
+  /* list view */
+  .rows { display:flex; flex-direction:column; gap:calc(12px * var(--sp)); max-width:780px; margin:0 auto; }
+  .row { position:relative; display:flex; align-items:center; gap:18px; min-height:84px; padding:8px 14px 8px 10px; border-radius:999px; background:var(--w-card-bg, var(--ui-panel-alt)); border:var(--bw) solid var(--line); box-shadow:var(--lift); transition:transform var(--t), box-shadow var(--t), border-color var(--t); }
+  .row:hover, .row.menu-open { transform:translateY(-2px); box-shadow:var(--lift-hi); border-color:color-mix(in srgb, var(--ui-accent) 45%, var(--line)); }
+  .row.on { border-color:var(--ui-accent); box-shadow:0 0 0 1px var(--ui-accent), var(--lift); }
+  .row .mini { width:106px; flex:none; aspect-ratio:auto; height:66px; border-radius:999px 14px 14px 999px; }
+  .row .mini .in { inset:4px 4px 4px 12px; }
+  .row .mini .cell { padding:1px; }
+  .row .mini .tag span, .row .mini .tag:not(:first-child) { display:none; }
+  .row .mini .tag svg { width:12px; height:12px; }
+  .row .words { gap:3px; }
+  .row .name { font-size:18px; letter-spacing:-.005em; }
+  .row .desc { font-size:13px; }
+  .row .badge { position:static; box-shadow:none; flex:none; height:28px; padding:0 12px 0 9px; }
+  .row.add { border:1.5px dashed color-mix(in srgb, var(--ui-accent) 55%, transparent); background:color-mix(in srgb, var(--ui-accent) 5%, transparent); box-shadow:none; }
+  .row.add:hover { background:color-mix(in srgb, var(--ui-accent) 10%, transparent); box-shadow:none; }
+  .row.add .invite { position:absolute; inset:0; z-index:1; border-radius:inherit; display:flex; flex-direction:row; justify-content:flex-start; align-items:center; gap:18px; padding:0 17px; font-size:18px; font-weight:600; text-align:left; }
+  .row.add:hover .plus { transform:scale(1.07); }
+  .row.add.editing { border-style:solid; background:var(--ui-panel-alt); box-shadow:var(--lift-hi); transform:none; flex-wrap:wrap; }
+  .row.add.editing .form { flex:1; flex-direction:row; flex-wrap:wrap; align-items:center; padding:0; }
+  .row.add.editing .field { flex:1 1 180px; width:auto; }
+  .row.add.editing .btn { flex:none; }
+  .row.add.editing .err { flex-basis:100%; }
+  .row .rename { gap:6px; }
+  .rows h3 { margin:22px 8px 4px; }
+  .rows .row.preset { box-shadow:none; background:var(--softer); min-height:76px; }
+  .rows .row.preset .mini { height:58px; width:94px; }
+
+  /* the ... menu */
+  .menu { position:fixed; z-index:20; width:224px; padding:6px; border-radius:min(calc(var(--r) * 2.25), 22px); background:var(--ui-panel); border:1px solid var(--ui-border); box-shadow:var(--lift-hi); animation:pop var(--t); }
+  .menu button.item { display:flex; align-items:center; gap:12px; width:100%; min-height:44px; padding:0 14px; border-radius:min(calc(var(--r) * 1.6), 16px); text-align:left; transition:background var(--t); }
+  .menu button.item:hover, .menu button.item:focus-visible { background:var(--soft); outline:none; }
+  .menu button.item.del { color:var(--ui-danger); }
+  .menu button.item.del:hover, .menu button.item.del:focus-visible { background:color-mix(in srgb, var(--ui-danger) 14%, transparent); }
+  .menu svg { width:18px; height:18px; flex:none; }
+  .menu hr { border:0; height:1px; background:var(--line); margin:5px 10px; }
+  .menu p { margin:8px 10px 14px; }
+  .menu p small { display:block; margin-top:4px; color:var(--ui-text-dim); }
+
+  /* export and import sheet */
+  .veil { position:fixed; inset:0; z-index:30; display:grid; place-items:center; padding:18px; background:color-mix(in srgb, var(--ui-scrim) 38%, transparent); animation:fade var(--t); }
+  .sheet { width:min(520px, 100%); max-height:100%; display:flex; flex-direction:column; gap:14px; padding:20px; border-radius:var(--card-r); background:var(--ui-panel); border:1px solid var(--ui-border); box-shadow:var(--lift-hi); animation:pop var(--t); }
+  .sheet h2 { margin:0; font-size:17px; font-weight:600; }
+  .sheet p { margin:-6px 0 0; color:var(--ui-text-dim); font-size:13px; }
+  .sheet textarea { width:100%; height:190px; min-height:80px; flex:0 1 auto; resize:none; padding:12px 14px; border-radius:var(--mini-r); border:1px solid var(--ui-border); background:var(--bg); color:var(--fg); font:12px/1.45 var(--mono, ui-monospace, monospace); outline:none; }
+  .sheet textarea:focus { border-color:var(--ui-accent); }
+
+  .drop { position:fixed; inset:10px; z-index:40; pointer-events:none; display:grid; place-items:center; border-radius:var(--card-r); border:2px dashed var(--ui-accent); background:color-mix(in srgb, var(--ui-panel) 82%, transparent); font-size:17px; font-weight:600; animation:fade var(--t); }
+  #status { position:fixed; z-index:25; left:50%; bottom:16px; transform:translate(-50%, 8px); max-width:calc(100% - 32px); padding:11px 18px; border-radius:999px; background:var(--ui-text); color:var(--ui-panel); font-size:13px; font-weight:500; box-shadow:var(--lift-hi); opacity:0; pointer-events:none; transition:opacity var(--t), transform var(--t); }
+  #status.on { opacity:1; transform:translate(-50%, 0); }
+  #status.bad { background:var(--ui-danger); color:var(--ui-danger-text); }
+
+  @keyframes pop { from { opacity:0; transform:translateY(4px) scale(.97); } }
+  @keyframes fade { from { opacity:0; } }
+
+  @media (max-width: 699px) {
+    header { padding:10px 12px 6px; gap:6px; flex-wrap:wrap; }
+    main { padding:8px 12px 28px; }
+    .grid, .grid.quiet { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
+    .card { padding:6px 6px 4px; }
+    .card.add { min-height:160px; }
+    .card.add.editing { grid-column:1 / -1; }
+    .meta { padding-left:5px; gap:0; }
+    .card .desc { display:none; }
+    .quiet .meta { padding-right:4px; }
+    .badge { top:-9px; right:12px; width:26px; padding:0; justify-content:center; }
+    .badge span { display:none; }
+    .empty { grid-column:1 / -1; }
+    .tag span { display:none; }
+    .row { gap:12px; padding-right:6px; }
+    .row .mini { width:82px; height:60px; }
+    .row .name { font-size:16px; }
+    .row .desc { font-size:12px; }
+    .row .badge { width:28px; padding:0; justify-content:center; }
+    .row.add.editing { border-radius:var(--card-r); padding:12px; }
+    .pill { max-width:none; flex:1 1 0; }
+    .grow { display:none; }
+    .veil { place-items:end stretch; padding:0; }
+    .sheet { width:100%; border-radius:var(--card-r) var(--card-r) 0 0; }
+    .menu.sheetlike { left:10px !important; right:10px; top:auto !important; bottom:10px; width:auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation:none !important; transition:none !important; }
+    .card:hover, .card.menu-open, .row:hover, .row.menu-open, .plus { transform:none !important; }
   }
 </style>
-<nav>
-  <button data-tab="load">Load</button>
-  <button data-tab="save">Save</button>
-  <button data-tab="manage">Manage</button>
-  <label>World<select id="world" aria-label="World"></select></label>
-</nav>
-<main>
-  <section data-pane="load" hidden>
-    <h3>Saved layouts</h3>
-    <ul id="saved"></ul>
-    <h3>Presets</h3>
-    <ul id="presets"></ul>
-  </section>
-  <section data-pane="save" hidden>
-    <h3>Save how this world is arranged now</h3>
-    <form class="row" id="save">
-      <input id="name" maxlength="64" placeholder="Name this layout, e.g. Combat" aria-label="Layout name">
-      <button class="primary">Save layout</button>
-    </form>
-  </section>
-  <section data-pane="manage" hidden>
-    <h3>Saved layouts</h3>
-    <ul id="own"></ul>
-    <h3>Import</h3>
-    <textarea id="doc" placeholder="Paste an exported layout here. Export puts one here to copy." aria-label="Layout document"></textarea>
-    <div class="row" style="margin-top:8px"><button id="import">Import</button></div>
-  </section>
-  <div id="status" role="status"></div>
-</main>
+<header>
+  <label class="pill"><i class="dot"></i><b id="world-name"></b><span id="world-caret"></span><select id="world" aria-label="World"></select></label>
+  <span class="grow"></span>
+  <div class="seg" id="seg" role="group" aria-label="View">
+    <i></i>
+    <button type="button" data-view="grid" aria-label="Cards" title="Cards"></button>
+    <button type="button" data-view="list" aria-label="List" title="List"></button>
+  </div>
+  <button type="button" class="text-btn" id="import">Import...</button>
+</header>
+<main id="main"></main>
+<div id="status" role="status"></div>
+<div class="drop" id="drop" hidden>Drop a layouts file to import it</div>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
   const host = (m) => parent.postMessage({ wpmu: 1, ...m }, '*');
-  let open = [], via = '', world = '', state = null, renaming = '', tab = 'manage', mode = '';
+  let via = '', world = '', state = null, mode = '', view = 'grid';
+  let renaming = '', draft = '', adding = false, name = '', addError = '', menu = null, sheet = null, pending = null;
+
+  const icon = (d) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+  const I = {
+    grid: icon('<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>'),
+    list: icon('<rect x="3.5" y="4" width="17" height="6.5" rx="3.25"/><rect x="3.5" y="13.5" width="17" height="6.5" rx="3.25"/>'),
+    more: icon('<circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="19" cy="12" r="1.2" fill="currentColor"/>'),
+    plus: icon('<path d="M12 5v14M5 12h14"/>'),
+    check: icon('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+    x: icon('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>'),
+    caret: icon('<path d="M7 10l5 5 5-5"/>'),
+    rename: icon('<path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/>'),
+    copy: icon('<rect x="8.5" y="8.5" width="12" height="12" rx="3"/><path d="M15.5 8.5V6.5a3 3 0 0 0-3-3h-6a3 3 0 0 0-3 3v6a3 3 0 0 0 3 3h2"/>'),
+    out: icon('<path d="M12 15V4M8 8l4-4 4 4M5 14v3a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-3"/>'),
+    trash: icon('<path d="M4.5 7h15M10 7V4.5h4V7M6.5 7l1 13h9l1-13"/>'),
+  };
+  const W = [
+    [/map|room|area|compass|exit/i, icon('<path d="M9 4.5L3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5zM9 4.5v13M15 6.5v13"/>')],
+    [/chat|comm|channel|page|tell|say|talk|message/i, icon('<path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 20l1.6-4.3A7.5 7.5 0 1 1 20 11.5z"/>')],
+    [/vital|health|hp|heart|stat/i, icon('<path d="M12 20S4 15 4 9.5A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 8 2.5C20 15 12 20 12 20z"/>')],
+    [/inv|bag|item|gear|equip|cargo/i, icon('<path d="M6 8h12l1 12H5zM9 8V6a3 3 0 0 1 6 0v2"/>')],
+    [/who|party|group|player|friend|crew|people/i, icon('<circle cx="9" cy="8.5" r="3.5"/><path d="M3 19.5a6 6 0 0 1 12 0M16 5.5a3.5 3.5 0 0 1 0 6.5M17.5 14a6 6 0 0 1 3.5 5.5"/>')],
+    [/./, icon('<rect x="4" y="4.5" width="16" height="15" rx="3"/><path d="M4 9.5h16"/>')],
+  ];
+
+  const el = (tag, props, ...kids) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (v === undefined || v === null || v === false) continue;
+      if (k === 'html') e.innerHTML = v;
+      else if (k.startsWith('on') || ['value', 'className', 'textContent', 'type', 'maxLength', 'placeholder', 'readOnly'].includes(k)) e[k] = v;
+      else e.setAttribute(k, v === true ? '' : v);
+    }
+    e.append(...kids.filter((k) => k !== null && k !== undefined && k !== false));
+    return e;
+  };
+
+  const OPTIONAL = ['--ui-radius', '--ui-border-width', '--ui-space', '--ui-font', '--mono', '--w-card-bg'];
   const theme = (t) => {
     if (!t || !t.chrome) return;
-    const c = t.chrome, s = document.documentElement.style;
-    for (const [k, v] of Object.entries({
-      panel: c.panel, 'panel-alt': c.panelAlt, border: c.border, text: c.text, 'text-dim': c.textDim,
-      accent: c.accent, 'accent-text': c.accentText, danger: c.danger, ok: c.ok,
-    })) if (v) s.setProperty('--ui-' + k, v);
+    const c = t.chrome, s = document.documentElement.style, light = t.kind === 'light';
+    for (const k of OPTIONAL) s.removeProperty(k);
+    const shadow = c.shadow || (light ? c.text : t.bg);
+    const vars = {
+      '--fg': t.fg, '--bg': t.bg,
+      '--ui-panel': c.panel, '--ui-panel-alt': c.panelAlt, '--ui-border': c.border, '--ui-text': c.text, '--ui-text-dim': c.textDim,
+      '--ui-accent': c.accent, '--ui-accent-text': c.accentText, '--ui-danger': c.danger, '--ui-ok': c.ok,
+      '--ui-danger-text': c.dangerText || c.accentText, '--ui-shadow': shadow, '--ui-scrim': c.scrim || shadow,
+    };
+    (t.ansi || []).forEach((a, i) => { vars['--ansi-' + i] = a; });
+    const sh = t.shape || {};
+    const num = (k, v, min, max, unit) => { if (typeof v === 'number' && isFinite(v)) vars[k] = Math.min(max, Math.max(min, v)) + unit; };
+    num('--ui-radius', sh.radius, 0, 32, 'px');
+    num('--ui-border-width', sh.borderWidth, 0, 6, 'px');
+    num('--ui-space', sh.spacing, 0.5, 2, '');
+    if (typeof sh.font === 'string') vars['--ui-font'] = sh.font;
+    if (typeof sh.mono === 'string') vars['--mono'] = sh.mono;
+    const paint = t.widgets && t.widgets.card && t.widgets.card.background;
+    if (typeof paint === 'string') vars['--w-card-bg'] = paint === 'transparent' || paint[0] === '#' ? paint : (c[paint] || t[paint]);
+    for (const [k, v] of Object.entries(vars)) if (v) s.setProperty(k, v);
     s.colorScheme = t.kind || '';
   };
+
   const send = (data) => {
     if (!via) return say('Open a world first.', true);
     host({ type: 'send', world: via, data: { ...data, world: world || via } });
   };
-  const say = (text, bad) => { $('status').textContent = text || ''; $('status').classList.toggle('bad', !!bad); };
-  const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-  const none = () => [el('li', { className: 'empty', textContent: 'No saved layouts for this world yet.' })];
-  function pick(l) {
-    const b = el('button', { className: 'pick', textContent: l.label, onclick: () => send({ op: 'load', name: l.name }) });
-    if (l.name === state.applied) b.append(el('small', { textContent: 'in use' }));
-    return el('li', { className: l.name === state.applied ? 'on' : '' }, b);
+  let sayTimer = 0;
+  const say = (text, bad) => {
+    const s = $('status');
+    clearTimeout(sayTimer);
+    if (!text) return s.classList.remove('on');
+    s.textContent = text;
+    s.classList.toggle('bad', !!bad);
+    s.classList.add('on');
+    sayTimer = setTimeout(() => s.classList.remove('on'), bad ? 6000 : 2600);
+  };
+
+  const pct = (v) => (Math.round(v * 10000) / 100) + '%';
+  const LINES = [[.62, ''], [.88, ''], [.45, 'a'], [.78, ''], [.7, 'b'], [.9, ''], [.55, 'c'], [.8, ''], [.4, ''], [.72, '']];
+  function tags(names) {
+    return names.slice(0, 3).map((n) => el('span', { className: 'tag' },
+      el('i', { html: W.find(([re]) => re.test(n))[1], style: 'display:contents' }), el('span', { textContent: n })));
   }
-  function manage(l) {
-    const li = el('li', {});
-    if (renaming === l.name) {
-      const input = el('input', { value: l.label, maxLength: 64 });
-      const go = () => { renaming = ''; send({ op: 'rename', name: l.name, to: input.value }); };
-      input.onkeydown = (e) => { if (e.key === 'Enter') go(); if (e.key === 'Escape') { e.stopPropagation(); renaming = ''; render(); } };
-      li.append(input, el('button', { textContent: 'Rename', onclick: go }));
-      setTimeout(() => input.focus());
-      return li;
+  function mini(m) {
+    const full = m && m.input === 'full', scale = full ? .9 : 1;
+    const box = el('div', { className: 'in' });
+    for (const c of (m && m.cells) || [{ text: true, x: 0, y: 0, w: 1, h: 1 }]) {
+      const inner = el('div', {});
+      if (c.text) {
+        const count = Math.max(2, Math.round(c.h * 7));
+        inner.append(...LINES.slice(0, count).map(([w, k]) => el('s', { className: k, style: 'width:' + pct(w) })));
+        if (!full) inner.append(el('u', {}));
+      } else inner.append(...tags(c.names));
+      box.append(el('div', { className: 'cell ' + (c.text ? 't' : 'w'), style: `left:${pct(c.x)};top:${pct(c.y * scale)};width:${pct(c.w)};height:${pct(c.h * scale)}` }, inner));
     }
-    const del = el('button', { className: 'danger', textContent: 'Delete' });
-    del.onclick = () => {
-      if (del.classList.contains('armed')) return send({ op: 'remove', name: l.name });
-      del.classList.add('armed'); del.textContent = 'Delete?';
+    if (full) box.append(el('div', { className: 'fullbar' }));
+    for (const f of (m && m.floats) || []) box.append(el('div', { className: 'float', style: `left:${pct(f.x)};top:${pct(f.y)};width:${pct(f.w)};height:${pct(f.h)}` }, ...tags(f.names)));
+    return el('div', { className: 'mini', 'aria-hidden': 'true' }, box);
+  }
+
+  function renameForm(l) {
+    const input = el('input', { className: 'field', value: draft, maxLength: 64, 'aria-label': 'New name for ' + l.label, 'data-focus': 'rename', oninput: () => { draft = input.value; } });
+    const go = () => {
+      const to = draft.trim();
+      if (to === l.name) { renaming = ''; return render(); }
+      pending = { op: 'rename' };
+      send({ op: 'rename', name: l.name, to });
     };
-    li.append(el('span', { className: 'name', textContent: l.label }),
-      el('button', { textContent: 'Rename', onclick: () => { renaming = l.name; render(); } }),
-      el('button', { textContent: 'Export', onclick: () => send({ op: 'export', name: l.name }) }),
-      del);
-    return li;
+    const stop = () => { renaming = ''; render('more:' + l.name); };
+    input.onkeydown = (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); go(); }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); stop(); }
+    };
+    return el('div', { className: 'rename' }, input,
+      el('button', { type: 'button', className: 'round primary', 'aria-label': 'Save name', html: I.check, onclick: go }),
+      view === 'list' && el('button', { type: 'button', className: 'round', 'aria-label': 'Cancel', html: I.x, onclick: stop }));
   }
-  function show(t) {
-    tab = t;
-    for (const p of document.querySelectorAll('[data-pane]')) p.hidden = p.dataset.pane !== t;
-    for (const b of document.querySelectorAll('[data-tab]')) b.classList.toggle('sel', b.dataset.tab === t);
-    if (t === 'save') $('name').focus();
+
+  const badge = () => el('span', { className: 'badge' }, el('i', { html: I.check, style: 'display:contents' }), el('span', { textContent: 'In use' }));
+  function item(l, preset) {
+    const on = l.name === state.applied, list = view === 'list', edit = renaming === l.name;
+    const open = menu && menu.name === l.name;
+    const card = el('div', { className: (list ? 'row' : 'card') + (preset ? ' preset' : '') + (on ? ' on' : '') + (open ? ' menu-open' : '') });
+    if (!edit) card.append(el('button', { type: 'button', className: 'use', 'aria-label': 'Use ' + l.label + (on ? ' (in use)' : ''), title: l.label, 'data-focus': 'use:' + l.name, onclick: () => send({ op: 'load', name: l.name }) }));
+    card.append(mini(l.mini));
+    const words = edit ? renameForm(l) : el('div', { className: 'words' }, el('span', { className: 'name', textContent: l.label }), el('span', { className: 'desc', textContent: l.desc }));
+    const more = !preset && !edit && el('button', { type: 'button', className: 'more', 'aria-label': 'More for ' + l.label, 'aria-haspopup': 'menu', 'aria-expanded': String(!!open), 'data-focus': 'more:' + l.name, html: I.more, onclick: () => openMenu(l) });
+    const add = (e, ...kids) => e.append(...kids.filter(Boolean));
+    if (list) add(card, words, on && badge(), more);
+    else add(card, el('div', { className: 'meta' + (edit ? ' renaming' : '') }, words, more), on && badge());
+    return card;
   }
-  function render() {
+
+  function addItem() {
+    const list = view === 'list', base = list ? 'row add' : 'card add';
+    if (!adding) return el('div', { className: base },
+      el('button', { type: 'button', className: 'invite', 'data-focus': 'add', onclick: startAdd },
+        el('span', { className: 'plus', html: I.plus }), el('span', { textContent: 'Save current' })));
+    const input = el('input', { className: 'field', value: name, maxLength: 64, placeholder: 'Name, e.g. Combat', 'aria-label': 'Layout name', 'data-focus': 'add-name', oninput: () => { name = input.value; } });
+    const form = el('form', { className: 'form' }, input, addError && el('div', { className: 'err', role: 'alert', textContent: addError }),
+      el('div', { className: 'btns' }, el('button', { type: 'button', className: 'btn', textContent: 'Cancel', onclick: stopAdd }), el('button', { className: 'btn primary', textContent: 'Save' })));
+    form.onsubmit = (e) => { e.preventDefault(); addError = ''; pending = { op: 'save' }; send({ op: 'save', name: name.trim() }); };
+    form.onkeydown = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); stopAdd(); } };
+    return el('div', { className: base + ' editing' }, mini(state.current), form);
+  }
+  function startAdd() {
+    adding = true; name = ''; addError = ''; renaming = ''; menu = null;
+    send({ op: 'ready' }); // the miniature is of the arrangement as it is now
+    render('add-name');
+  }
+  function stopAdd() { adding = false; addError = ''; render('add'); }
+
+  function openMenu(l) {
+    menu = menu && menu.name === l.name ? null : { name: l.name, label: l.label, confirm: false };
+    renaming = '';
+    render(menu ? 'menu' : 'more:' + l.name);
+  }
+  function closeMenu() { const n = menu.name; menu = null; render('more:' + n); }
+  function menuEl() {
+    const { name: n, label } = menu;
+    const m = el('div', { className: 'menu sheetlike' });
+    if (menu.confirm) {
+      m.setAttribute('role', 'alertdialog');
+      m.append(el('p', {}, el('b', { textContent: 'Delete "' + label + '"?' }), el('small', { textContent: 'This cannot be undone.' })),
+        el('div', { className: 'btns' },
+          el('button', { type: 'button', className: 'btn', textContent: 'Cancel', 'data-focus': 'menu', onclick: closeMenu }),
+          el('button', { type: 'button', className: 'btn danger', textContent: 'Delete', onclick: () => { menu = null; send({ op: 'remove', name: n }); } })));
+      return m;
+    }
+    m.setAttribute('role', 'menu');
+    const b = (ic, text, fn, cls, first) => el('button', { type: 'button', role: 'menuitem', className: 'item' + (cls || ''), 'data-focus': first && 'menu', onclick: fn },
+      el('i', { html: ic, style: 'display:contents' }), el('span', { textContent: text }));
+    m.append(
+      b(I.rename, 'Rename', () => { menu = null; renaming = n; draft = n; render('rename'); }, '', true),
+      b(I.copy, 'Duplicate', () => { menu = null; send({ op: 'duplicate', name: n }); render(); }),
+      b(I.out, 'Export', () => { menu = null; pending = { op: 'export', label }; send({ op: 'export', name: n }); render(); }),
+      el('hr', {}),
+      b(I.trash, 'Delete', () => { menu.confirm = true; render('menu'); }, ' del'));
+    m.onkeydown = (e) => {
+      const items = [...m.querySelectorAll('.item')], i = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
+      if (e.key === 'Tab') { e.preventDefault(); closeMenu(); }
+    };
+    return m;
+  }
+  function placeMenu(m) {
+    const at = [...document.querySelectorAll('.more')].find((b) => b.dataset.focus === 'more:' + menu.name);
+    if (!at) return;
+    const r = at.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+    m.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + 'px';
+    m.style.top = Math.max(8, r.bottom + 6 + h > innerHeight - 8 ? r.top - h - 6 : r.bottom + 6) + 'px';
+  }
+
+  function closeSheet() { sheet = null; render(); }
+  function sheetEl() {
+    const s = el('div', { className: 'sheet', role: 'dialog', 'aria-modal': 'true' });
+    if (sheet.kind === 'export') {
+      const t = el('textarea', { value: sheet.doc, readOnly: true, 'aria-label': 'Exported layout' });
+      s.append(el('h2', { textContent: 'Export "' + sheet.label + '"' }), el('p', { textContent: 'Keep this as a .json file, or paste it into Import on another world or computer.' }), t,
+        el('div', { className: 'btns' }, el('button', { type: 'button', className: 'btn', textContent: 'Done', onclick: closeSheet }),
+          el('button', { type: 'button', className: 'btn primary', textContent: 'Copy', 'data-focus': 'sheet', onclick: () => { t.select(); host({ type: 'copy', text: sheet.doc }); say('Copied.'); } })));
+    } else {
+      const t = el('textarea', { value: sheet.doc, placeholder: 'or paste an exported layout here', 'aria-label': 'Layout document', oninput: () => { sheet.doc = t.value; } });
+      const file = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: () => importFile(file.files[0]) });
+      s.append(el('h2', { textContent: 'Import layouts' }), file,
+        el('button', { type: 'button', className: 'btn', style: 'flex:none', textContent: 'Choose a .json file', 'data-focus': 'sheet', onclick: () => file.click() }), t,
+        el('div', { className: 'btns' }, el('button', { type: 'button', className: 'btn', textContent: 'Cancel', onclick: closeSheet }),
+          el('button', { type: 'button', className: 'btn primary', textContent: 'Import', onclick: () => doImport(sheet.doc) })));
+    }
+    return el('div', { className: 'veil', onclick: (e) => { if (e.target.classList.contains('veil')) closeSheet(); } }, s);
+  }
+  function doImport(doc) { pending = { op: 'import' }; send({ op: 'import', doc }); }
+  function importFile(f) {
+    if (!f) return;
+    if (f.size > 1048576) return say('That is too large to be a layouts file.', true);
+    f.text().then(doImport, () => say('That file could not be read.', true));
+  }
+
+  let layer = [];
+  function render(focus) {
+    $('seg').classList.toggle('list', view === 'list');
+    for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', String(b.dataset.view === view));
     if (!state) return;
-    $('saved').replaceChildren(...(state.layouts.length ? state.layouts.map(pick) : none()));
-    $('presets').replaceChildren(...state.presets.map(pick));
-    $('own').replaceChildren(...(state.layouts.length ? state.layouts.map(manage) : none()));
+    $('world-name').textContent = state.world || 'No world';
     const names = [...new Set([...state.worlds, state.world].filter(Boolean))];
-    $('world').replaceChildren(...names.map((w) => el('option', { value: w, textContent: w, selected: w === state.world })));
+    $('world').replaceChildren(...names.map((w) => { const o = el('option', { textContent: w }); o.value = w; o.selected = w === state.world; return o; }));
+    const main = $('main'), top = main.scrollTop;
+    const had = focus || (document.activeElement && document.activeElement.dataset.focus);
+    const empty = !state.layouts.length && el('div', { className: 'empty' },
+      el('b', { textContent: 'No layouts here yet' }),
+      el('span', { textContent: 'Arrange your windows how you like them for this world, then save them. They will be waiting here, one tap away.' }));
+    const own = state.layouts.map((l) => item(l, false)), presets = state.presets.map((l) => item(l, true));
+    const title = el('h3', { textContent: 'Presets' });
+    main.replaceChildren(...(view === 'list'
+      ? [el('div', { className: 'rows' }, addItem(), ...(empty ? [empty] : own), title, ...presets)]
+      : [el('div', { className: 'grid' }, addItem(), ...(empty ? [empty] : own)), title, el('div', { className: 'grid quiet' }, ...presets)]));
+    main.scrollTop = top;
+    for (const x of layer) x.remove();
+    layer = [];
+    if (menu && !state.layouts.some((l) => l.name === menu.name)) menu = null;
+    if (menu) { const m = menuEl(); document.body.append(m); layer.push(m); placeMenu(m); }
+    if (sheet) { const s = sheetEl(); document.body.append(s); layer.push(s); }
+    if (had) {
+      const t = [...document.querySelectorAll('[data-focus]')].find((x) => x.dataset.focus === had);
+      if (t) { t.focus({ preventScroll: !focus }); if (focus === 'rename') t.select(); }
+    }
   }
+
   addEventListener('message', (e) => {
     if (e.source !== parent || !e.data || e.data.wpmu !== 1) return;
     const m = e.data;
     if (m.type === 'state') {
       theme(m.theme);
-      open = m.worlds || [];
+      const open = m.worlds || [];
       const fg = open.find((w) => w.id === m.fg) || open[0];
       const before = via;
       via = fg ? fg.id : '';
       if (!via) say('Open a world first.', true);
       else if (via !== before) send({ op: 'ready' });
     } else if (m.type === 'message' && m.data && m.data.type === 'state') {
-      state = m.data; world = state.world;
+      state = m.data; world = state.world; view = state.view || 'grid';
       if (m.world && !via) via = m.world;
       if (state.close) return host({ type: 'close' });
-      say(state.error || state.done || '', !!state.error);
-      if (state.done) $('name').value = '';
-      if (state.doc) { $('doc').value = state.doc; say('Exported. Copy the text below.'); }
-      render();
-      if (state.mode !== mode) { mode = state.mode; show(mode); }
+      let focus = '';
+      if (state.error) {
+        if (pending && pending.op === 'save' && adding) { addError = state.error; focus = 'add-name'; }
+        else say(state.error, true);
+        pending = null;
+      } else {
+        if (state.done) {
+          say(state.done);
+          if (pending && pending.op === 'save') adding = false;
+          if (pending && pending.op === 'rename') renaming = '';
+          if (pending && pending.op === 'import') sheet = null;
+          pending = null;
+        }
+        if (state.doc) { sheet = { kind: 'export', doc: state.doc, label: (pending && pending.label) || 'layout' }; pending = null; focus = 'sheet'; }
+      }
+      if (state.mode !== mode) {
+        mode = state.mode;
+        if (mode === 'save') { adding = true; name = ''; addError = ''; focus = 'add-name'; }
+      }
+      render(focus);
     }
   });
-  for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { say(''); show(b.dataset.tab); };
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented) host({ type: 'close' }); });
-  $('save').onsubmit = (e) => { e.preventDefault(); send({ op: 'save', name: $('name').value.trim() }); };
-  $('import').onclick = () => send({ op: 'import', doc: $('doc').value });
-  $('world').onchange = () => { world = $('world').value; send({ op: 'ready' }); };
-  show(tab);
+
+  for (const b of document.querySelectorAll('[data-view]')) {
+    b.innerHTML = I[b.dataset.view];
+    b.onclick = () => { view = b.dataset.view; menu = null; render(); send({ op: 'view', view }); };
+  }
+  $('world-caret').innerHTML = I.caret;
+  $('world-caret').style.display = 'contents';
+  $('import').onclick = () => { sheet = { kind: 'import', doc: '' }; menu = null; render('sheet'); };
+  $('world').onchange = () => { world = $('world').value; menu = null; renaming = ''; adding = false; send({ op: 'ready' }); };
+  $('main').addEventListener('scroll', () => { if (menu) closeMenu(); });
+  addEventListener('pointerdown', (e) => {
+    if (menu && !e.target.closest('.menu, .more')) closeMenu();
+  });
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.defaultPrevented) return;
+    if (sheet) return closeSheet();
+    if (menu) return closeMenu();
+    if (renaming) { renaming = ''; return render(); }
+    if (adding) return stopAdd();
+    host({ type: 'close' });
+  });
+  let drags = 0;
+  const files = (e) => [...((e.dataTransfer && e.dataTransfer.types) || [])].includes('Files');
+  addEventListener('dragenter', (e) => { if (!files(e)) return; drags++; $('drop').hidden = false; });
+  addEventListener('dragleave', (e) => { if (!files(e)) return; if (--drags <= 0) { drags = 0; $('drop').hidden = true; } });
+  addEventListener('dragover', (e) => { if (files(e)) e.preventDefault(); });
+  addEventListener('drop', (e) => {
+    if (!files(e)) return;
+    e.preventDefault();
+    drags = 0; $('drop').hidden = true;
+    importFile(e.dataTransfer.files[0]);
+  });
+  render();
   host({ type: 'ready' });
 })();
 </script>

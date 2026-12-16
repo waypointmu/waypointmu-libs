@@ -5,7 +5,7 @@ A client-wide JavaScript extension for the WaypointMU desktop client: named wind
 ## What it adds
 
 - **WaypointMU menu, "Recent"**: the recently applied and most used layouts of the world last worked in (the world's name is each entry's hint), a check on the one in effect, then Save Layout..., Load Layout..., Manage Layouts.... The desktop lists the same entries in Quick access (Cmd+K).
-- **Layouts window** (also Tools > Layouts...): save under a name, load, rename, delete, export, import, and the presets.
+- **Layouts window** (also Tools > Layouts...): one screen of the world's layouts, each drawn in miniature, as cards or as a list (the choice is remembered). Tap one to use it; *Save current* saves under a name; a card's "..." renames, duplicates, exports or deletes; a layouts file can be dropped on the window or brought in with Import.... The presets are below.
 - **`/favlayouts`**: opens the window. `/favlayouts save <name>`, `/favlayouts load <name>`, `/favlayouts rm <name>` act on the world they are typed in.
 - **World connection settings**: *Use Layout* (applied each time the world connects) and *Use my layout anyway*. Without the second, the layout waits 1.5 s after the connection and is not applied if the game is presenting its own GMCP+ views or layout.
 

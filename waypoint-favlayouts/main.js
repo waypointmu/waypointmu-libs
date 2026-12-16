@@ -64,6 +64,119 @@ export function renameDoc(doc, from, to) {
   return { version: doc.version, profiles: { [to]: JSON.parse(JSON.stringify(fronts)) } };
 }
 
+/** "Combat" -> "Combat copy", then "Combat copy 2"...: a free name among taken, within the length rule. */
+export function copyName(name, taken) {
+  const used = new Set(taken);
+  for (let n = 1; ; n++) {
+    const tail = n === 1 ? " copy" : " copy " + n;
+    const out = [...name].slice(0, 64 - tail.length).join("").trimEnd() + tail;
+    if (!used.has(out)) return out;
+  }
+}
+
+/** A widget id as a short name: "win:chat" -> "Chat", "gp:ship/status" -> "Status". */
+export function widgetLabel(id) {
+  const last = String(id).split(/[:/]/).filter(Boolean).pop() || "";
+  const words = last.replace(/[-_.]+/g, " ").trim().slice(0, 32);
+  return words ? words[0].toUpperCase() + words.slice(1) : "Widget";
+}
+
+/**
+ * What a miniature of an arrangement draws: the game text and each region that holds a widget, as
+ * boxes in fractions of the window, and the floating widgets. A region with nothing to show takes
+ * no room, as in the client. Anything unknown or empty is the game text alone.
+ */
+export function miniature(arrangement) {
+  const isMap = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+  const out = { input: "text", cells: [], floats: [] };
+  const a = isMap(arrangement) ? arrangement : {};
+  let w = a.widgets;
+  if (typeof w === "string") {
+    try { w = JSON.parse(w); } catch (e) { w = null; }
+  }
+  const prefs = isMap(a.panels) ? a.panels : {};
+  const closed = new Set(isMap(w) && Array.isArray(w.closed) ? w.closed : []);
+  const shown = (tabs) => (Array.isArray(tabs) ? tabs : [])
+    .filter((k) => typeof k === "string" && !closed.has(k) && !(prefs[k] && prefs[k].hidden));
+  let root = null;
+  if (isMap(w) && isMap(w.root)) {
+    root = w.root;
+    if (w.input === "full") out.input = "full";
+  } else if (isMap(a.edges)) {
+    // an arrangement of panels only: docked edges round the text
+    root = { kind: "text" };
+    for (const side of ["top", "bottom", "left", "right"]) {
+      const e = a.edges[side];
+      if (!isMap(e) || !Array.isArray(e.slots) || !e.slots.length) continue;
+      const slots = e.slots.filter(isMap);
+      const along = side === "left" || side === "right" ? "col" : "row";
+      const dock = { kind: "split", dir: along, sizes: slots.map((x) => x.fr || 1), kids: slots.map((x) => ({ kind: "region", tabs: x.tabs, active: x.shown })) };
+      const f = e.depth && e.depth.frac > 0 ? Math.min(0.6, e.depth.frac) : 0.24;
+      const first = side === "left" || side === "top";
+      root = { kind: "split", dir: along === "col" ? "row" : "col", sizes: first ? [f, 1 - f] : [1 - f, f], kids: first ? [dock, root] : [root, dock] };
+    }
+  }
+  const weight = (n, depth) => {
+    if (!isMap(n) || depth > 12) return false;
+    if (n.kind === "text") return true;
+    if (n.kind === "region") return shown(n.tabs).length > 0;
+    return n.kind === "split" && Array.isArray(n.kids) && n.kids.some((k) => weight(k, depth + 1));
+  };
+  const walk = (n, x, y, ww, h, depth) => {
+    if (out.cells.length >= 24) return;
+    if (n.kind === "text") return void out.cells.push({ text: true, x, y, w: ww, h, names: [] });
+    if (n.kind === "region") {
+      const tabs = shown(n.tabs);
+      if (tabs.includes(n.active)) tabs.unshift(...tabs.splice(tabs.indexOf(n.active), 1));
+      return void out.cells.push({ text: false, x, y, w: ww, h, names: tabs.slice(0, 6).map(widgetLabel) });
+    }
+    const kids = [];
+    n.kids.forEach((k, i) => {
+      if (weight(k, depth + 1)) kids.push([k, n.sizes && n.sizes[i] > 0 ? n.sizes[i] : 1 / n.kids.length]);
+    });
+    const total = kids.reduce((t, k) => t + k[1], 0);
+    let at = 0;
+    for (const [k, size] of kids) {
+      const f = size / total;
+      if (n.dir === "col") walk(k, x, y + at * h, ww, f * h, depth + 1);
+      else walk(k, x + at * ww, y, f * ww, h, depth + 1);
+      at += f;
+    }
+  };
+  if (root && weight(root, 0)) walk(root, 0, 0, 1, 1, 0);
+  if (!out.cells.some((c) => c.text)) out.cells = [{ text: true, x: 0, y: 0, w: 1, h: 1, names: [] }];
+  if (isMap(w) && isMap(w.floats)) {
+    const unit = (v, d) => (typeof v === "number" && isFinite(v) ? Math.min(1, Math.max(0, v)) : d);
+    for (const [id, b] of Object.entries(w.floats)) {
+      if (!isMap(b) || !shown([id]).length || out.floats.length >= 8) continue;
+      const fw = Math.max(0.08, unit(b.w, 0.3)), fh = Math.max(0.08, unit(b.h, 0.3));
+      out.floats.push({ x: Math.min(unit(b.x, 0.1), 1 - fw), y: Math.min(unit(b.y, 0.1), 1 - fh), w: fw, h: fh, names: [widgetLabel(id)] });
+    }
+  }
+  return out;
+}
+
+/** A miniature in words: "Map, Vitals right \u00b7 Chat bottom". */
+export function describe(mini) {
+  const t = mini.cells.find((c) => c.text);
+  const e = 1e-6;
+  const where = {};
+  for (const c of mini.cells) {
+    if (c.text || !c.names.length) continue;
+    const side = c.x >= t.x + t.w - e ? "right" : c.x + c.w <= t.x + e ? "left" : c.y + c.h <= t.y + e ? "top" : "bottom";
+    (where[side] ||= []).push(...c.names);
+  }
+  for (const f of mini.floats) (where.floating ||= []).push(...f.names);
+  const parts = ["left", "top", "right", "bottom", "floating"].filter((s) => where[s]).map((s) => where[s].join(", ") + " " + s);
+  return parts.length ? parts.join(" \u00b7 ") : "Just the game text";
+}
+
+const PRESET_LOOKS = {
+  Default: ["Everything back where it starts", { input: "text", cells: [{ text: true, x: 0, y: 0, w: 0.72, h: 1, names: [] }, { text: false, x: 0.72, y: 0, w: 0.28, h: 1, names: [] }], floats: [] }],
+  Compact: ["Slim edges, more room for text", { input: "text", cells: [{ text: true, x: 0, y: 0, w: 0.84, h: 1, names: [] }, { text: false, x: 0.84, y: 0, w: 0.16, h: 1, names: [] }], floats: [] }],
+  Minimal: ["Panels hidden", { input: "text", cells: [{ text: true, x: 0, y: 0, w: 1, h: 1, names: [] }], floats: [] }],
+};
+
 const MAX_LAYOUTS = 64;
 const MAX_IMPORT = 1 << 20;
 
@@ -271,6 +384,17 @@ export async function start() {
     refresh();
   }
 
+  function duplicate(world, name) {
+    const own = layoutsOf(world);
+    if (!own[name]) throw new Error('no saved layout "' + name + '"');
+    if (Object.keys(own).length >= MAX_LAYOUTS) throw new Error("A world keeps up to " + MAX_LAYOUTS + " layouts.");
+    const to = copyName(name, Object.keys(own));
+    own[to] = JSON.parse(JSON.stringify(own[name]));
+    keep();
+    refresh();
+    return to;
+  }
+
   function exportDoc(world, name) {
     const fronts = layoutsOf(world)[name];
     if (!fronts) throw new Error('no saved layout "' + name + '"');
@@ -304,11 +428,21 @@ export async function start() {
   function view(world) {
     const worlds = wpmu.worlds.list().map((w) => w.name);
     const ws = world ? of(world) : { applied: "", usage: {} };
+    let now = null;
+    if (world) {
+      try { now = miniature(wpmu.ui.arrangement.get({ world })); } catch (e) { now = miniature(null); }
+    }
+    const own = world ? layoutsOf(world) : {};
     return {
       type: "state", mode, world, worlds,
+      view: state.view === "list" ? "list" : "grid",
       applied: ws.applied,
-      presets: PRESETS.map((p) => ({ name: presetLayout(p), label: p })),
-      layouts: world ? list(world).filter((n) => !presetOf(n)).map((n) => ({ name: n, label: n, count: (ws.usage[n] || {}).count || 0 })) : [],
+      current: now,
+      presets: PRESETS.map((p) => ({ name: presetLayout(p), label: p, desc: PRESET_LOOKS[p][0], mini: PRESET_LOOKS[p][1] })),
+      layouts: world ? list(world).filter((n) => !presetOf(n)).map((n) => {
+        const mini = miniature(own[n].gui);
+        return { name: n, label: n, count: (ws.usage[n] || {}).count || 0, desc: describe(mini), mini };
+      }) : [],
     };
   }
 
@@ -323,6 +457,8 @@ export async function start() {
     try {
       switch (m.op) {
         case "ready": break;
+        case "view": state.view = m.view === "list" ? "list" : "grid"; persist(); break;
+        case "duplicate": extra.done = 'Made "' + duplicate(world, m.name) + '".'; break;
         case "save": save(world, m.name); extra.done = 'Saved "' + m.name + '".'; break;
         case "load": apply(world, m.name); extra.close = true; break; // a pick closes the dialog
         case "remove": remove(world, m.name); extra.done = 'Deleted "' + m.name + '".'; break;
