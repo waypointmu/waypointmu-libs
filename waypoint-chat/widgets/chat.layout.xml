@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The chat widget, for every client. Parts, bindings and style roles only: the desktop client draws it
+     with pills and a soft message list, wpmu in character cells, both in the player's theme. The tabs
+     row is filled by the script, one pill per channel; a channel's own window is this file without them. -->
+<layout xmlns="http://waypointmu.net/gmcp-plus/1" format="1" id="chat" version="1.0.0">
+  <screen id="chat" title="Chat">
+    <vbox id="body" weight="1" gap="12px" style="widget chat">
+      <hbox id="tabs" style="tabs" show-if="{@Chat:tabbed}"/>
+      <log id="messages" weight="1" style="messages" rows="{@Chat:rows}"/>
+      <hbox id="actions" style="actions" show-if="{@Chat:one}">
+        <button id="mute" text="{@Chat:mute}"/>
+        <button id="popout" text="{@Chat:popout}"/>
+        <button id="hide" text="{@Chat:hide}"/>
+      </hbox>
+      <input id="say" style="say" placeholder="{@Chat:say.hint}" show-if="{@Chat:say.show}"/>
+    </vbox>
+  </screen>
+</layout>

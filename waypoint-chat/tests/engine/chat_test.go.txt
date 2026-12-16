@@ -159,7 +159,7 @@ func TestWaypointChatInEngine(t *testing.T) {
 	g.gmcp("Comm.Channel.List", `[{"name":"gossip","caption":"Gossip"},{"name":"newbie","caption":"Newbie"}]`)
 	g.wait(`text="All"`, `text="Gossip"`, `text="Newbie"`)
 	g.say("gossip", "Bram gossips: anyone up for the sewers?")
-	s := g.wait(`"t":"[Gossip] "`, `"t":"Bram"`, `" gossips: anyone up for the sewers?"`)
+	s := g.wait(`"tag":"Gossip"`, `"who":"Bram"`, `"text":" gossips: anyone up for the sewers?"`)
 	t.Logf("all tab:\n%s", s)
 
 	// unread: looking at Newbie, two gossips arrive
@@ -170,12 +170,12 @@ func TestWaypointChatInEngine(t *testing.T) {
 	g.wait(`text="2"`)
 	g.click("tab:gossip")
 	s = g.wait(`text="Gossip"`, "third message")
-	if strings.Contains(s, "[Gossip]") {
+	if strings.Contains(s, `"tag":"Gossip"`) {
 		t.Fatalf("a channel's own tab names the channel:\n%s", s)
 	}
 
 	// mute takes it out of All
-	g.click("mute")
+	g.click("chat:mute")
 	g.wait(`text="Gossip (muted)"`, `text="Unmute"`)
 	g.click("tab:*")
 	g.say("newbie", "Tove asks: where is the shop?")
@@ -186,17 +186,17 @@ func TestWaypointChatInEngine(t *testing.T) {
 
 	// its own window
 	g.click("tab:newbie")
-	g.click("popout")
+	g.click("chat:popout")
 	s = g.wait(`text="Close its window"`)
 	if n := strings.Count(s, "where is the shop?"); n != 2 {
 		t.Fatalf("the channel's window: %d copies, want 2:\n%s", n, s)
 	}
-	g.click("popout")
+	g.click("chat:popout")
 	g.wait(`text="Own window"`)
 
 	// hide from the main text: only the exact line of a message, once
 	g.line("Tove asks: before hiding is on")
-	g.click("hide")
+	g.click("chat:hide")
 	g.wait(`text="Show in main text"`)
 	g.say("newbie", "Tove asks: is this hidden?")
 	g.wait("is this hidden?")
@@ -396,13 +396,13 @@ func TestWaypointChatCells(t *testing.T) {
 }
 
 const chatCells = `╭─ Chat ───────────────────────────────╮
-│[ All ] [ Newbie ] [ Gossip ]         │
-│[ Guild ]                             │
+│  All   Newbie   Gossip   Guild       │
 │                                      │
-│00:00  [Gossip] Gorrik: Heard wolves  │
-│are loose.                            │
-│00:00  [Guild] Maeve: Hold on, Brenna │
-│is with you.                          │
+│ 00:00 Gossip Gorrik: Heard wolves    │
+│       are loose.                     │
+│ 00:00 Guild Maeve: Hold on, Brenna   │
+│       is with you.                   │
+│                                      │
 │                                      │
 │                                      │
 │                                      │

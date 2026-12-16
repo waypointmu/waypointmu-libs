@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// What the chat layout's `{@Chat:...}` bindings read, worked out from the chat state. No host calls.
+// Colours are not chosen here: a channel or a speaker gets a hue number, and the client's painter
+// draws that hue in the player's theme.
+import { ALL, clock, parts } from "./history.js";
+
+const HUES = 6;
+
+export function hueOf(chat, name) {
+  if (name === ALL) return 0;
+  return Math.max(0, chat.channels().findIndex((ch) => ch.name === name)) % HUES;
+}
+
+function speakerHue(s) {
+  let h = 0;
+  for (const ch of String(s)) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return h % HUES;
+}
+
+export function row(chat, tab, it) {
+  const [before, who, after] = parts(it);
+  const out = { time: clock(it.t), before, who, text: after };
+  if (who) out.whoHue = speakerHue(it.f);
+  if (tab === ALL) { out.tag = chat.caption(it.c); out.tagHue = hueOf(chat, it.c); }
+  return out;
+}
+
+/** The document the layout binds to, for the tab (or the channel's own window) `tab`. */
+export function bindings(chat, tab, { tabbed = false, popped = false, command = "" } = {}) {
+  const one = tabbed && tab !== ALL;
+  return {
+    tabbed, one,
+    rows: chat.items(tab).map((it) => row(chat, tab, it)),
+    mute: one && chat.muted(tab) ? "Unmute" : "Mute",
+    popout: one && popped ? "Close its window" : "Own window",
+    hide: one && chat.hidden(tab) ? "Show in main text" : "Hide from main text",
+    say: { show: !!command && tab !== ALL, hint: command ? "Say on " + chat.caption(tab) : "" },
+  };
+}
