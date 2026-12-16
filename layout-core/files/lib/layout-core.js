@@ -799,7 +799,8 @@ function createStore(opts = {}) {
       return;
     stopPolling();
     const path = full.slice(5);
-    const data = host.gmcp?.get?.(path);
+    const own = args.find((a) => a !== null && typeof a === "object");
+    const data = own !== undefined ? own : host.gmcp?.get?.(path);
     if (data === undefined || data === null)
       return;
     seen.set(path.toLowerCase(), JSON.stringify(data));

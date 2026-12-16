@@ -91,7 +91,10 @@ export function createStore(opts: StoreOptions = {}): Store {
     if (!full) return;
     stopPolling();
     const path = full.slice(5);
-    const data = host.gmcp?.get?.(path);
+    // the event carries the message's own body after its name; the tree may already hold a later one
+    // (two messages of one name in one read), so the tree is read only when the event has no body
+    const own = args.find((a) => a !== null && typeof a === "object");
+    const data = own !== undefined ? own : host.gmcp?.get?.(path);
     if (data === undefined || data === null) return;
     seen.set(path.toLowerCase(), JSON.stringify(data));
     feed(path, data);
