@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
--- Port of tests/store.test.js. The autosave case is ported with persist.lua.
+-- Port of tests/store.test.js. The autosave case is split: its load and fallback part is ported here (persist.lua
+-- with a fake file reader); the debounce timer and the host's file writes stay in persist.js.
 local dir = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$") or "."
 package.path = dir .. "/../?.lua;" .. dir .. "/?.lua;" .. package.path
 local H = require("harness")
@@ -7,6 +8,7 @@ local J = require("jsobj")
 local JSON = require("json")
 local MD = require("mapdata")
 local MapData = MD.MapData
+local PS = require("persist")
 
 H.test("rooms, exits, areas and the cell index", function()
   local m = MapData.new()
@@ -54,6 +56,28 @@ H.test("find by name and note", function()
   m:add({ id = 1, name = "Market Row" })
   m:add({ id = 2, name = "Well", note = "bring the market key" })
   H.equal(#m:find("market"), 2)
+end)
+
+H.test("autosave writes once after a burst and loads back, with the previous save as fallback", function()
+  -- the files the save leaves behind: each save writes the text it replaces to map.prev.json
+  local files = {}
+  local function read(n)
+    if files[n] == nil then error("no file") end
+    return files[n]
+  end
+  local function save(m)
+    if files[PS.FILE] ~= nil then files[PS.BACKUP] = files[PS.FILE] end
+    files[PS.FILE] = PS.text(m)
+  end
+  local m = MapData.new()
+  m:add({ id = 1, name = "One" })
+  m:add({ id = 2, name = "Two" })
+  save(m)
+  H.equal(PS.load(read):size(), 2)
+  m:add({ id = 3 })
+  save(m)
+  files[PS.FILE] = "{ broken"
+  H.equal(PS.load(read):size(), 2)
 end)
 
 H.run()

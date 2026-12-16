@@ -1,0 +1,6 @@
+{"format":1,"seq":7,"rooms":[
+{"id":"1","name":"Town \"Square\"\n\tline\u0001 café 😀","area":"Greyhaven","x":0,"y":0,"z":0,"pos":"game","terrain":"city","exits":{"10":{"to":"10","door":0,"weight":5,"locked":false,"special":true},"e":{"to":"2","door":2,"weight":null,"locked":false},"enter mirror":{"to":"x9","door":0,"weight":null,"locked":false,"special":true,"length":4}},"weight":2.5,"locked":false,"note":"back\\slash","color":"#aa3300","symbol":"*","flags":[],"data":{"mudletEnvironment":"300","tag":"x","n":1.5},"visited":true},
+{"id":"2","name":"Gate","area":"Greyhaven","x":1,"y":-1,"z":0,"pos":"walked","terrain":"","exits":{"w":{"to":"1","door":3,"weight":null,"locked":true,"dir":"w","length":2},"u":{"to":null,"door":1,"weight":null,"locked":false}},"weight":0.1,"locked":true,"note":"","color":"","symbol":"","flags":[],"data":{},"visited":false},
+{"id":"10","name":"Loose","area":"","x":null,"y":null,"z":null,"pos":"none","terrain":"","exits":{},"weight":1e+21,"locked":false,"note":"","color":"","symbol":"","flags":[],"data":{},"visited":false},
+{"id":"x9","name":"Cave","area":"Deep","x":-3,"y":4,"z":-2,"pos":"user","terrain":"","exits":{"n":{"to":"1","door":0,"weight":null,"locked":false}},"weight":1,"locked":false,"note":"","color":"","symbol":"","flags":[],"data":{},"visited":false}
+]}
