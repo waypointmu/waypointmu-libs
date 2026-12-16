@@ -81,6 +81,15 @@ function M.truthy(v)
   return v ~= nil and v ~= false and v ~= 0 and v ~= "" and v == v
 end
 
+--- An object from alternating key, value arguments, in that order. A nil value is kept as null.
+function M.of(...)
+  local t = M.object({})
+  local n = select("#", ...)
+  local args = { ... }
+  for i = 1, n, 2 do M.set(t, args[i], args[i + 1]) end
+  return t
+end
+
 --- Tags t as a JavaScript object (the default for registered tables).
 function M.object(t)
   t = t or {}
