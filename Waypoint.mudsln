@@ -7,6 +7,7 @@
     "waypoint-art-kit",
     "waypoint-favlayouts",
     "layout-core",
-    "waypoint-showcase"
+    "waypoint-showcase",
+    "waypoint-starship"
   ]
 }

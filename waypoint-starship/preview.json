@@ -1,0 +1,228 @@
+{
+  "format": 1,
+  "size": {
+    "width": 760,
+    "height": 620
+  },
+  "env": {},
+  "scenes": [
+    {
+      "title": "Tour",
+      "preview": "client",
+      "with": [
+        "layout-core"
+      ],
+      "file": "sim/tour.gmcp.json"
+    },
+    {
+      "title": "Red alert",
+      "preview": "client",
+      "with": [
+        "layout-core"
+      ],
+      "file": "sim/red-alert.gmcp.json"
+    },
+    {
+      "title": "Away team",
+      "preview": "client",
+      "with": [
+        "layout-core"
+      ],
+      "file": "sim/away-team.gmcp.json"
+    }
+  ],
+  "controls": [
+    {
+      "type": "select",
+      "label": "Alert",
+      "message": "Ship.Status",
+      "path": "alert",
+      "options": [
+        {
+          "label": "Green",
+          "value": "green"
+        },
+        {
+          "label": "Red alert",
+          "value": "red"
+        }
+      ]
+    }
+  ],
+  "buttons": [
+    {
+      "label": "Deck 1 Bridge",
+      "send": [
+        {
+          "line": "\u001b[1;36mThe turbolift hums. Deck 1, Bridge.\u001b[0m"
+        },
+        {
+          "gmcp": "Room.Info",
+          "data": {
+            "num": 110,
+            "name": "Turbolift, Deck 1",
+            "area": "ISV Meridian",
+            "terrain": "turbolift",
+            "deck": 1,
+            "deckname": "Bridge",
+            "exits": {
+              "n": 107,
+              "deck 3": 310,
+              "deck 5": 519,
+              "deck 8": 810,
+              "deck 11": 1101
+            },
+            "coord": {
+              "x": 0,
+              "y": -2,
+              "z": 11
+            },
+            "doors": {
+              "n": {
+                "door": true
+              }
+            },
+            "fixtures": [
+              "turbolift"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "label": "Deck 3 Operations",
+      "send": [
+        {
+          "line": "\u001b[1;36mThe turbolift hums. Deck 3, Operations.\u001b[0m"
+        },
+        {
+          "gmcp": "Room.Info",
+          "data": {
+            "num": 310,
+            "name": "Turbolift, Deck 3",
+            "area": "ISV Meridian",
+            "terrain": "turbolift",
+            "deck": 3,
+            "deckname": "Operations",
+            "exits": {},
+            "coord": {
+              "x": 0,
+              "y": -1,
+              "z": 9
+            },
+            "fixtures": [
+              "turbolift"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "label": "Deck 5 Habitat",
+      "send": [
+        {
+          "line": "\u001b[1;36mThe turbolift hums. Deck 5, Habitat.\u001b[0m"
+        },
+        {
+          "gmcp": "Room.Info",
+          "data": {
+            "num": 519,
+            "name": "Turbolift, Deck 5",
+            "area": "ISV Meridian",
+            "terrain": "turbolift",
+            "deck": 5,
+            "deckname": "Habitat",
+            "exits": {
+              "n": 518,
+              "s": 501,
+              "deck 1": 110,
+              "deck 3": 310,
+              "deck 8": 810,
+              "deck 11": 1101
+            },
+            "coord": {
+              "x": 0,
+              "y": -1,
+              "z": 7
+            },
+            "doors": {
+              "s": {
+                "door": true
+              }
+            },
+            "fixtures": [
+              "turbolift"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "label": "Deck 8 Shuttlebay",
+      "send": [
+        {
+          "line": "\u001b[1;36mThe turbolift hums. Deck 8, Shuttlebay.\u001b[0m"
+        },
+        {
+          "gmcp": "Room.Info",
+          "data": {
+            "num": 810,
+            "name": "Turbolift, Deck 8",
+            "area": "ISV Meridian",
+            "terrain": "turbolift",
+            "deck": 8,
+            "deckname": "Shuttlebay",
+            "exits": {
+              "n": 807,
+              "deck 1": 110,
+              "deck 3": 310,
+              "deck 5": 519,
+              "deck 11": 1101
+            },
+            "coord": {
+              "x": 0,
+              "y": -2,
+              "z": 4
+            },
+            "doors": {
+              "n": {
+                "door": true
+              }
+            },
+            "fixtures": [
+              "turbolift"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "label": "Deck 11 Engineering",
+      "send": [
+        {
+          "line": "\u001b[1;36mThe turbolift hums. Deck 11, Engineering.\u001b[0m"
+        },
+        {
+          "gmcp": "Room.Info",
+          "data": {
+            "num": 1110,
+            "name": "Turbolift, Deck 11",
+            "area": "ISV Meridian",
+            "terrain": "turbolift",
+            "deck": 11,
+            "deckname": "Engineering",
+            "exits": {},
+            "coord": {
+              "x": -3,
+              "y": 0,
+              "z": 1
+            },
+            "fixtures": [
+              "turbolift"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
