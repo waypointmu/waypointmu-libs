@@ -1,13 +1,29 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The Map window: chrome, the mapview widget and the room menu.
+// The Map window. What it looks like is widgets/map.layout.xml; this file loads that layout, feeds its
+// bindings, puts the mapview in its stage and runs the room menu.
 
+import * as cairn from "cairn";
 import { MODES, PAGE_ABOVE, PAGE_RADIUS, areaPatch, areaScene, markersFor } from "./scene.js";
 
 const COLOURS = [["Terrain", ""], ["Red", "#c0503f"], ["Amber", "#d8a13a"], ["Green", "#4f9d5c"], ["Blue", "#3f7fbf"], ["Violet", "#8a63b8"]];
 const DOOR_NAMES = ["no door", "open", "closed", "locked"];
 
-export function createUI({ raw, getMap, actions, art }) {
-  let win = null, tree = null;
+const LAYOUT = "widgets/map.layout.xml";
+const TOOL_BUTTONS = ["zoom-out", "zoom-in", "centre", "floor-down", "floor-up", "stop"];
+
+export function createUI({ raw, getMap, actions, art, read }) {
+  let win = null, tree = null, layout = null;
+  let doc = { floor: "0", where: "Waiting for a room from the game", status: "", walking: false };
+  const at = (id) => layout.root.find("map:" + id);
+  function publish(changes = {}) {
+    doc = { ...doc, ...changes };
+    cairn.layout.publish("Map", doc);
+    if (layout) layout.refresh();
+  }
+  function paintModes() {
+    if (!layout) return;
+    for (const m of MODES) at(m).set({ role: m === view.mode ? "tab on" : "tab", state: m === view.mode ? "down" : "up" });
+  }
   let area = null, shown = new Set(), page = null;
   // zoom 2 draws a room at 68 px; fit lets the mapview frame the known map until the player moves it
   let view = { z: 0, zoom: 2, mode: "tiles", follow: true, fit: true };
@@ -15,7 +31,6 @@ export function createUI({ raw, getMap, actions, art }) {
   const opts = { art: !!art };
 
   const cb = (fn) => ({ callback: raw.callback(fn) });
-  const btn = (id, text, fn, extra = {}, gui = null) => ({ id, widget: "button", ...(gui ? { layout: { gui } } : {}), props: { text, ...extra }, on: { click: cb(fn) } });
   const set = (node, prop, value) => ({ op: "set_prop", node, prop, value });
   const patch = (ops) => { if (ops.length) raw.wm.patch(tree, ops); };
   const map = (fn, ...args) => raw.mapview[fn](tree, "m", ...args);
@@ -45,7 +60,7 @@ export function createUI({ raw, getMap, actions, art }) {
       if (!a.exits.has(k)) a.exits.set(k, cb(() => { if (menuFor !== null) actions.cycleDoor(menuFor, k); }));
       return b(`menu-exit-${k}`, `Exit ${k}: ${x.locked ? "locked" : DOOR_NAMES[x.door]}`, a.exits.get(k));
     });
-    return { id: "menu", widget: "box", layout: { gui: { x: "10px", y: "56px", w: "-48px", h: "-10px", overflow: "scroll" } }, props: { title: `${r.name || "Room"}  #${r.id}`, border: "rounded" }, children: [
+    return { id: "menu", widget: "box", layout: { gui: { x: "10px", y: "10px", w: "-20px", h: "-10px", overflow: "scroll" } }, props: { title: `${r.name || "Room"}  #${r.id}`, border: "rounded" }, children: [
       { id: "menu-col", widget: "col", children: [
         b("menu-walk", "Walk here", a.walk),
         { id: "menu-note", widget: "input", props: { value: r.note, placeholder: "Note, then Enter" }, on: { submit: a.note } },
@@ -72,68 +87,70 @@ export function createUI({ raw, getMap, actions, art }) {
     if (!r) return;
     closeMenu();
     menuFor = id;
-    patch([{ op: "insert", node: "root", index: -1, sub: menuNode(r) }]);
+    patch([{ op: "insert", node: "map:stage", index: -1, sub: menuNode(r) }]);
   }
 
   function header() {
     const r = here === null ? null : getMap().get(here);
     const name = r ? r.name || "Unnamed room" : "Waiting for a room from the game";
-    const where = r ? [`#${r.id}`, area === null ? "" : area || "Unnamed area"].filter(Boolean).join("  ·  ") : "";
+    const where = r ? [name, `#${r.id}`, area === null ? "" : area || "Unnamed area"].filter(Boolean).join("  ·  ") : name;
+    publish({ floor: String(view.z), where });
     return [
-      set("floor", "value", String(view.z)),
-      set("m", "chrome", { title: name, subtitle: where }),
       set("m", "alt", r ? `Map of ${area || "this area"}. You are in ${r.name || "an unnamed room"}. Exits: ${Object.keys(r.exits).join(", ") || "none"}.` : "Map"),
     ];
   }
 
-  // Stop is on screen only while a walk is running.
-  let stopping = false;
+  // Stop is shown only while a walk is running.
   function syncStop() {
-    if (!win || actions.walking() === stopping) return;
-    stopping = !stopping;
-    patch(stopping
-      ? [{ op: "insert", node: "root", index: -1, sub: btn("stop", "Stop", () => actions.stop(), { tip: "Stop walking" }, { x: "10px", y: "-60px", w: "58px", h: "28px" }) }]
-      : [{ op: "remove", node: "stop" }]);
+    if (win && actions.walking() !== doc.walking) publish({ walking: actions.walking() });
   }
 
   const send = (more = {}) => map("view", { z: view.z, zoom: view.zoom, mode: view.mode, ...(view.follow ? { follow: "you", fit: view.fit } : {}), ...more });
 
-  // In a window the map fills everything and the rest lies over it: the mapview's own chrome has the
-  // room, the mode switch and the zoom buttons. A terminal draws the chrome's title as its header line.
-  const round = { radius: 999 };
-  function tree0() {
-    return { id: "root", widget: "col", layout: { weight: 1, gui: { dir: "abs" } }, children: [
-      { id: "m", widget: "mapview", layout: { weight: 1, gui: { x: "0px", y: "0px" } }, props: { alt: "Map", cell: 34, rooms: [], links: [], markers: [], chrome: { title: "Waiting for a room from the game" }, ...(art ? { symbols: art } : {}), style: { grow: 1 } }, on: {
+  // The map part: the mapview, filling the layout's stage. The room menu opens over it.
+  function stage() {
+    return { id: "map:stage", widget: "stack", layout: { dir: "col", weight: 1, gui: { dir: "abs" } }, props: { role: "map" }, children: [
+      { id: "m", widget: "mapview", layout: { weight: 1, gui: { x: "0px", y: "0px" } }, props: { role: "map", alt: "Map", cell: 34, rooms: [], links: [], markers: [], ...(art ? { symbols: art } : {}) }, on: {
         select: cb((e) => { const id = e.value?.room ?? e.value?.id; if (id) { closeMenu(); actions.walk(String(id)); } }),
         menu: cb((e) => { const id = e.value?.room ?? e.value?.id; if (id) openMenu(String(id)); else closeMenu(); }),
         hover: cb((e) => { actions.preview(e.value?.id ? String(e.value.id) : null); }),
         mode: cb((e) => { api.mode(e.value?.mode); }),
         view: cb((e) => {
           if (Number.isFinite(e.value?.zoom)) view.zoom = e.value.zoom;
-          if (Number.isFinite(e.value?.z) && e.value.z !== view.z) { view.z = e.value.z; patch([set("floor", "value", String(view.z))]); }
+          if (Number.isFinite(e.value?.z) && e.value.z !== view.z) { view.z = e.value.z; publish({ floor: String(view.z) }); }
         }),
       } },
-      { id: "floors", widget: "col", layout: { only: ["gui"], gui: { x: "-38px", y: "-206px", w: "28px", h: "84px", gap: "2px" }, tui: { dir: "row", gap: "1c" } }, children: [
-        btn("floor-up", "▲", () => api.floor(1), { tip: "Floor up", style: round }),
-        { id: "floor", widget: "text", props: { value: "0", align: "center", tip: "Floor" } },
-        btn("floor-down", "▼", () => api.floor(-1), { tip: "Floor down", style: round }),
-      ] },
-      { id: "status", widget: "text", layout: { h: "1c", gui: { x: "10px", y: "-26px", w: "-52px", h: "18px" } }, props: { value: "", live: "polite", wrap: true } },
     ] };
+  }
+
+  function makeWindow() {
+    publish();
+    layout = cairn.layout.loadSource({ xml: read(LAYOUT) });
+    // cairn reads a button's own style as its fill, so the roles are set here
+    for (const id of TOOL_BUTTONS) at(id).set({ role: "quiet" });
+    paintModes();
+    for (const m of MODES) at(m).on("click", () => api.mode(m));
+    at("zoom-in").on("click", () => api.zoom(1.25));
+    at("zoom-out").on("click", () => api.zoom(1 / 1.25));
+    at("centre").on("click", () => api.recentre());
+    at("floor-up").on("click", () => api.floor(1));
+    at("floor-down").on("click", () => api.floor(-1));
+    at("stop").on("click", () => actions.stop());
+    win = cairn.wm.window({ id: "map", title: "Map", dock: "right", role: "map", hideOnClose: true }, layout.root);
+    tree = win._tree;
+    patch([{ op: "replace", node: "map:stage", sub: stage() }]);
   }
 
   const api = {
     open() {
       if (win) return;
-      win = raw.wm.window({ id: "map", title: "Map", dock: "right", role: "map", hideOnClose: true }, tree0());
-      tree = win.tree;
+      makeWindow();
       area = null;
-      stopping = false;
       if (here !== null) api.show(here, model);
     },
     say(text) {
       status = String(text);
-      if (win) { patch([set("status", "value", status)]); syncStop(); }
+      if (win) { publish({ status }); syncStop(); }
     },
     status: () => status,
     /** Draws what changed: the player's room, and the rooms in `changed`. */
@@ -178,6 +195,7 @@ export function createUI({ raw, getMap, actions, art }) {
     mode(m) {
       if (!MODES.includes(m)) return false;
       view.mode = m;
+      paintModes();
       actions.modeChanged(m);
       if (win) {
         patch([set("m", "mode", m)]);
@@ -185,7 +203,7 @@ export function createUI({ raw, getMap, actions, art }) {
       }
       return true;
     },
-    setMode(m) { if (MODES.includes(m)) { view.mode = m; if (win) { patch([set("m", "mode", m)]); send(); } } },
+    setMode(m) { if (MODES.includes(m)) { view.mode = m; paintModes(); if (win) { patch([set("m", "mode", m)]); send(); } } },
     zoom(f) {
       view.zoom = Math.min(8, Math.max(0.05, view.zoom * f));
       view.fit = false;

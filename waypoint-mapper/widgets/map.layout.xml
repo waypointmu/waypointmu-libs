@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The map widget, for every client. Parts, bindings and style roles only. The tools are the widget's
+     mode switch and its zoom, centre and floor buttons; the stage holds the map part, which each client
+     draws itself (a canvas on the desktop, character cells in wpmu). The script puts the map in it. -->
+<layout xmlns="http://waypointmu.net/gmcp-plus/1" format="1" id="map" version="1.0.0">
+  <screen id="map" title="Map">
+    <vbox id="body" weight="1" style="widget mapper">
+      <hbox id="modes" style="tools">
+        <button id="nodes" text="Nodes"/>
+        <button id="plain" text="Plain"/>
+        <button id="tiles" text="Tiles"/>
+        <button id="rpg" text="RPG"/>
+      </hbox>
+      <hbox id="tools" style="tools">
+        <button id="zoom-out" text="−"/>
+        <button id="zoom-in" text="+"/>
+        <button id="centre" text="◎"/>
+        <button id="floor-down" text="▼"/>
+        <label id="floor" style="badge" text="{@Map:floor}"/>
+        <button id="floor-up" text="▲"/>
+        <button id="stop" text="Stop" show-if="{@Map:walking}"/>
+      </hbox>
+      <label id="where" style="dim where" text="{@Map:where}"/>
+      <vbox id="stage" weight="1" style="map"/>
+      <label id="status" style="dim" text="{@Map:status}" show-if="{@Map:status}"/>
+    </vbox>
+  </screen>
+</layout>

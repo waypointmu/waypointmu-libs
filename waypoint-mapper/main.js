@@ -119,7 +119,7 @@ export function start(api) {
   };
 
   actions.walking = () => walker.walking() || typed !== null;
-  const ui = createUI({ raw: wpmu.ui._raw, getMap, actions, art });
+  const ui = createUI({ raw: wpmu.ui._raw, getMap, actions, art, read: (p) => api.read(p) });
 
   function pick(text) {
     const t = text.trim();

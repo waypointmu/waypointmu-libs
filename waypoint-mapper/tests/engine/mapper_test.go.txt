@@ -110,7 +110,7 @@ func (m *mapperRig) emit(id, event string, value map[string]ui.Value) {
 
 func (m *mapperRig) text(id string) string {
 	n, _ := m.node(id)
-	s, _ := n.Props["value"].(string)
+	s, _ := n.Props["text"].(string)
 	return s
 }
 
@@ -162,9 +162,8 @@ func TestMapperDrawsTheEvenniaTour(t *testing.T) {
 		rooms++
 		info := data.(map[string]any)
 		id := strconv.Itoa(int(info["num"].(float64)))
-		mv, _ := m.node("m")
-		if c, _ := mv.Props["chrome"].(map[string]ui.Value); c["title"] != info["name"] || c["subtitle"] != "#"+id+"  ·  "+info["area"].(string) {
-			t.Fatalf("chrome %v", c)
+		if w := m.text("map:where"); w != info["name"].(string)+"  ·  #"+id+"  ·  "+info["area"].(string) {
+			t.Fatalf("where %q\nlog:\n%s", w, strings.Join(m.logs, "\n"))
 		}
 		you := false
 		for _, mk := range m.list("markers") {
@@ -250,7 +249,9 @@ func TestMapperWalksMenusAndCommands(t *testing.T) {
 	if strings.Join(m.sent, ",") != "e" {
 		t.Fatalf("first step: %v", m.sent)
 	}
-	m.node("stop") // on screen while walking
+	if n, _ := m.node("map:stop"); n.Layout.Hidden {
+		t.Fatal("Stop is not shown while walking")
+	}
 	m.wait(time.Second)
 	if len(m.sent) != 1 {
 		t.Fatalf("a step was sent before the room was confirmed: %v", m.sent)
@@ -260,26 +261,26 @@ func TestMapperWalksMenusAndCommands(t *testing.T) {
 		t.Fatalf("second step: %v", m.sent)
 	}
 	at(4)
-	if m.text("status") != "Arrived." {
-		t.Fatalf("status %q", m.text("status"))
+	if m.text("map:status") != "Arrived." {
+		t.Fatalf("status %q", m.text("map:status"))
 	}
-	if n, _ := m.findNode("w", "stop"); n != nil {
+	if n, _ := m.node("map:stop"); !n.Layout.Hidden {
 		t.Fatal("Stop is still shown after the walk ended")
 	}
 
 	// the locked trapdoor
 	m.sent = nil
 	m.emit("m", "select", map[string]ui.Value{"kind": "room", "id": "5", "room": "5"})
-	if len(m.sent) != 0 || !strings.Contains(m.text("status"), "No open route") {
-		t.Fatalf("locked: sent %v, status %q", m.sent, m.text("status"))
+	if len(m.sent) != 0 || !strings.Contains(m.text("map:status"), "No open route") {
+		t.Fatalf("locked: sent %v, status %q", m.sent, m.text("map:status"))
 	}
 
 	// a refused move cancels
 	m.emit("m", "select", map[string]ui.Value{"kind": "room", "id": "1", "room": "1"})
 	m.feed("Room.WrongDir", "out")
 	m.wait(time.Second)
-	if !strings.Contains(m.text("status"), "no exit that way") {
-		t.Fatalf("wrong dir: status %q", m.text("status"))
+	if !strings.Contains(m.text("map:status"), "no exit that way") {
+		t.Fatalf("wrong dir: status %q", m.text("map:status"))
 	}
 
 	// typed speedwalk
@@ -291,25 +292,25 @@ func TestMapperWalksMenusAndCommands(t *testing.T) {
 	}
 	m.sent = nil
 	m.typed("/mapper walk 3n2x")
-	if len(m.sent) != 0 || !strings.Contains(m.text("status"), "Nothing sent") {
-		t.Fatalf("bad speedwalk: %v %q", m.sent, m.text("status"))
+	if len(m.sent) != 0 || !strings.Contains(m.text("map:status"), "Nothing sent") {
+		t.Fatalf("bad speedwalk: %v %q", m.sent, m.text("map:status"))
 	}
 
 	// find, note, undo
 	at(1)
 	m.typed("/mapper find vault")
-	if !strings.Contains(m.text("status"), "Hidden Vault") {
-		t.Fatalf("find: %q", m.text("status"))
+	if !strings.Contains(m.text("map:status"), "Hidden Vault") {
+		t.Fatalf("find: %q", m.text("map:status"))
 	}
 	m.typed("/mapper note fountain is dry")
 	m.typed("/mapper find fountain")
-	if !strings.Contains(m.text("status"), "Town Square") {
-		t.Fatalf("note: %q", m.text("status"))
+	if !strings.Contains(m.text("map:status"), "Town Square") {
+		t.Fatalf("note: %q", m.text("map:status"))
 	}
 	m.typed("/mapper undo")
 	m.typed("/mapper find fountain")
-	if !strings.Contains(m.text("status"), "No rooms found") {
-		t.Fatalf("undo: %q", m.text("status"))
+	if !strings.Contains(m.text("map:status"), "No rooms found") {
+		t.Fatalf("undo: %q", m.text("map:status"))
 	}
 
 	// mode switch, kept for the world
@@ -320,13 +321,13 @@ func TestMapperWalksMenusAndCommands(t *testing.T) {
 	}
 
 	// floor buttons
-	m.emit("floor-up", "click", nil)
-	if m.text("floor") != "1" {
-		t.Fatalf("floor: %q", m.text("floor"))
+	m.emit("map:floor-up", "click", nil)
+	if m.text("map:floor") != "1" {
+		t.Fatalf("floor: %q", m.text("map:floor"))
 	}
 	m.typed("/mapper centre")
-	if m.text("floor") != "0" {
-		t.Fatalf("recentre: %q", m.text("floor"))
+	if m.text("map:floor") != "0" {
+		t.Fatalf("recentre: %q", m.text("map:floor"))
 	}
 
 	// the room menu: note, colour, lock an exit, delete
@@ -348,8 +349,8 @@ func TestMapperWalksMenusAndCommands(t *testing.T) {
 	m.emit("menu-exit-s", "click", nil) // no door -> open
 	m.emit("menu-exit-s", "click", nil) // closed
 	m.emit("menu-exit-s", "click", nil) // locked
-	if !strings.Contains(m.text("status"), "locked") {
-		t.Fatalf("lock exit: %q", m.text("status"))
+	if !strings.Contains(m.text("map:status"), "locked") {
+		t.Fatalf("lock exit: %q", m.text("map:status"))
 	}
 	menu()
 	m.emit("menu-delete", "click", nil)
@@ -364,13 +365,13 @@ func TestMapperWalksMenusAndCommands(t *testing.T) {
 	// export to Mudlet JSON and import it back
 	m.typed("/mapper export mudlet town.json")
 	m.wait(time.Second)
-	if !strings.Contains(m.text("status"), "Exported 30 rooms to town.json") {
-		t.Fatalf("export: %q\nlog:\n%s", m.text("status"), strings.Join(m.logs, "\n"))
+	if !strings.Contains(m.text("map:status"), "Exported 30 rooms to town.json") {
+		t.Fatalf("export: %q\nlog:\n%s", m.text("map:status"), strings.Join(m.logs, "\n"))
 	}
 	m.typed("/mapper import town.json")
 	m.wait(time.Second)
-	if !strings.Contains(m.text("status"), "Imported 30 rooms in 3 areas") {
-		t.Fatalf("import: %q\nlog:\n%s", m.text("status"), strings.Join(m.logs, "\n"))
+	if !strings.Contains(m.text("map:status"), "Imported 30 rooms in 3 areas") {
+		t.Fatalf("import: %q\nlog:\n%s", m.text("map:status"), strings.Join(m.logs, "\n"))
 	}
 }
 
@@ -408,8 +409,8 @@ func TestMapperMapsFromTypedDirectionsAndRecordsAPortal(t *testing.T) {
 	}
 	m.feed("Room.Info", map[string]any{"num": 99, "name": "Mirror Hall", "area": "Plain", "exits": map[string]any{}})
 	m.wait(time.Second)
-	if !strings.Contains(m.text("status"), "Recorded: touch mirror leads to Mirror Hall") {
-		t.Fatalf("status %q", m.text("status"))
+	if !strings.Contains(m.text("map:status"), "Recorded: touch mirror leads to Mirror Hall") {
+		t.Fatalf("status %q", m.text("map:status"))
 	}
 }
 
