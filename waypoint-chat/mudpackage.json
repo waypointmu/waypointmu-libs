@@ -19,12 +19,12 @@
   "targets": [
     {
       "platform": "waypointmu-client",
-      "versions": ">=0.3.1",
+      "versions": "*",
       "sandbox": "enforced"
     },
     {
       "platform": "waypointmu-engine",
-      "versions": ">=0.0.91",
+      "versions": "*",
       "sandbox": "enforced"
     }
   ],

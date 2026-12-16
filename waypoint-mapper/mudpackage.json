@@ -7,8 +7,8 @@
   "description": "An automap for any game that sends room data: a Map window with four views, click-to-walk, speedwalks, notes and Mudlet map import and export.",
   "scope": "world",
   "targets": [
-    { "platform": "waypointmu-client", "versions": ">=0.3.1", "sandbox": "enforced" },
-    { "platform": "waypointmu-engine", "versions": ">=0.0.91", "sandbox": "enforced" }
+    { "platform": "waypointmu-client", "versions": "*", "sandbox": "enforced" },
+    { "platform": "waypointmu-engine", "versions": "*", "sandbox": "enforced" }
   ],
   "requires": [
     { "id": "waypointmu/layout-core", "version": "^0.1.0" },
