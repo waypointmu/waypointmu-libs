@@ -55,4 +55,27 @@ H.test("the saved file is read from the first file that parses, else the previou
   H.equal(PS.load(function() error("none") end):size(), 0)
 end)
 
+H.test("a null area reads as the empty area", function()
+  local m = MD.fromJSON({ format = 1, seq = 0, rooms = (function()
+    local JS = require("jsobj")
+    local a = JS.array({})
+    a[1] = JS.of("id", "5", "name", "A", "area", nil, "x", 0, "y", 0, "z", 0)
+    return a
+  end)() })
+  H.equal(m:get("5").area, "")
+  H.equal(m:at("", 0, 0, 0).id, "5")
+end)
+
+H.test("the mapper module exposes the data operations", function()
+  local mapper = require("mapper")
+  for _, name in ipairs({ "newRoom", "newMap", "fromText", "fromJSON", "route", "relayout", "findCell",
+    "createTracker", "compass", "headingOf", "lengthOf", "materialFor", "importMudlet", "exportMudlet",
+    "loadSaved", "saveText", "parseSpeedwalk", "jsonEncode", "jsonDecode" }) do
+    H.ok(type(mapper[name]) == "function", name)
+  end
+  H.equal(mapper.FORMAT, 1)
+  local m = mapper.newMap()
+  H.equal(m:size(), 0)
+end)
+
 H.run()

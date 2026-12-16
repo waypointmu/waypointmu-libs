@@ -45,6 +45,8 @@ function M.newRoom(id, init)
     for _, e in ipairs(J.entries(init)) do J.set(r, e[1], e[2]) end
   end
   J.set(r, "id", J.str(r.id))
+  -- a null area cannot be a Lua key: it is read as "" (the one place a saved null is not kept)
+  if r.area == nil then J.set(r, "area", "") end
   if not J.isarray(r.flags) or #r.flags == 0 then J.set(r, "flags", J.array({})) end
   if type(r.data) ~= "table" or #J.keys(r.data) == 0 then J.set(r, "data", J.object({})) end
   return r
