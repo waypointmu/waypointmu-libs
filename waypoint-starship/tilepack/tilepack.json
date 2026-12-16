@@ -1,0 +1,213 @@
+{
+ "format": 1,
+ "name": "Starship",
+ "author": "WaypointMU",
+ "tile": 64,
+ "cell": 32,
+ "terrain": {
+  "cave": "terrain/plating.png",
+  "catacomb": "terrain/corridor.png",
+  "ruins": "terrain/quarters.png",
+  "snow": "terrain/sickbay.png",
+  "sewer": "terrain/grating.png",
+  "sand": "terrain/shuttlebay.png",
+  "rock": "terrain/turbolift.png",
+  "swamp": "terrain/jefferies.png",
+  "lava": "terrain/warp-floor.png",
+  "deep": "terrain/command.png",
+  "sky": "terrain/viewscreen.png"
+ },
+ "aliases": {
+  "plating": "cave",
+  "corridor": "catacomb",
+  "quarters": "ruins",
+  "sickbay": "snow",
+  "grating": "sewer",
+  "shuttlebay": "sand",
+  "turbolift": "rock",
+  "jefferies": "swamp",
+  "warp-floor": "lava",
+  "command": "deep",
+  "viewscreen": "sky"
+ },
+ "pieces": {
+  "wall-h": "walls/bulkhead-h.png",
+  "wall-v": "walls/bulkhead-v.png",
+  "door-h": "walls/door-open-h.png",
+  "door-v": "walls/door-open-v.png",
+  "door-sealed-h": "walls/door-sealed-h.png",
+  "door-sealed-v": "walls/door-sealed-v.png"
+ },
+ "sprites": {
+  "you": "crew/you.png",
+  "party": "crew/party.png",
+  "npc": "crew/npc.png",
+  "crew-science": "crew/crew-science.png",
+  "crew-medical": "crew/crew-medical.png",
+  "crew-security": "crew/crew-security.png",
+  "crew-engineering": "crew/crew-engineering.png",
+  "crew-ops": "crew/crew-ops.png",
+  "warp-core": "props/warp-core.png",
+  "console": "props/console.png",
+  "console-amber": "props/console-amber.png",
+  "chair": "props/chair.png",
+  "viewer": "props/viewer.png",
+  "biobed": "props/biobed.png",
+  "shuttle": "props/shuttle.png",
+  "transporter": "props/transporter.png",
+  "ladder": "props/ladder.png",
+  "turbolift": "props/turbolift.png",
+  "crates": "props/crates.png",
+  "plant": "props/plant.png",
+  "table": "props/table.png",
+  "bunk": "props/bunk.png",
+  "rack": "props/rack.png",
+  "beacon": "props/beacon.png"
+ },
+ "sprite": {
+  "you": {
+   "anchor": [
+    9,
+    28
+   ]
+  },
+  "party": {
+   "anchor": [
+    9,
+    28
+   ]
+  },
+  "npc": {
+   "anchor": [
+    9,
+    28
+   ]
+  },
+  "crew-science": {
+   "anchor": [
+    9,
+    28
+   ]
+  },
+  "crew-medical": {
+   "anchor": [
+    9,
+    28
+   ]
+  },
+  "crew-security": {
+   "anchor": [
+    9,
+    28
+   ]
+  },
+  "crew-engineering": {
+   "anchor": [
+    9,
+    28
+   ]
+  },
+  "crew-ops": {
+   "anchor": [
+    9,
+    28
+   ]
+  },
+  "warp-core": {
+   "anchor": [
+    15,
+    64
+   ]
+  },
+  "console": {
+   "anchor": [
+    14,
+    24
+   ]
+  },
+  "console-amber": {
+   "anchor": [
+    14,
+    24
+   ]
+  },
+  "chair": {
+   "anchor": [
+    11,
+    26
+   ]
+  },
+  "viewer": {
+   "anchor": [
+    22,
+    26
+   ]
+  },
+  "biobed": {
+   "anchor": [
+    15,
+    28
+   ]
+  },
+  "shuttle": {
+   "anchor": [
+    42,
+    46
+   ]
+  },
+  "transporter": {
+   "anchor": [
+    15,
+    56
+   ]
+  },
+  "ladder": {
+   "anchor": [
+    11,
+    29
+   ]
+  },
+  "turbolift": {
+   "anchor": [
+    12,
+    30
+   ]
+  },
+  "crates": {
+   "anchor": [
+    15,
+    28
+   ]
+  },
+  "plant": {
+   "anchor": [
+    14,
+    36
+   ]
+  },
+  "table": {
+   "anchor": [
+    15,
+    26
+   ]
+  },
+  "bunk": {
+   "anchor": [
+    14,
+    30
+   ]
+  },
+  "rack": {
+   "anchor": [
+    14,
+    44
+   ]
+  },
+  "beacon": {
+   "anchor": [
+    10,
+    25
+   ]
+  }
+ }
+}
