@@ -9,6 +9,7 @@ package engine
 import (
 	"encoding/json"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -18,178 +19,237 @@ import (
 
 const favPkg = "waypointmu/waypoint-favlayouts"
 
-func TestFavLayoutsThroughTheEngine(t *testing.T) {
-	_, port := startLoginGame(t)
-	s := newScreenEngine(t, true)
-	rec := &fakeRecords{ext: map[string]map[string]any{"mush": {}, "other": {favPkg + ".layout": "Night", favPkg + ".anyway": true}}}
-	s.e.SetWorldRecords(rec)
-	connect := func(name string) {
-		t.Helper()
-		if _, err := s.e.Connect(WorldSpec{Name: name, Host: "127.0.0.1", Port: port}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	connect("mush")
-	eventually(t, s.r, "greeting", func() bool { return s.r.has("mush|game|Welcome to the test game") })
-	answerAll := func() {
-		for _, q := range s.e.PendingPermissions() {
-			_ = s.e.AnswerPermission(q.ID, "once")
-		}
-	}
-	s.link("mush", os.Getenv("FAVLAYOUTS_DIR"))
-	s.e.PlayerSend("mush", "/package -g -e "+favPkg)
-	eventually(t, s.r, "the fields and the section", func() bool {
-		answerAll()
-		return len(s.e.WorldFields()) == 2 && len(s.e.MenuSections()) == 1
-	})
+// A game's widget and two packages', in snap regions, sized, two of them tabbed, one folded.
+const arrangedBridge = `{"v":1,"mode":"snap","locked":false,"input":"text","floats":{},"closed":[],"collapsed":["win:chat"],
+ "root":{"kind":"split","dir":"row","sizes":[0.17,0.52,0.31],"kids":[
+  {"kind":"region","id":"left","name":"Left","tabs":["win:chat"],"active":"win:chat"},
+  {"kind":"text"},
+  {"kind":"region","id":"right-top","name":"Right top","tabs":["gp:ship/status","win:vitals"],"active":"win:vitals"}]}}`
 
-	wait := func(what string, cond func() bool) {
-		t.Helper()
-		eventually(t, s.r, what, func() bool { answerAll(); return cond() })
+const arrangedOther = `{"v":1,"mode":"free","locked":true,"input":"full","floats":{"win:vitals":{"x":0.1,"y":0.1,"w":0.3,"h":0.3}},"closed":[],"collapsed":[],
+ "root":{"kind":"text"}}`
+
+const arrangedOld = `{"v":1,"mode":"free","locked":false,"input":"text","floats":{},"closed":["win:map"],"collapsed":[],"root":{"kind":"text"}}`
+
+type favRig struct {
+	t          *testing.T
+	s          screenTest
+	port       int
+	home, data string
+	rec        *fakeRecords
+}
+
+func newFavRig(t *testing.T) *favRig {
+	_, port := startLoginGame(t)
+	return &favRig{t: t, port: port, home: t.TempDir(), data: t.TempDir(),
+		rec: &fakeRecords{ext: map[string]map[string]any{"mush": {}, "ship": {}, "third": {}}}}
+}
+
+func (g *favRig) start() {
+	g.s = newScreenEngineWith(g.t, true, func(o *Options) { o.Home, o.DataDir = g.home, g.data })
+	g.s.e.SetWorldRecords(g.rec)
+}
+
+func (g *favRig) restart() {
+	g.s.e.Close()
+	time.Sleep(300 * time.Millisecond)
+	g.start()
+}
+
+func (g *favRig) answer() {
+	for _, q := range g.s.e.PendingPermissions() {
+		_ = g.s.e.AnswerPermission(q.ID, "once")
 	}
-	sec := s.e.MenuSections()[0]
-	if sec.Title != "Recent" || len(sec.Footer) != 3 || sec.Footer[0].Label != "Save Layout..." || sec.Footer[1].Label != "Load Layout..." || sec.Footer[2].Label != "Manage Layouts..." {
-		t.Fatalf("section %+v", sec)
+}
+
+func (g *favRig) wait(what string, cond func() bool) {
+	g.t.Helper()
+	eventually(g.t, g.s.r, what, func() bool { g.answer(); return cond() })
+}
+
+func (g *favRig) connect(world string) {
+	g.t.Helper()
+	if _, err := g.s.e.Connect(WorldSpec{Name: world, Host: "127.0.0.1", Port: g.port}); err != nil {
+		g.t.Fatal(err)
 	}
-	msg := func(world string, v map[string]any) {
-		t.Helper()
-		b, _ := json.Marshal(v)
-		if err := s.e.ScreenMessage(world, favPkg, "layouts", string(b)); err != nil {
-			t.Fatal(err)
-		}
+	g.wait(world+" greets", func() bool { return g.s.r.has(world + "|game|Welcome to the test game") })
+}
+
+func (g *favRig) same(world, want string) bool {
+	got, err := g.s.e.WidgetLayout(world)
+	var a, b any
+	return err == nil && json.Unmarshal([]byte(got), &a) == nil && json.Unmarshal([]byte(want), &b) == nil && reflect.DeepEqual(a, b)
+}
+
+func (g *favRig) arrange(world, layout string) {
+	g.t.Helper()
+	if err := g.s.e.SetWidgetLayout(world, layout); err != nil {
+		g.t.Fatal(err)
 	}
-	place := func(world, edge string, d float64) {
-		t.Helper()
-		if err := s.e.Do(func() {
-			m := s.e.wmFor(world) // as when the world has a panel
-			p := &wm.Profile{}
-			p.DockTo("pkg:x/map", edge, wm.Depth{Frac: d})
-			m.SetProfile(guiHead, p)
-		}); err != nil {
-			t.Fatal(err)
-		}
+	if !g.same(world, layout) {
+		g.t.Fatalf("%s: the arrangement was not kept", world)
 	}
-	profile := func(world string) string {
-		var out string
-		_ = s.e.Do(func() {
-			if m := s.e.sc.wms[world]; m != nil {
-				b, _ := json.Marshal(m.Profile(guiHead))
-				out = string(b)
+}
+
+func (g *favRig) msg(world string, v map[string]any) {
+	g.t.Helper()
+	b, _ := json.Marshal(v)
+	if err := g.s.e.ScreenMessage(world, favPkg, "layouts", string(b)); err != nil {
+		g.t.Fatal(err)
+	}
+}
+
+func (g *favRig) labels() string {
+	var out []string
+	for _, sc := range g.s.e.MenuSections() {
+		for _, it := range sc.Items {
+			l := it.Label
+			if it.Checked {
+				l = "*" + l
 			}
-		})
-		return out
-	}
-	labels := func() string {
-		var out []string
-		for _, sc := range s.e.MenuSections() {
-			for _, it := range sc.Items {
-				l := it.Label
-				if it.Checked {
-					l = "*" + l
-				}
-				out = append(out, l)
-			}
+			out = append(out, l)
 		}
-		return strings.Join(out, ",")
 	}
-	names := func(world string) string { return strings.Join(wm.LayoutNames(s.e.layoutsPath(world)), ",") }
-	click := func(label string) {
-		t.Helper()
-		for _, it := range s.e.MenuSections()[0].Items {
+	return strings.Join(out, ",")
+}
+
+func (g *favRig) click(label string) {
+	g.t.Helper()
+	for _, sc := range g.s.e.MenuSections() {
+		for _, it := range sc.Items {
 			if it.Label == label {
-				if err := s.e.RunMenuSection(favPkg, "recent", it.ID); err != nil {
-					t.Fatal(err)
+				if err := g.s.e.RunMenuSection(favPkg, "recent", it.ID); err != nil {
+					g.t.Fatal(err)
 				}
 				return
 			}
 		}
-		t.Fatalf("no menu entry %q in %s", label, labels())
+	}
+	g.t.Fatalf("no menu entry %q in %s", label, g.labels())
+}
+
+func (g *favRig) ready() bool { return len(g.s.e.MenuSections()) == 1 && len(g.s.e.WorldFields()) == 2 }
+
+// instances are the places the extension runs: "" is the client itself.
+func (g *favRig) instances(worlds ...string) []string {
+	var out []string
+	_ = g.s.e.Do(func() {
+		for _, w := range append([]string{""}, worlds...) {
+			for _, id := range g.s.e.pkgManager().Running(w) {
+				if id == favPkg {
+					out = append(out, "in:"+w)
+				}
+			}
+		}
+	})
+	return out
+}
+
+func TestFavLayoutsThroughTheEngine(t *testing.T) {
+	g := newFavRig(t)
+	g.start()
+	g.connect("mush")
+
+	// without the extension: no section, no world field; widgets are arranged and remembered
+	if len(g.s.e.MenuSections()) != 0 || len(g.s.e.WorldFields()) != 0 {
+		t.Fatal("layouts without the extension")
+	}
+	g.arrange("mush", arrangedOther)
+	g.restart()
+	if !g.same("mush", arrangedOther) {
+		t.Fatal("without the extension the arrangement did not survive a restart")
 	}
 
-	// the open world with a map docked left: saved as Combat
-	place("mush", "left", 0.4)
-	msg("mush", map[string]any{"op": "save", "name": "Combat"})
-	wait("Combat saved", func() bool { return names("mush") == "Combat" })
-	wait("Combat in the menu, checked", func() bool { return labels() == "*Combat" })
+	// a layout an earlier build kept in the client's own file
+	p := &wm.Profile{Widgets: json.RawMessage(arrangedOld)}
+	if err := wm.SaveProfile(g.s.e.layoutsPath("mush"), "mush", "Ancient", "gui", p, nil, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	g.connect("mush")
+	g.s.link("mush", os.Getenv("FAVLAYOUTS_DIR"))
+	g.s.e.PlayerSend("mush", "/package -g -e "+favPkg)
+	g.wait("the extension is on", g.ready)
 
-	place("mush", "right", 0.3)
-	msg("mush", map[string]any{"op": "save", "name": "RP"})
-	wait("RP saved", func() bool { return names("mush") == "Combat,RP" })
-	wait("RP is the one in effect", func() bool { return strings.Contains(labels(), "*RP") })
+	g.s.e.Foreground("mush")
+	g.s.e.PlayerSend("mush", "/favlayouts load Nothing-by-this-name")
+	g.wait("the earlier layout is in the menu", func() bool { return g.labels() == "Ancient" })
+	g.click("Ancient")
+	g.wait("the earlier layout comes back as it was", func() bool { return g.same("mush", arrangedOld) })
+	g.wait("the window is told to read it", func() bool { return len(g.s.r.named("widget-layout")) > 0 })
 
-	// load from the menu (the same entries Quick access lists)
-	click("Combat")
-	wait("Combat applied to the open world", func() bool {
-		p := profile("mush")
-		return strings.Contains(p, `"left"`) && !strings.Contains(p, `"right"`)
-	})
-	wait("the checkmark moved, Combat first", func() bool { return strings.HasPrefix(labels(), "*Combat") })
-	t.Logf("save and load ok: menu %s", labels())
+	g.arrange("mush", arrangedBridge)
+	g.msg("mush", map[string]any{"op": "save", "name": "Bridge"})
+	g.wait("Bridge saved, checked", func() bool { return strings.Contains(g.labels(), "*Bridge") })
+	g.arrange("mush", arrangedOther)
+	g.click("Bridge")
+	g.wait("Bridge comes back", func() bool { return g.same("mush", arrangedBridge) })
 
-	// presets
-	msg("mush", map[string]any{"op": "load", "name": "Compact (preset)"})
-	wait("Compact applied", func() bool { return strings.Contains(profile("mush"), "0.18") })
-	msg("mush", map[string]any{"op": "load", "name": "Minimal (preset)"})
-	wait("Minimal applied", func() bool { return strings.Contains(profile("mush"), `"hiddenByUser":true`) })
-	msg("mush", map[string]any{"op": "load", "name": "Default (preset)"})
-	wait("Default applied", func() bool { return profile("mush") == "{}" })
-
-	// rename and delete
-	msg("mush", map[string]any{"op": "rename", "name": "RP", "to": "Roleplay"})
-	wait("renamed", func() bool { return strings.Contains(names("mush"), "Roleplay") && !strings.Contains(","+names("mush")+",", ",RP,") })
-	msg("mush", map[string]any{"op": "remove", "name": "Roleplay"})
-	wait("deleted", func() bool { return !strings.Contains(names("mush"), "Roleplay") })
-	msg("mush", map[string]any{"op": "save", "name": "Minimal"})
-	wait("a preset's name is refused, with the reason posted to the window", func() bool {
-		for _, d := range s.posted() {
+	g.msg("mush", map[string]any{"op": "rename", "name": "Bridge", "to": "Ops"})
+	g.wait("renamed", func() bool { return strings.Contains(g.labels(), "Ops") && !strings.Contains(g.labels(), "Bridge") })
+	g.msg("mush", map[string]any{"op": "save", "name": "Gone"})
+	g.wait("a second one", func() bool { return strings.Contains(g.labels(), "Gone") })
+	g.msg("mush", map[string]any{"op": "remove", "name": "Gone"})
+	g.wait("deleted", func() bool { return !strings.Contains(g.labels(), "Gone") })
+	g.msg("mush", map[string]any{"op": "save", "name": "Minimal"})
+	g.wait("a preset's name is refused", func() bool {
+		for _, d := range g.s.posted() {
 			if d["error"] == "That name belongs to a preset." {
 				return true
 			}
 		}
 		return false
 	})
-
-	// the slash command, typed in the world
-	place("mush", "bottom", 0.25)
-	s.e.PlayerSend("mush", "/favlayouts save Typed")
-	wait("saved by the command", func() bool { return strings.Contains(names("mush"), "Typed") })
-
-	// a world whose Use Layout is Night (and Use my layout anyway) connects
-	p := &wm.Profile{}
-	p.DockTo("pkg:x/map", "top", wm.Depth{Frac: 0.2})
-	if err := wm.SaveProfile(s.e.layoutsPath("other"), "other", "Night", "gui", p, nil, time.Now()); err != nil {
-		t.Fatal(err)
-	}
-	var opts string
-	for _, f := range s.e.WorldFields() {
-		if f.ID == "layout" {
-			for _, o := range f.Options {
-				opts += o.Label + "|"
-			}
-			if f.Label != "Use Layout" {
-				t.Fatalf("field %+v", f)
+	g.msg("mush", map[string]any{"op": "export", "name": "Ops"})
+	var doc string
+	g.wait("exported", func() bool {
+		for _, d := range g.s.posted() {
+			if s, _ := d["doc"].(string); strings.Contains(s, `"Ops"`) {
+				doc = s
 			}
 		}
+		return doc != ""
+	})
+	g.msg("mush", map[string]any{"op": "import", "doc": strings.Replace(doc, `"Ops"`, `"Copy"`, 1)})
+	g.wait("imported", func() bool { return strings.Contains(g.labels(), "Copy") })
+
+	g.msg("mush", map[string]any{"op": "load", "name": "Default (preset)"})
+	g.wait("Default applied", func() bool { got, _ := g.s.e.WidgetLayout("mush"); return got == "" })
+	g.s.e.PlayerSend("mush", "/favlayouts load Ops")
+	g.wait("loaded by the command, everything where it was", func() bool { return g.same("mush", arrangedBridge) })
+	time.Sleep(500 * time.Millisecond) // storage writes are asynchronous
+
+	// after a restart, with no world open at all, the menu is the client's
+	g.restart()
+	g.wait("the menu section and the fields with zero worlds open", g.ready)
+	if open, _ := g.s.e.Sessions(); len(open) != 0 {
+		n := len(open)
+		t.Fatalf("%d worlds open", n)
 	}
-	if !strings.Contains(opts, "Combat|") || !strings.Contains(opts, "Compact (preset)|") {
-		t.Fatalf("options %s", opts)
+
+	// three worlds connected: still one instance, the client's
+	for _, w := range []string{"mush", "ship", "third"} {
+		g.connect(w)
 	}
-	connect("other")
-	wait("Night applied on connect", func() bool { return strings.Contains(profile("other"), `"top"`) })
-	wait("the menu follows the world, Night checked", func() bool { return strings.Contains(labels(), "*Night") })
+	if got := g.instances("mush", "ship", "third"); len(got) != 1 || got[0] != "in:" {
+		t.Fatalf("instances %v", got)
+	}
+
+	// Use Layout, with the world asked to connect before the extension has started
+	g.arrange("mush", arrangedOther)
+	_ = g.rec.SetWorldExt("mush", favPkg+".layout", "Ops")
+	_ = g.rec.SetWorldExt("mush", favPkg+".anyway", true)
+	g.restart()
+	g.connect("mush")
+	g.wait("Use Layout is applied to a world that connected at start", func() bool { return g.same("mush", arrangedBridge) })
 
 	// without "anyway" and without GMCP+ screens it is applied too, after the short wait
-	_ = rec.SetWorldExt("other", favPkg+".anyway", false)
-	place("other", "right", 0.3)
-	_ = s.e.Do(func() { s.e.worldEvent("world.connected", "other") })
-	wait("Night applied after the GMCP+ wait", func() bool {
-		p := profile("other")
-		return strings.Contains(p, `"top"`) && !strings.Contains(p, `"right"`)
-	})
+	_ = g.rec.SetWorldExt("mush", favPkg+".anyway", false)
+	g.arrange("mush", arrangedOther)
+	_ = g.s.e.Do(func() { g.s.e.worldEvent("world.connected", "mush") })
+	g.wait("applied after the GMCP+ wait", func() bool { return g.same("mush", arrangedBridge) })
 
-	// the footer opens the window
-	if err := s.e.RunMenuSection(favPkg, "recent", "manage"); err != nil {
+	if err := g.s.e.RunMenuSection(favPkg, "recent", "manage"); err != nil {
 		t.Fatal(err)
 	}
-	wait("the window is shown", func() bool { return len(s.r.named("screen-show")) > 0 })
+	g.wait("the window is shown", func() bool { return len(g.s.r.named("screen-show")) > 0 })
 }

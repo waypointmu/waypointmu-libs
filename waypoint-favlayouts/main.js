@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Waypoint Layouts: named window layouts per world, on wpmu.ui.layouts, wpmu.worlds,
-// wpmu.ui.menu.section and wpmu.screen. The pure helpers are exported for the unit tests;
-// everything that touches the client is in start().
+// Waypoint Layouts: named window layouts per world. The client keeps one arrangement per world
+// (wpmu.ui.arrangement); the names, the saved copies and everything done with them are this
+// package's, in its own storage. Also on wpmu.worlds, wpmu.ui.menu.section and wpmu.screen. The
+// pure helpers are exported for the unit tests; everything that touches the client is in start().
 
 export const PRESETS = ["Default", "Compact", "Minimal"];
 const SUFFIX = " (preset)";
@@ -63,6 +64,27 @@ export function renameDoc(doc, from, to) {
   return { version: doc.version, profiles: { [to]: JSON.parse(JSON.stringify(fronts)) } };
 }
 
+const MAX_LAYOUTS = 64;
+const MAX_IMPORT = 1 << 20;
+
+/** The layouts of an exported document (or its JSON text): {name: {front: arrangement}}. Throws on anything else. */
+export function readDoc(doc) {
+  if (typeof doc === "string") {
+    if (doc.length > MAX_IMPORT) throw new Error("That is too large to be a layouts file.");
+    try { doc = JSON.parse(doc); } catch (e) { throw new Error("That is not JSON."); }
+  }
+  const isMap = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+  if (!isMap(doc) || doc.version !== 1 || !isMap(doc.profiles) || !Object.keys(doc.profiles).length) throw new Error("That is not a layouts file.");
+  for (const [name, fronts] of Object.entries(doc.profiles)) {
+    if (!presetOf(name)) {
+      const bad = nameProblem(name);
+      if (bad) throw new Error(name + ": " + bad);
+    }
+    if (!isMap(fronts) || !Object.values(fronts).every(isMap)) throw new Error(name + ": that is not a layout.");
+  }
+  return JSON.parse(JSON.stringify(doc.profiles));
+}
+
 /** "/favlayouts save Combat" -> {verb: "save", name: "Combat"}; no arguments opens the window. */
 export function parseCommand(arg) {
   const m = /^\s*(\S*)\s*(.*?)\s*$/s.exec(arg || "");
@@ -98,7 +120,7 @@ export function sectionSpec({ world, names, usage, applied, apply, open }) {
 export async function start() {
   for (const [cap, why] of [
     ["ui:worlds", "keep layouts per world and add Use Layout to a world's settings"],
-    ["ui:layout", "save and apply the window layouts you name"],
+    ["ui:arrangement", "save how a world's windows and widgets are arranged, and put them back"],
     ["ui:client", "show your recent layouts in the WaypointMU menu and Quick access"],
   ]) {
     if (!(await wpmu.perm.request(cap, why))) {
@@ -121,7 +143,45 @@ export async function start() {
       .catch((e) => wpmu.log.warn("layout history was not saved: " + e));
   };
   const of = (world) => (state.worlds[world] ||= { applied: "", usage: {} });
-  const list = (world) => wpmu.ui.layouts.list({ world });
+
+  // The saved layouts: {worlds: {<world id>: {name: {front: arrangement}}}, imported: {<world id>: true}}.
+  // A world is kept under its id, so renaming it loses nothing.
+  let kept = { worlds: {}, imported: {} };
+  let keeps = true;
+  try {
+    const saved = await wpmu.store.kv.get("layouts");
+    if (saved && typeof saved === "object" && saved.worlds) kept = { worlds: saved.worlds, imported: saved.imported || {} };
+  } catch (e) {
+    keeps = false;
+    wpmu.log.error("saved layouts cannot be read: " + e);
+  }
+  const keep = () => {
+    if (!keeps) throw new Error("Layouts cannot be saved here.");
+    Promise.resolve()
+      .then(() => wpmu.store.kv.set("layouts", kept))
+      .catch((e) => wpmu.log.error("layouts were not saved: " + e));
+  };
+  const keyOf = (world) => {
+    const w = wpmu.worlds.list().find((x) => x.name === world);
+    return (w && w.id) || world;
+  };
+  const layoutsOf = (world) => {
+    const key = keyOf(world);
+    const own = (kept.worlds[key] ||= {});
+    if (!kept.imported[key] && keeps) {
+      // once per world: the layouts an earlier build kept in the client's own file
+      try {
+        for (const [name, fronts] of Object.entries(wpmu.ui.arrangement.legacy({ world }) || {})) if (!own[name]) own[name] = fronts;
+        kept.imported[key] = true;
+        keep();
+      } catch (e) {
+        wpmu.log.warn("earlier layouts of " + world + " were not imported: " + e);
+      }
+    }
+    return own;
+  };
+  const list = (world) => Object.keys(layoutsOf(world)).sort();
+  for (const w of wpmu.worlds.list()) layoutsOf(w.name);
 
   const refresh = () => {
     let names = [];
@@ -142,17 +202,16 @@ export async function start() {
 
   function apply(world, name) {
     const preset = presetOf(name) || (PRESETS.includes(name) ? name : null);
+    let want;
     if (preset) {
       name = presetLayout(preset);
-      let current = {};
-      if (preset !== "Default") {
-        // what the world shows now, read through a save and an export
-        wpmu.ui.layouts.save(name, { world });
-        current = wpmu.ui.layouts.export(name, { world }).profiles[name].gui || {};
-      }
-      wpmu.ui.layouts.import({ version: 1, profiles: { [name]: { gui: presetProfile(preset, current) } } }, { world });
+      want = presetProfile(preset, preset === "Default" ? {} : wpmu.ui.arrangement.get({ world }));
+    } else {
+      const fronts = layoutsOf(world)[name];
+      want = fronts && fronts.gui;
+      if (!want) throw new Error('no saved layout "' + name + '"');
     }
-    wpmu.ui.layouts.load(name, { world });
+    wpmu.ui.arrangement.set(want, { world });
     const ws = of(world);
     ws.applied = name;
     const u = (ws.usage[name] ||= { count: 0, last: 0 });
@@ -170,7 +229,10 @@ export async function start() {
   function save(world, name) {
     const bad = nameProblem(name);
     if (bad) throw new Error(bad);
-    wpmu.ui.layouts.save(name, { world });
+    const own = layoutsOf(world);
+    if (!own[name] && Object.keys(own).length >= MAX_LAYOUTS) throw new Error("A world keeps up to " + MAX_LAYOUTS + " layouts.");
+    own[name] = { ...own[name], gui: wpmu.ui.arrangement.get({ world }) };
+    keep();
     const ws = of(world);
     ws.applied = name;
     const u = (ws.usage[name] ||= { count: 0, last: 0 });
@@ -181,7 +243,10 @@ export async function start() {
   }
 
   function remove(world, name) {
-    wpmu.ui.layouts.remove(name, { world });
+    const own = layoutsOf(world);
+    if (!own[name]) throw new Error('no saved layout "' + name + '"');
+    delete own[name];
+    keep();
     const ws = of(world);
     delete ws.usage[name];
     if (ws.applied === name) ws.applied = "";
@@ -194,14 +259,33 @@ export async function start() {
     const bad = nameProblem(to);
     if (bad) throw new Error(bad);
     if (list(world).includes(to)) throw new Error('This world already has a layout called "' + to + '".');
-    wpmu.ui.layouts.import(renameDoc(wpmu.ui.layouts.export(from, { world }), from, to), { world });
-    wpmu.ui.layouts.remove(from, { world });
+    const own = layoutsOf(world);
+    Object.assign(own, renameDoc(exportDoc(world, from), from, to).profiles);
+    delete own[from];
+    keep();
     const ws = of(world);
     if (ws.usage[from]) { ws.usage[to] = ws.usage[from]; delete ws.usage[from]; }
     if (ws.applied === from) ws.applied = to;
     if (wpmu.worlds.getField(world, "layout") === from) wpmu.worlds.setField(world, "layout", to);
     persist();
     refresh();
+  }
+
+  function exportDoc(world, name) {
+    const fronts = layoutsOf(world)[name];
+    if (!fronts) throw new Error('no saved layout "' + name + '"');
+    return { version: 1, profiles: { [name]: fronts } };
+  }
+
+  function importDoc(world, doc) {
+    const incoming = readDoc(doc);
+    const own = layoutsOf(world);
+    const names = Object.keys(incoming).sort();
+    if (Object.keys({ ...own, ...incoming }).length > MAX_LAYOUTS) throw new Error("A world keeps up to " + MAX_LAYOUTS + " layouts.");
+    for (const n of names) own[n] = { ...own[n], ...incoming[n] };
+    keep();
+    refresh();
+    return names;
   }
 
   // ---- the window: naming, loading, managing ----
@@ -243,11 +327,9 @@ export async function start() {
         case "load": apply(world, m.name); extra.done = 'Using "' + displayName(m.name) + '".'; break;
         case "remove": remove(world, m.name); extra.done = 'Deleted "' + m.name + '".'; break;
         case "rename": rename(world, m.name, m.to); extra.done = 'Renamed to "' + m.to + '".'; break;
-        case "export": extra.doc = JSON.stringify(wpmu.ui.layouts.export(m.name, { world }), null, 2); break;
+        case "export": extra.doc = JSON.stringify(exportDoc(world, m.name), null, 2); break;
         case "import": {
-          const names = wpmu.ui.layouts.import(String(m.doc), { world });
-          extra.done = "Imported " + names.join(", ") + ".";
-          refresh();
+          extra.done = "Imported " + importDoc(world, String(m.doc)).join(", ") + ".";
           break;
         }
         default: return;
@@ -291,10 +373,11 @@ export async function start() {
   wpmu.worlds.fields.register({
     id: "layout", label: "Use Layout", type: "select",
     help: "Applied each time this world connects.",
-    options: () => {
-      // the dialog does not say which world it edits, so this is every world's layouts
+    options: (editing) => {
+      // the layouts of the world being edited; every world's for a world not saved yet
       const names = new Set();
-      for (const w of wpmu.worlds.list()) {
+      const all = wpmu.worlds.list();
+      for (const w of all.some((x) => x.name === editing) ? all.filter((x) => x.name === editing) : all) {
         try { for (const n of list(w.name)) if (!presetOf(n)) names.add(n); } catch (e) { /* scripts off there */ }
       }
       return [{ value: "", label: "Keep the last one" },
@@ -327,11 +410,12 @@ export async function start() {
 
   wpmu.events.on("world.opened", (e) => { focus(e.name); refresh(); });
   wpmu.events.on("world.connected", (e) => onConnected(e.name));
-  wpmu.events.on("layout.changed", (e) => {
-    // a layout loaded by something else (another package, the client) takes the checkmark too
-    if (e.op === "load") of(e.world).applied = e.name;
-    if (e.world === state.world) refresh();
-  });
+  // switched on while worlds are already open (at a normal start the client holds connections
+  // until this has run): the menu starts on one of them
+  if (!state.world) {
+    const up = wpmu.worlds.list().find((w) => w.connected);
+    if (up) state.world = up.name;
+  }
 
   refresh();
 }
