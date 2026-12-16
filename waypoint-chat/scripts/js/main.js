@@ -183,6 +183,9 @@ export function start(api) {
     chat.restore(saved, Date.now());
     loaded = true;
     if (dirty) save();
+    // after a reload the window comes back with what was said before (the channels and lines kept above),
+    // without waiting for the game to say something new
+    if (chat.channels().length) { live = true; render(); }
     paintTabs(); fill(); syncGag();
   }, (e) => api.log("warn", "history not available: " + e));
 
