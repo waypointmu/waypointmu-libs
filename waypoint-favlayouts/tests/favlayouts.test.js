@@ -150,3 +150,14 @@ test("import and export are the package's own", async () => {
   assert.deepEqual(c.posted.at(-1).layouts.map((l) => l.name), ["Copy", "Night", "Old"]);
   for (const bad of ["x", "{}", '{"version":1,"profiles":{"a/b":{}}}', '{"version":1,"profiles":{"ok":3}}']) assert.throws(() => f.readDoc(bad), bad);
 });
+
+test("picking a layout applies it and tells the dialog to close", async () => {
+  const c = client({ gplus: null, fields: {} });
+  await f.start();
+  assert.equal(c.handlers.present, "dialog");
+  c.handlers.message({ op: "load", name: "Night" }, "w");
+  assert.deepEqual(c.loaded, ["w:night"]);
+  assert.equal(c.posted.at(-1).close, true);
+  c.handlers.message({ op: "load", name: "Nope" }, "w");
+  assert.equal(c.posted.at(-1).close, undefined);
+});

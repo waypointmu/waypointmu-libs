@@ -324,7 +324,7 @@ export async function start() {
       switch (m.op) {
         case "ready": break;
         case "save": save(world, m.name); extra.done = 'Saved "' + m.name + '".'; break;
-        case "load": apply(world, m.name); extra.done = 'Using "' + displayName(m.name) + '".'; break;
+        case "load": apply(world, m.name); extra.close = true; break; // a pick closes the dialog
         case "remove": remove(world, m.name); extra.done = 'Deleted "' + m.name + '".'; break;
         case "rename": rename(world, m.name, m.to); extra.done = 'Renamed to "' + m.to + '".'; break;
         case "export": extra.doc = JSON.stringify(exportDoc(world, m.name), null, 2); break;
@@ -359,7 +359,7 @@ export async function start() {
   if (wpmu.screen.available()) {
     try {
       wpmu.screen.register({
-        id: "layouts", title: "Layouts", page: "layouts.html", command: "favlayouts",
+        id: "layouts", title: "Layouts", page: "layouts.html", command: "favlayouts", present: "dialog",
         menu: { path: "Tools", label: "Layouts..." },
         open: onOpen, message: onMessage,
       });
