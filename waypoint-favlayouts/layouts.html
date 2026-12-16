@@ -1,90 +1,134 @@
 <!doctype html>
 <meta charset="utf-8">
 <title>Layouts</title>
+<!-- Shown by the client as a dialog. No colours of its own: every one is a variable the script below
+     fills from the client's theme, again whenever the theme changes. -->
 <style>
-  :root { --bg:#0e1516; --panel:#152022; --line:#263639; --text:#e4eeee; --dim:#8fa5a7; --accent:#2bb3a3; --bad:#e07a6e; }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui, sans-serif; }
-  main { max-width:620px; margin:0 auto; padding:24px 18px 40px; }
-  header { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
-  h1 { font-size:18px; margin:0; flex:1; }
-  h2 { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); margin:24px 0 8px; }
-  input, select, textarea, button { font:inherit; color:inherit; background:var(--panel); border:1px solid var(--line); border-radius:7px; padding:6px 10px; }
+  html, body { height: 100%; }
+  body { margin:0; background:transparent; color:var(--ui-text); font:13px/1.45 system-ui, -apple-system, sans-serif; display:grid; grid-template-columns:180px minmax(0,1fr); }
+  nav { display:flex; flex-direction:column; gap:2px; padding:12px 8px 12px 14px; border-right:1px solid var(--ui-border); }
+  nav button { text-align:left; background:none; border-color:transparent; border-left:2px solid transparent; border-radius:0 4px 4px 0; }
+  nav button.sel { background:var(--ui-panel-alt); border-left-color:var(--ui-accent); font-weight:600; }
+  nav label { margin-top:auto; display:grid; gap:4px; font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--ui-text-dim); }
+  nav select { min-width:0; text-transform:none; letter-spacing:0; }
+  main { overflow:auto; padding:14px 16px 24px; min-width:0; }
+  section[hidden] { display:none; }
+  h3 { margin:0 0 10px; font-size:13px; color:var(--ui-text-dim); font-weight:600; }
+  h3:not(:first-child) { margin-top:22px; }
+  input, select, textarea, button { font:inherit; color:inherit; background:var(--ui-panel-alt); border:1px solid var(--ui-border); border-radius:6px; padding:5px 10px; }
   input, textarea { flex:1; min-width:0; }
-  textarea { width:100%; min-height:120px; font:12px ui-monospace, monospace; }
+  textarea { width:100%; min-height:140px; font:12px ui-monospace, monospace; }
   button { cursor:pointer; }
-  button:hover { border-color:var(--accent); }
-  button.primary { background:var(--accent); border-color:var(--accent); color:#04110f; }
-  button.danger:hover, button.danger.armed { border-color:var(--bad); color:var(--bad); }
-  :focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  button:hover { border-color:var(--ui-accent); }
+  button.primary { background:var(--ui-accent); border-color:var(--ui-accent); color:var(--ui-accent-text); }
+  button.danger:hover, button.danger.armed { border-color:var(--ui-danger); color:var(--ui-danger); }
+  :focus-visible { outline:2px solid var(--ui-accent); outline-offset:1px; }
   .row { display:flex; gap:8px; align-items:center; }
-  ul { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
-  li { display:flex; gap:6px; align-items:center; background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:6px 6px 6px 12px; }
-  li.on { border-color:var(--accent); }
-  li span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  li span small { color:var(--accent); margin-left:8px; }
-  li button { padding:4px 9px; background:transparent; }
-  .empty { color:var(--dim); }
-  #status { min-height:20px; margin-top:14px; color:var(--accent); }
-  #status.bad { color:var(--bad); }
+  ul { list-style:none; margin:0; padding:0; }
+  li { display:flex; gap:6px; align-items:center; padding:5px 0; border-bottom:1px solid var(--ui-border); }
+  li:last-child { border-bottom:0; }
+  li .pick { flex:1; min-width:0; text-align:left; background:none; border-color:transparent; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  li .pick:hover { background:var(--ui-panel-alt); }
+  li.on .pick { border-left:2px solid var(--ui-accent); font-weight:600; }
+  li .pick small { color:var(--ui-text-dim); margin-left:8px; font-weight:400; }
+  li .name { flex:1; min-width:0; padding-left:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .empty { color:var(--ui-text-dim); }
+  #status { min-height:20px; margin-top:14px; color:var(--ui-ok); }
+  #status.bad { color:var(--ui-danger); }
+  @media (max-width: 560px) {
+    body { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); }
+    nav { flex-direction:row; flex-wrap:wrap; border-right:0; border-bottom:1px solid var(--ui-border); padding:8px; }
+    nav label { margin:0 0 0 auto; }
+  }
 </style>
+<nav>
+  <button data-tab="load">Load</button>
+  <button data-tab="save">Save</button>
+  <button data-tab="manage">Manage</button>
+  <label>World<select id="world" aria-label="World"></select></label>
+</nav>
 <main>
-  <header><h1>Layouts</h1><select id="world" aria-label="World"></select><button id="close">Close</button></header>
-  <form class="row" id="save">
-    <input id="name" maxlength="64" placeholder="Name this layout, e.g. Combat" aria-label="Layout name">
-    <button class="primary">Save layout</button>
-  </form>
+  <section data-pane="load" hidden>
+    <h3>Saved layouts</h3>
+    <ul id="saved"></ul>
+    <h3>Presets</h3>
+    <ul id="presets"></ul>
+  </section>
+  <section data-pane="save" hidden>
+    <h3>Save how this world is arranged now</h3>
+    <form class="row" id="save">
+      <input id="name" maxlength="64" placeholder="Name this layout, e.g. Combat" aria-label="Layout name">
+      <button class="primary">Save layout</button>
+    </form>
+  </section>
+  <section data-pane="manage" hidden>
+    <h3>Saved layouts</h3>
+    <ul id="own"></ul>
+    <h3>Import</h3>
+    <textarea id="doc" placeholder="Paste an exported layout here. Export puts one here to copy." aria-label="Layout document"></textarea>
+    <div class="row" style="margin-top:8px"><button id="import">Import</button></div>
+  </section>
   <div id="status" role="status"></div>
-  <h2>Saved layouts</h2>
-  <ul id="saved"></ul>
-  <h2>Presets</h2>
-  <ul id="presets"></ul>
-  <h2>Import</h2>
-  <textarea id="doc" placeholder="Paste an exported layout here. Export puts one here to copy." aria-label="Layout document"></textarea>
-  <div class="row" style="margin-top:8px"><button id="import">Import</button></div>
 </main>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
   const host = (m) => parent.postMessage({ wpmu: 1, ...m }, '*');
-  let open = [], via = '', world = '', state = null, renaming = '';
+  let open = [], via = '', world = '', state = null, renaming = '', tab = 'manage', mode = '';
+  const theme = (t) => {
+    if (!t || !t.chrome) return;
+    const c = t.chrome, s = document.documentElement.style;
+    for (const [k, v] of Object.entries({
+      panel: c.panel, 'panel-alt': c.panelAlt, border: c.border, text: c.text, 'text-dim': c.textDim,
+      accent: c.accent, 'accent-text': c.accentText, danger: c.danger, ok: c.ok,
+    })) if (v) s.setProperty('--ui-' + k, v);
+    s.colorScheme = t.kind || '';
+  };
   const send = (data) => {
     if (!via) return say('Open a world first.', true);
     host({ type: 'send', world: via, data: { ...data, world: world || via } });
   };
   const say = (text, bad) => { $('status').textContent = text || ''; $('status').classList.toggle('bad', !!bad); };
   const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-  function item(l, own) {
-    const li = el('li', { className: l.name === state.applied ? 'on' : '' });
+  const none = () => [el('li', { className: 'empty', textContent: 'No saved layouts for this world yet.' })];
+  function pick(l) {
+    const b = el('button', { className: 'pick', textContent: l.label, onclick: () => send({ op: 'load', name: l.name }) });
+    if (l.name === state.applied) b.append(el('small', { textContent: 'in use' }));
+    return el('li', { className: l.name === state.applied ? 'on' : '' }, b);
+  }
+  function manage(l) {
+    const li = el('li', {});
     if (renaming === l.name) {
       const input = el('input', { value: l.label, maxLength: 64 });
       const go = () => { renaming = ''; send({ op: 'rename', name: l.name, to: input.value }); };
-      input.onkeydown = (e) => { if (e.key === 'Enter') go(); if (e.key === 'Escape') { renaming = ''; render(); } };
+      input.onkeydown = (e) => { if (e.key === 'Enter') go(); if (e.key === 'Escape') { e.stopPropagation(); renaming = ''; render(); } };
       li.append(input, el('button', { textContent: 'Rename', onclick: go }));
       setTimeout(() => input.focus());
       return li;
     }
-    const label = el('span', { textContent: l.label });
-    if (l.name === state.applied) label.append(el('small', { textContent: 'in use' }));
-    li.append(label, el('button', { textContent: 'Load', onclick: () => send({ op: 'load', name: l.name }) }));
-    if (own) {
-      const del = el('button', { className: 'danger', textContent: 'Delete' });
-      del.onclick = () => {
-        if (del.classList.contains('armed')) return send({ op: 'remove', name: l.name });
-        del.classList.add('armed'); del.textContent = 'Delete?';
-      };
-      li.append(
-        el('button', { textContent: 'Rename', onclick: () => { renaming = l.name; render(); } }),
-        el('button', { textContent: 'Export', onclick: () => send({ op: 'export', name: l.name }) }),
-        del);
-    }
+    const del = el('button', { className: 'danger', textContent: 'Delete' });
+    del.onclick = () => {
+      if (del.classList.contains('armed')) return send({ op: 'remove', name: l.name });
+      del.classList.add('armed'); del.textContent = 'Delete?';
+    };
+    li.append(el('span', { className: 'name', textContent: l.label }),
+      el('button', { textContent: 'Rename', onclick: () => { renaming = l.name; render(); } }),
+      el('button', { textContent: 'Export', onclick: () => send({ op: 'export', name: l.name }) }),
+      del);
     return li;
+  }
+  function show(t) {
+    tab = t;
+    for (const p of document.querySelectorAll('[data-pane]')) p.hidden = p.dataset.pane !== t;
+    for (const b of document.querySelectorAll('[data-tab]')) b.classList.toggle('sel', b.dataset.tab === t);
+    if (t === 'save') $('name').focus();
   }
   function render() {
     if (!state) return;
-    $('saved').replaceChildren(...(state.layouts.length ? state.layouts.map((l) => item(l, true))
-      : [el('li', { className: 'empty', textContent: 'No saved layouts for this world yet.' })]));
-    $('presets').replaceChildren(...state.presets.map((l) => item(l, false)));
+    $('saved').replaceChildren(...(state.layouts.length ? state.layouts.map(pick) : none()));
+    $('presets').replaceChildren(...state.presets.map(pick));
+    $('own').replaceChildren(...(state.layouts.length ? state.layouts.map(manage) : none()));
     const names = [...new Set([...state.worlds, state.world].filter(Boolean))];
     $('world').replaceChildren(...names.map((w) => el('option', { value: w, textContent: w, selected: w === state.world })));
   }
@@ -92,24 +136,30 @@
     if (e.source !== parent || !e.data || e.data.wpmu !== 1) return;
     const m = e.data;
     if (m.type === 'state') {
+      theme(m.theme);
       open = m.worlds || [];
       const fg = open.find((w) => w.id === m.fg) || open[0];
+      const before = via;
       via = fg ? fg.id : '';
-      if (via) send({ op: 'ready' }); else say('Open a world first.', true);
+      if (!via) say('Open a world first.', true);
+      else if (via !== before) send({ op: 'ready' });
     } else if (m.type === 'message' && m.data && m.data.type === 'state') {
       state = m.data; world = state.world;
       if (m.world && !via) via = m.world;
+      if (state.close) return host({ type: 'close' });
       say(state.error || state.done || '', !!state.error);
       if (state.done) $('name').value = '';
       if (state.doc) { $('doc').value = state.doc; say('Exported. Copy the text below.'); }
       render();
-      if (state.mode === 'save') $('name').focus();
+      if (state.mode !== mode) { mode = state.mode; show(mode); }
     }
   });
+  for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { say(''); show(b.dataset.tab); };
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented) host({ type: 'close' }); });
   $('save').onsubmit = (e) => { e.preventDefault(); send({ op: 'save', name: $('name').value.trim() }); };
   $('import').onclick = () => send({ op: 'import', doc: $('doc').value });
   $('world').onchange = () => { world = $('world').value; send({ op: 'ready' }); };
-  $('close').onclick = () => host({ type: 'close' });
+  show(tab);
   host({ type: 'ready' });
 })();
 </script>

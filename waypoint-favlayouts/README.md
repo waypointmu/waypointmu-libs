@@ -17,13 +17,13 @@ A client-wide JavaScript extension for the WaypointMU desktop client: named wind
 | Compact | The current placement with every docked edge at most 18% deep. |
 | Minimal | The current placement with every panel it knows about hidden. |
 
-A preset that has been applied is stored in the world's layouts file as `<Name> (preset)`.
+The client keeps one arrangement per world (`wpmu.ui.arrangement`). The named layouts are this extension's, in its own storage, per world; layouts an earlier build kept in the client are imported once.
 
 ## How it is built
 
-- `main.js`: the extension. Uses `wpmu.ui.layouts`, `wpmu.worlds`, `wpmu.world.gplus`, `wpmu.ui.menu.section`, `wpmu.screen`, `wpmu.store.kv`.
+- `main.js`: the extension. Uses `wpmu.ui.arrangement`, `wpmu.worlds`, `wpmu.world.gplus`, `wpmu.ui.menu.section`, `wpmu.screen`, `wpmu.store.kv`.
 - `layouts.html`: the window, a sandboxed package screen with no dependencies.
-- Permissions: `ui:layout`, `ui:worlds`, `ui:client`, `ui:screen`. `ui:worlds` is for official extensions only, and a screen needs a `waypointmu/*` signature or a folder linked in developer mode.
+- Permissions: `ui:arrangement`, `ui:worlds`, `ui:client`, `ui:screen`. `ui:worlds` is for official extensions only, and a screen needs a `waypointmu/*` signature or a folder linked in developer mode.
 
 ## Running and testing
 
@@ -39,7 +39,6 @@ To try it in the client: `/package developer on`, `/package link <this folder>`,
 
 ## Known limits
 
-- The client does not tell a client-wide extension which world is in front when one of its menu-section entries is clicked. "Recent" therefore follows the world last connected, opened, or used with this extension.
-- The options of a world field are asked without the world being edited, so *Use Layout* lists the layout names of all worlds (plus the presets). A name the world does not have is logged and not applied.
+- "Recent" follows the world last connected, opened, or used with this extension.
 - There is no text prompt in the API, so naming happens in the layouts window or with `/favlayouts save <name>`. The window needs at least one open world to send through.
 - Minimal can hide only panels the saved placement mentions; a panel still at its proposed place is not listed there.

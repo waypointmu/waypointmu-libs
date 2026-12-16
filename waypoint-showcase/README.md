@@ -10,7 +10,7 @@ for each scene. Whether a scene is drawn as the GUI or the terminal client comes
 | Combat | Vitals large, map small, chat below | A grey wolf fight: health falls to 18, Brenna heals, the group recovers |
 | Roleplay | Large text, chat on the side; map and vitals not loaded | An evening scene at the Gilded Mug, with newbie, gossip and guild chat |
 
-- `layouts/*.json` are layouts documents, the format of `wpmu.ui.layouts.export` and `import` (one profile, `gui` and
+- `layouts/*.json` are layouts documents, the format waypoint-favlayouts exports and imports (one profile, `gui` and
   `tui`). Window keys are `pkg:<package id>/<window id>`. A layout that works here can become a preset in Waypoint Layouts.
 - `sim/*.gmcp.json` are timelines in the format of Studio's simulator. Rooms, numbers, coordinates and channels are
   those of the Evennia `gmcp-demo` world.
