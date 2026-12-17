@@ -413,6 +413,149 @@ const chatCells = `╭─ Chat ────────────────�
 │                                      │
 │                                      │
 │                                      │
-│                                      │
+│ Pick a channel to talk               │
 ╰──────────────────────────────────────╯
 `
+
+// What is typed in the chat box goes to the game with the channel's own command.
+func TestWaypointChatSaysToTheGame(t *testing.T) {
+	g := wpLoad(t)
+	g.gmcp("Comm.Channel.List", `[{"name":"gossip","caption":"Gossip","command":"gossip"}]`)
+	g.say("gossip", "Bram gossips: hello?")
+	g.wait(`text="Gossip"`)
+	g.click("tab:gossip")
+	g.wait(`placeholder=`)
+	var a *gui.Activation
+	if err := g.h.do(func() {
+		for _, tr := range g.h.trees.Snapshot(g.h.world).Trees {
+			var walk func(n *ui.Node)
+			walk = func(n *ui.Node) {
+				if string(n.ID) == "chat:say" {
+					a = &gui.Activation{Tree: tr.ID, Node: string(n.ID), Event: "submit", Value: "on my way"}
+				}
+				for _, c := range n.Children {
+					walk(c)
+				}
+			}
+			walk(tr.Root)
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if a == nil {
+		t.Fatalf("no chat:say in:\n%s", g.tree())
+	}
+	g.r.take()
+	if err := g.h.Handle(Message{Type: MsgActivate, Activation: a}); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for range 100 {
+		got = append(got, g.r.take()...)
+		if slices.ContainsFunc(got, func(r string) bool { return strings.Contains(r, "gossip on my way") }) && !slices.ContainsFunc(got, func(r string) bool { return strings.Contains(r, "not sent") }) {
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Fatalf("not sent to the game; reports: %q\ntree:\n%s", got, g.tree())
+}
+
+// The game lists its channels' commands on connect only: after a reload they come from the history.
+func TestWaypointChatSpeaksAfterReload(t *testing.T) {
+	g := wpLoad(t)
+	g.gmcp("Comm.Channel.List", `[{"name":"Two Words","caption":"Two Words","command":"@chat Two Words="}]`)
+	g.wait(`text="Two Words"`, "Pick a channel to talk")
+	time.Sleep(1200 * time.Millisecond)
+	if _, err := g.h.Load(wpSpec()); err != nil {
+		t.Fatal(err)
+	}
+	g.wait(`text="Two Words"`)
+	g.click("tab:Two Words")
+	g.wait(`placeholder="Say on Two Words"`)
+	var a *gui.Activation
+	if err := g.h.do(func() {
+		for _, tr := range g.h.trees.Snapshot(g.h.world).Trees {
+			var walk func(n *ui.Node)
+			walk = func(n *ui.Node) {
+				if string(n.ID) == "chat:say" {
+					a = &gui.Activation{Tree: tr.ID, Node: string(n.ID), Event: "submit", Value: "still here"}
+				}
+				for _, c := range n.Children {
+					walk(c)
+				}
+			}
+			walk(tr.Root)
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	g.r.take()
+	if err := g.h.Handle(Message{Type: MsgActivate, Activation: a}); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for range 100 {
+		got = append(got, g.r.take()...)
+		if slices.ContainsFunc(got, func(r string) bool { return strings.HasSuffix(r, "@chat Two Words=still here") }) {
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Fatalf("not sent after a reload; reports: %q\ntree:\n%s", got, g.tree())
+}
+
+// A channel the game gives no command for: nothing is sent until the player has said how.
+func TestWaypointChatAsksHowToTalk(t *testing.T) {
+	g := wpLoad(t)
+	g.gmcp("Comm.Channel.List", `[{"name":"quiet","caption":"Quiet"}]`)
+	g.wait(`text="Quiet"`)
+	g.click("tab:quiet")
+	g.wait(`How do you talk on Quiet?`)
+	submit := func(id, value string) []string {
+		t.Helper()
+		var a *gui.Activation
+		if err := g.h.do(func() {
+			for _, tr := range g.h.trees.Snapshot(g.h.world).Trees {
+				var walk func(n *ui.Node)
+				walk = func(n *ui.Node) {
+					if string(n.ID) == id {
+						a = &gui.Activation{Tree: tr.ID, Node: id, Event: "submit", Value: value}
+					}
+					for _, c := range n.Children {
+						walk(c)
+					}
+				}
+				walk(tr.Root)
+			}
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if a == nil {
+			t.Fatalf("no %s in:\n%s", id, g.tree())
+		}
+		g.r.take()
+		if err := g.h.Handle(Message{Type: MsgActivate, Activation: a}); err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(400 * time.Millisecond)
+		var sent []string
+		for _, l := range g.r.take() {
+			if strings.HasPrefix(l, "send") {
+				sent = append(sent, l)
+			}
+		}
+		return sent
+	}
+	if got := submit("chat:say", "anyone?"); len(got) != 0 {
+		t.Fatalf("sent without knowing how: %q", got)
+	}
+	if s := g.tree(); !strings.Contains(s, `"anyone?"`) {
+		t.Fatalf("what was typed is not kept:\n%s", s)
+	}
+	if got := submit("chat:how", "shh"); len(got) != 0 {
+		t.Fatalf("the answer itself was sent: %q", got)
+	}
+	if got := submit("chat:say", "anyone?"); len(got) != 1 || !strings.HasSuffix(got[0], "shh anyone?") {
+		t.Fatalf("after the answer: %q", got)
+	}
+}

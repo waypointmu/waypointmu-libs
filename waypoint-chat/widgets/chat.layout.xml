@@ -11,7 +11,10 @@
         <button id="mute" text="{@Chat:mute}"/>
         <button id="popout" text="{@Chat:popout}"/>
         <button id="hide" text="{@Chat:hide}"/>
+        <button id="talk" text="Talk here with…"/>
       </hbox>
+      <label id="why" style="why" text="{@Chat:say.why}" show-if="{@Chat:say.note}"/>
+      <input id="how" style="how" placeholder="{@Chat:how.hint}" show-if="{@Chat:how.show}"/>
       <input id="say" style="say" placeholder="{@Chat:say.hint}" show-if="{@Chat:say.show}"/>
     </vbox>
   </screen>

@@ -12,6 +12,8 @@ export function clock(ms) {
 export function createChat(cap = 1000) {
   let items = [];               // {t, c, f, x}: time, channel, from, text (no ANSI)
   const channels = new Map();   // name -> caption
+  const commands = new Map();   // name -> the command that speaks on it, when the game has said one
+  const own = new Map();        // name -> the command the player gave for it; it beats the game's
   const unread = new Map();
   const muted = new Set();
   const hidden = new Set();     // hidden from the main output
@@ -34,6 +36,19 @@ export function createChat(cap = 1000) {
       if (name === ALL) unread.clear(); else unread.delete(name);
     },
     channel,
+    /** The player's own command for the channel, else the game's, else "": there is no guessing. */
+    command: (name) => own.get(name) || commands.get(name) || "",
+    /** The player's answer to "How do you talk on ...?"; an empty one goes back to the game's. */
+    setOwn(name, command) {
+      const c = String(command).trim();
+      if (c) own.set(name, c); else own.delete(name);
+    },
+    /** True when this changes it. The game lists commands only on connect, so they are saved. */
+    setCommand(name, command) {
+      if (!name || !command || commands.get(name) === command) return false;
+      commands.set(name, command);
+      return true;
+    },
     channels: () => [...channels].map(([name, caption]) => ({ name, caption })),
     caption: (name) => (name === ALL ? "All" : channels.get(name) || name),
     unread: (name) => unread.get(name) || 0,
@@ -83,7 +98,7 @@ export function createChat(cap = 1000) {
       return out.reverse();
     },
     size: () => items.length,
-    save: () => ({ v: 1, items, channels: [...channels], muted: [...muted], hidden: [...hidden] }),
+    save: () => ({ v: 1, items, channels: [...channels], commands: [...commands], own: [...own], muted: [...muted], hidden: [...hidden] }),
     /** Puts saved history before what has arrived since the start. */
     restore(saved, now = 0, window = 1500) {
       if (!saved || saved.v !== 1) return;
@@ -97,6 +112,8 @@ export function createChat(cap = 1000) {
         return false;
       })).slice(-cap);
       for (const [n, c] of saved.channels || []) if (!channels.has(n)) channels.set(n, c);
+      for (const [n, c] of saved.commands || []) if (!commands.has(n) && typeof c === "string" && c) commands.set(n, c);
+      for (const [n, c] of saved.own || []) if (!own.has(n) && typeof c === "string" && c) own.set(n, c);
       for (const n of saved.muted || []) muted.add(n);
       for (const n of saved.hidden || []) hidden.add(n);
     },
@@ -109,6 +126,11 @@ export function parts(it) {
   const i = it.x.indexOf(it.f);
   if (i < 0) return ["", it.f + ": ", it.x];
   return [it.x.slice(0, i), it.f, it.x.slice(i + it.f.length)];
+}
+
+/** The line that says `text` with a channel's command: "+public hi", but "@chat Two Words=hi". */
+export function speak(command, text) {
+  return command + (command.endsWith("=") ? "" : " ") + text;
 }
 
 const norm = (s) => String(s).replace(/\s+/g, " ").trim();

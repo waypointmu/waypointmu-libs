@@ -3,7 +3,7 @@
 // like is widgets/chat.layout.xml; this file loads that layout, feeds its bindings and answers its buttons.
 import * as cairn from "cairn";
 import { createStore, shouldYield, onYieldChange, stripAnsi, supportsFor } from "layout-core";
-import { ALL, createChat, createGate } from "./history.js";
+import { ALL, createChat, createGate, speak } from "./history.js";
 import { bindings, hueOf } from "./view.js";
 
 const KEY = "chat";
@@ -14,7 +14,8 @@ export function start(api) {
   const chat = createChat(CAP);
   const gate = createGate();
   const pops = new Map();   // channel -> { win, layout, pkg }
-  const commands = new Map(); // channel -> the command that speaks on it, when the game says one
+  const problems = new Map(); // channel -> why the last line typed on it was not sent
+  const editing = new Set();  // channels whose command the player is changing
   let ui = null, live = false, dismissed = false;   // ui: { win, layout, tabKey, pills }
   let saver = null, trigger = null, loaded = false, dirty = false, seq = 0;
 
@@ -57,11 +58,11 @@ export function start(api) {
 
   function fill() {
     if (ui) {
-      cairn.layout.publish("Chat", bindings(chat, chat.selected, { tabbed: true, popped: pops.has(chat.selected), command: commands.get(chat.selected) }));
+      cairn.layout.publish("Chat", bindings(chat, chat.selected, { tabbed: true, popped: pops.has(chat.selected), problem: problems.get(chat.selected), editing: editing.has(chat.selected) }));
       ui.layout.refresh();
     }
     for (const [name, p] of pops) {
-      cairn.layout.publish(p.pkg, bindings(chat, name, { command: commands.get(name) }));
+      cairn.layout.publish(p.pkg, bindings(chat, name, { problem: problems.get(name), editing: editing.has(name) }));
       p.layout.refresh();
     }
   }
@@ -79,13 +80,35 @@ export function start(api) {
     cairn.layout.publish(pkg, bindings(chat, channel(), { tabbed: pkg === "Chat" }));
     const layout = cairn.layout.loadSource({ xml });
     // cairn reads a button's own style as its fill, so the role is set here
-    for (const b of ["mute", "popout", "hide"]) layout.root.find(id + ":" + b).set({ role: "quiet" });
+    for (const b of ["mute", "popout", "hide", "talk"]) layout.root.find(id + ":" + b).set({ role: "quiet" });
+    const how = layout.root.find(id + ":how");
+    how.on("submit", (e) => {
+      const name = channel();
+      if (name === ALL) return;
+      chat.setOwn(name, String(e && e.value !== undefined && typeof e.value !== "object" ? e.value : ""));
+      editing.delete(name);
+      problems.delete(name);
+      how.set({ value: "" });
+      save();
+      fill();
+    });
     const say = layout.root.find(id + ":say");
     say.on("submit", (e) => {
       const text = String(e && e.value !== undefined && typeof e.value !== "object" ? e.value : "").trim();
-      const command = commands.get(channel());
-      if (!text || !command) return;
-      try { wpmu.send(command + " " + text); say.set({ value: "" }); } catch (err) { api.log("warn", "not sent: " + err); }
+      if (!text) return;
+      const name = channel(), command = name === ALL ? "" : chat.command(name);
+      // what was typed stays in the box unless it went to the game; the line above the box says why
+      if (!command) { say.set({ value: text }); fill(); return; }
+      try {
+        api.send(speak(command, text));
+        say.set({ value: "" });
+        problems.delete(name);
+      } catch (err) {
+        api.log("warn", "not sent: " + err);
+        problems.set(name, "Not sent: " + (err && err.message ? err.message : err));
+        say.set({ value: text });
+      }
+      fill();
     });
     return layout;
   }
@@ -125,6 +148,7 @@ export function start(api) {
     const at = (id) => layout.root.find("chat:" + id);
     at("mute").on("click", () => { if (chat.selected === ALL) return; chat.toggleMute(chat.selected); save(); paintTabs(); fill(); });
     at("popout").on("click", () => { if (chat.selected !== ALL) popOut(chat.selected); });
+    at("talk").on("click", () => { const n = chat.selected; if (n === ALL) return; if (!editing.delete(n)) editing.add(n); fill(); });
     at("hide").on("click", () => { if (chat.selected === ALL) return; chat.toggleHidden(chat.selected); save(); fill(); syncGag(); });
     ui = { layout, tabs: at("tabs"), tabKey: "", pills: new Map() };
     paintTabs();
@@ -151,7 +175,7 @@ export function start(api) {
   store.on("chat", (c) => {
     let changed = false;
     for (const ch of c.channels) {
-      if (ch.command) commands.set(ch.name, String(ch.command));
+      if (ch.command) changed = chat.setCommand(ch.name, String(ch.command)) || changed;
       changed = chat.channel(ch.name, ch.caption === ch.name ? "" : ch.caption) || changed;
     }
     if (c.channels.length || c.messages.length) live = true;

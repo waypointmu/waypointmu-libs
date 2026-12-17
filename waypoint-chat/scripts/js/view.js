@@ -26,7 +26,11 @@ export function row(chat, tab, it) {
 }
 
 /** The document the layout binds to, for the tab (or the channel's own window) `tab`. */
-export function bindings(chat, tab, { tabbed = false, popped = false, command = "" } = {}) {
+export function bindings(chat, tab, { tabbed = false, popped = false, problem = "", editing = false } = {}) {
+  const command = tab === ALL ? "" : chat.command(tab);
+  const why = tab === ALL ? "Pick a channel to talk"
+    : !command || editing ? "How do you talk on " + chat.caption(tab) + "?"
+    : problem;
   const one = tabbed && tab !== ALL;
   return {
     tabbed, one,
@@ -34,6 +38,7 @@ export function bindings(chat, tab, { tabbed = false, popped = false, command = 
     mute: one && chat.muted(tab) ? "Unmute" : "Mute",
     popout: one && popped ? "Close its window" : "Own window",
     hide: one && chat.hidden(tab) ? "Show in main text" : "Hide from main text",
-    say: { show: !!command && tab !== ALL, hint: command ? "Say on " + chat.caption(tab) : "" },
+    say: { show: tab !== ALL, hint: tab !== ALL ? "Say on " + chat.caption(tab) : "", why, note: !!why },
+    how: { show: tab !== ALL && (!command || editing), hint: command ? "Now: " + command : "The command, like +public" },
   };
 }

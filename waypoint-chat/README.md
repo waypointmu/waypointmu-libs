@@ -4,7 +4,8 @@ A world package in JavaScript: the game's channels in one window, from GMCP `Com
 
 - Hidden until the game sends a channel or a channel message.
 - A tab for All and one for each channel the game lists or speaks on. Tabs count unread messages; lines carry the time.
-- On a channel the game gives a command for, a line to speak on it (sent as that command and what you typed).
+- On each channel, a line to speak on it, sent with the command you gave under **Talk here with...**, else the command the
+  game sent in `Comm.Channel.List` (saved, since games list them only on connect). With neither, it asks how; it never guesses.
 - **Mute** takes a channel out of All and stops its count. **Own window** opens the channel in a floating window of its own.
 - **Hide from main text** hides a game line only when it is exactly the text of a message that arrived over GMCP on that
   channel in the last two seconds, once per message. Anything else is shown, including a line that arrives before its

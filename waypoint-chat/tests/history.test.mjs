@@ -1,7 +1,8 @@
 // node --test tests/*.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ALL, clock, createChat, createGate, parts } from "../scripts/js/history.js";
+import { ALL, clock, createChat, createGate, parts, speak } from "../scripts/js/history.js";
+import { bindings } from "../scripts/js/view.js";
 
 const m = (c, x, t = 0) => ({ t, c, f: "Bram", x });
 
@@ -94,4 +95,32 @@ test("the speaker is picked out of a message", () => {
   assert.deepEqual(parts({ f: "Bram", x: "Bram gossips: hi" }), ["", "Bram", " gossips: hi"]);
   assert.deepEqual(parts({ f: "Bram", x: "hi" }), ["", "Bram: ", "hi"]);
   assert.deepEqual(parts({ f: "", x: "A bell tolls." }), ["", "", "A bell tolls."]);
+});
+
+test("where a line can be spoken, and with what", () => {
+  const table = [
+    // channel, the game's command, the player's, what is typed to speak, the question asked
+    ["Public", "+public", "", "+public hi", ""],
+    ["Two Words", "@chat Two Words=", "", "@chat Two Words=hi", ""],
+    ["Public", "+public", "pub", "pub hi", ""],
+    ["Public", "+public", "   ", "+public hi", ""],
+    ["Quiet", "", "", null, "How do you talk on Quiet?"],
+    ["Quiet", "", "q", "q hi", ""],
+    [ALL, "", "", null, "Pick a channel to talk"],
+  ];
+  for (const [name, game, mine, line, why] of table) {
+    let c = createChat();
+    if (name !== ALL) { c.channel(name); c.setCommand(name, game); c.setOwn(name, mine); }
+    const saved = c.save();
+    c = createChat();
+    c.restore(saved); // the same before and after a reload
+    const b = bindings(c, name, { tabbed: true });
+    assert.equal(b.say.why, why, name);
+    assert.equal(b.how.show, name !== ALL && line === null, name);
+    assert.equal(c.command(name) ? speak(c.command(name), "hi") : null, line, name);
+  }
+  const c = createChat();
+  c.setCommand("Public", "+public");
+  assert.equal(bindings(c, "Public", { editing: true }).how.show, true);
+  assert.equal(bindings(c, "Public", { problem: "Not sent: offline" }).say.why, "Not sent: offline");
 });
