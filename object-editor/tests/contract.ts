@@ -2,7 +2,7 @@
 // Compile-time only: `ops` is assignable to the edit* part of the client's EngineAPI, and the
 // client's results to ours, so neither has a field the other lacks a type for.
 
-import type { EngineAPI } from '../../../waypointmu-ui/src/api/types';
+import type { EngineAPI } from '../../../waypointmu-ui-common/src/api/types';
 import { ops } from '../src/ops/index.ts';
 import type { EditOps } from '../src/ops/types.ts';
 
