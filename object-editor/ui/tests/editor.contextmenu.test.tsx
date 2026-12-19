@@ -4,9 +4,8 @@ import { EditorSelection } from '@codemirror/state';
 import { undo } from '@codemirror/commands';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CodeEditor } from '../src/components/codeeditor/CodeEditor';
-import UmppEditor from '../../../offline-editor/ui/src/components/umpp/UmppEditor';
 import { collapse, expand } from '../../../editor-common/ui/src/lib/format';
-import { installDomShims, pressKey } from './codeeditor.helpers';
+import { installDomShims, pressKey } from '../../../editor-common/ui/tests/codeeditor.helpers';
 
 beforeAll(installDomShims);
 let hit: number | null = null;
@@ -170,44 +169,5 @@ describe('context menu in the attribute code editor', () => {
     expect(text()).toBe(expand(DOC));
     pressKey(content(), 'c', { shift: true, alt: true }, 'KeyC');
     expect(text()).toBe(collapse(DOC));
-  });
-});
-
-const UMPP = ['#define LONG foo(1, 2) \\', '  bar(3)', '# a comment', `${A}`, '', '\\COBRALAUNCH_USER: Root', B, '@@ keep  (  me )', ''].join('\n');
-const umpp = () => render(<UmppEditor value={UMPP} onChange={() => undefined} highlight={{}} markers={[]} />);
-
-describe('context menu in the UMPP editor', () => {
-  it('Expand all only touches command lines', () => {
-    umpp();
-    rightClick();
-    fireEvent.click(within(menu()).getByRole('menuitem', { name: 'Expand all' }));
-    const out = text().split('\n');
-    expect(out.slice(0, 3)).toEqual(['#define LONG foo(1, 2) \\', '  bar(3)', '# a comment']);
-    expect(out).toContain('\\COBRALAUNCH_USER: Root');
-    expect(out).toContain('@@ keep  (  me )');
-    expect(text()).toContain(expand(A));
-    expect(text()).toContain(expand(B));
-  });
-
-  it('Collapse selection over directives and comments leaves them byte for byte', () => {
-    umpp();
-    act(() => viewOf().dispatch({ selection: EditorSelection.range(0, UMPP.length) }));
-    rightClick();
-    fireEvent.click(within(menu()).getByRole('menuitem', { name: 'Collapse selection' }));
-    expect(text()).toBe(['#define LONG foo(1, 2) \\', '  bar(3)', '# a comment', collapse(A), '', '\\COBRALAUNCH_USER: Root', collapse(B), '@@ keep  (  me )', ''].join('\n'));
-  });
-
-  it('is disabled on a line that is not a command', () => {
-    umpp();
-    select(0);
-    rightClick();
-    expect(within(menu()).getByRole('menuitem', { name: 'Expand command at cursor' })).toHaveAttribute('aria-disabled', 'true');
-  });
-
-  it('Shift-Alt-F expands every command of the buffer', () => {
-    umpp();
-    pressKey(content(), 'f', { shift: true, alt: true }, 'KeyF');
-    expect(text()).toContain(expand(A));
-    expect(text().startsWith('#define LONG foo(1, 2) \\\n  bar(3)\n# a comment\n')).toBe(true);
   });
 });

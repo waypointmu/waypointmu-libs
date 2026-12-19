@@ -3,7 +3,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { CodeEditor } from '../src/components/codeeditor/CodeEditor';
 import { LazyCodeEditor } from '../src/components/codeeditor';
 import type { CodeEditorHandle, CodeEditorProps } from '../src/components/codeeditor';
-import { installDomShims, pressKey } from './codeeditor.helpers';
+import { installDomShims, pressKey } from '../../../editor-common/ui/tests/codeeditor.helpers';
 
 beforeAll(installDomShims);
 

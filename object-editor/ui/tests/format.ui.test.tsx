@@ -10,7 +10,7 @@ import { setStoreCompact } from '../../../editor-common/ui/src/lib/format/prefs'
 import { isDirty, pack } from '../src/lib/editor/serialize';
 import { getBuffer, openTarget, save, setText } from '../src/state/editorStore';
 import type { MockEngine } from './mock-engine';
-import { installDomShims, pressKey } from './codeeditor.helpers';
+import { installDomShims, pressKey } from '../../../editor-common/ui/tests/codeeditor.helpers';
 import { setupEditor } from './editor.helpers';
 
 beforeAll(installDomShims);
