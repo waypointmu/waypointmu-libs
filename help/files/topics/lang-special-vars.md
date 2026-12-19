@@ -113,7 +113,7 @@ These 46 are accepted and have no effect in either client: `atcp`, `auto_fg`, `b
 ## The screen
 
 These describe TinyFugue's split screen. **wpmu** reads them, as described on [[Screen, paging and scrolling]] and
-[[The status line]]. **The WaypointMU Client** draws its own window, with its own wrapping, scrolling and status bar, and ignores them.
+[[The status line]]. **The WaypointMU Client** draws its own window, with its own scrolling and status bar: it follows `wrap`, `wrapsize`, `wrapspace` and `more` and ignores the rest.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -128,7 +128,7 @@ These describe TinyFugue's split screen. **wpmu** reads them, as described on [[
 | `more` | off | Pause output after each screenful, with a `--More--` prompt. |
 | `scroll` | off | How output moves when the window is full: `on` scrolls, `off` wraps back to the top. |
 | `wrap` | on | Break long lines at the screen edge. |
-| `wrapsize` | 0 | The column lines break at; wpmu sets it to the width of your terminal. |
+| `wrapsize` | 0 | The column lines break at; wpmu sets it to the width of your terminal. The WaypointMU Client wraps at its window's width when this is 0 (the Preferences setting "Wrap long lines at" sets it at start). |
 | `wrapspace` | 4 | Indent for the second and later parts of a broken line. |
 | `wrappunct` | 10 | How far back to look for a blank or punctuation to break at, rather than mid-word. |
 | `tabsize` | 8 | Width of a tab stop. |

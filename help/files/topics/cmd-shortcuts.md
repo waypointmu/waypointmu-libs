@@ -37,7 +37,8 @@ These change how the language or both clients behave:
 | `/mecho off\|on\|all\|text` | `mecho`, `mprefix` | echo the commands macros run (`on`), including those of invisible macros (`all`); other text becomes the prefix |
 | `/nolog` | | the same as `/log off`; see [[/log]] |
 
-These shape the screen. wpmu obeys them; the WaypointMU Client lays out its own window and ignores `wrap` and `more`:
+These shape the screen. wpmu obeys them. The WaypointMU Client lays out its own window: it follows `wrap`, `wrapsize`, `wrapspace` and
+`more` (`/more on` pauses at each screenful until you page on), and ignores `visual` and `isize`:
 
 | Command | Sets | What it controls |
 |---|---|---|
