@@ -2,7 +2,7 @@
 // the built page is framed with the same sandbox the client uses.
 import { MockGame } from '../tests/mock-game';
 import { DEFAULT_SETTINGS } from '../src/api/types';
-import { waypointmu } from '../src/themes/builtin';
+import { waypointmu } from '../../../editor-common/ui/src/themes/builtin';
 
 declare const PAGE: string;
 const CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'";

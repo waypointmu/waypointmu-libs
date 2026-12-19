@@ -4,11 +4,10 @@
   "type": "module",
   "license": "GPL-3.0-or-later",
   "scripts": {
-    "build": "tsc --noEmit && vite build && node scripts/build-entry.mjs",
+    "build": "tsc --noEmit && vite build && node ../../editor-common/ui/scripts/build-entry.mjs object-editor",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "shots": "vite build && node scripts/shots.mjs",
-    "gen:functions": "node scripts/gen-mush-functions.mjs"
+    "shots": "vite build && node scripts/shots.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "6.20.4",

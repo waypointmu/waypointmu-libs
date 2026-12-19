@@ -2,41 +2,9 @@
 // The contract with the screen: a copy of the edit* part of waypointmu-client's
 // frontend/src/api/types.ts. Keep 1:1 (tests/contract.ts checks it against the original).
 
-export type Color = number | string; // 0-15 theme ANSI, 16-255 xterm palette, "#rrggbb" truecolor
+import type { Color, EditCode, Span } from '../../../editor-common/ops/core.ts';
 
-export interface Span {
-  s: string;
-  fg?: Color;
-  bg?: Color;
-  b?: true;
-  dim?: true;
-  i?: true;
-  u?: true;
-  st?: true;
-  blink?: true;
-  rev?: true;
-  /** A URL, or for MXP/Pueblo links that send or prompt, the text (linkKind says which). */
-  link?: string;
-  linkKind?: 'url' | 'send' | 'prompt' | 'mudlet';
-  /** The link's hint (tooltip). */
-  hint?: string;
-}
-
-// ---- in-game object/attribute editor (docs/EDIT.md sections 9 and 10)
-
-export type EditCode =
-  | 'no_session'
-  | 'no_such_object'
-  | 'permission'
-  | 'invalid'
-  | 'timeout'
-  | 'session_ended'
-  | 'rejected'
-  | 'mismatch'
-  | 'unsafe_value'
-  | 'bad_reply'
-  | 'ambiguous'
-  | 'error';
+export type { Color, EditCode, Span };
 
 export interface EditResult {
   ok: boolean;

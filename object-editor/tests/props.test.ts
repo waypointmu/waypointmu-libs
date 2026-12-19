@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PGame } from './fakes.ts';
-import { validateLockType } from '../src/ops/validate.ts';
+import { validateLockType } from '../../editor-common/ops/validate.ts';
 
 const setup = () => {
   const g = new PGame();

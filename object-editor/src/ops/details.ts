@@ -2,11 +2,11 @@
 // mushobj_props.go: everything the details panel shows, in one capture. A field the game cannot
 // answer is left empty, never guessed.
 
-import type { Call } from './capture.ts';
-import { fail } from './errors.ts';
-import { fields, quote, trimSpace } from './text.ts';
+import type { Call } from '../../../editor-common/ops/capture.ts';
+import { fail } from '../../../editor-common/ops/errors.ts';
+import { fields, quote, trimSpace } from '../../../editor-common/ops/text.ts';
 import type { EditDetails, EditLock, EditObjRef } from './types.ts';
-import { reDbref, validateObject } from './validate.ts';
+import { reDbref, validateObject } from '../../../editor-common/ops/validate.ts';
 import { cutAlias, fieldSep, isErrValue, noneDbref, okVal, parseRecords, recSep, replyErr, subSep } from './reply.ts';
 
 export const maxListedObjs = 200;

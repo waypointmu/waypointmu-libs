@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Reading what the game answered: the field and record separators, error strings, refusals.
 
-import { EditError, fail, mutationError } from './errors.ts';
-import { splitN, trimSpace } from './text.ts';
-import { reDbref } from './validate.ts';
+import { EditError, fail, mutationError } from '../../../editor-common/ops/errors.ts';
+import { splitN, trimSpace } from '../../../editor-common/ops/text.ts';
+import { reDbref } from '../../../editor-common/ops/validate.ts';
 import type { Tri } from './types.ts';
 
 export const fieldSep = '^|^'; // between the fields of one softcode reply line

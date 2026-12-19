@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Dialog } from '../dialogs/Dialog';
-import { useUi } from '../../state/stores';
+import { Dialog } from '../../../../../editor-common/ui/src/components/dialogs/Dialog';
+import { useUi } from '../../../../../editor-common/ui/src/state/stores';
 import { chown, closePickDialog, setParent, setZone, useDetails } from '../../state/detailsStore';
 import { describeFailure } from '../../state/editorStore';
 import { checkObject } from '../../lib/editor/validate';

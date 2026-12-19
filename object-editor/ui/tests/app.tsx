@@ -7,7 +7,7 @@ import { FrameApp } from '../src/frame/App';
 import { parseEditCommand } from '../src/lib/editor/command';
 import { runEditCommand, toggleEditorView } from '../src/lib/editor/view';
 import { OBJECT_EDITOR, fgHasModule } from '../src/lib/modules';
-import { useSessions, useSettings, useUi } from '../src/state/stores';
+import { useSessions, useSettings, useUi } from '../../../editor-common/ui/src/state/stores';
 import { startPersistence } from '../src/state/editorStore';
 import type { EngineAPI } from '../src/api/types';
 import type { MockEngine } from './mock-engine';

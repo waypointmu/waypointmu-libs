@@ -1,6 +1,6 @@
 import type { EngineAPI } from '../src/api/types';
 import { MockEngine } from './mock-engine';
-import { resetStores, useSessions, useUi } from '../src/state/stores';
+import { resetStores, useSessions, useUi } from '../../../editor-common/ui/src/state/stores';
 import { resetEditor } from '../src/state/editorStore';
 
 /** A MockEngine with one connected session, registered in the stores. */

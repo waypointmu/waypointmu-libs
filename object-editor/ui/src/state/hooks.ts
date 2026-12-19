@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { findTheme, useThemeVersion } from '../themes';
-import type { Theme } from '../themes';
+import { findTheme, useThemeVersion } from '../../../../editor-common/ui/src/themes';
+import type { Theme } from '../../../../editor-common/ui/src/themes';
 import type { RenderOptions, RenderTheme } from '../lib/runs';
-import { useSettings } from './stores';
+import { useSettings } from '../../../../editor-common/ui/src/state/stores';
 
 export function useTheme(): Theme {
   const id = useSettings((s) => s.settings.theme);

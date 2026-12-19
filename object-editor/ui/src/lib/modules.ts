@@ -1,5 +1,5 @@
 import type { SessionInfo } from '../api/types';
-import { useSessions } from '../state/stores';
+import { useSessions } from '../../../../editor-common/ui/src/state/stores';
 
 /**
  * Game modules: client features that only make sense for one family of games. A session's game

@@ -1,5 +1,5 @@
-import type { BalanceIssue } from '../../lib/mushcode';
-import type { FormatOptions } from '../../lib/format';
+import type { BalanceIssue } from '../../../../../editor-common/ui/src/lib/mushcode';
+import type { FormatOptions } from '../../../../../editor-common/ui/src/lib/format';
 
 export interface CursorInfo {
   /** 1-based line and column of the cursor (selection head). */

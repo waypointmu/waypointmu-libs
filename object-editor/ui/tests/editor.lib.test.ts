@@ -8,7 +8,7 @@ import { compileQuery, searchValues } from '../src/lib/editor/search';
 import { parseEditCommand } from '../src/lib/editor/command';
 import { checkAttrName, checkObject } from '../src/lib/editor/validate';
 import { parsePersisted } from '../src/lib/editor/persist';
-import { expand } from '../src/lib/mushcode';
+import { expand } from '../../../editor-common/ui/src/lib/mushcode';
 
 describe('escapes (mirror of the engine)', () => {
   it('expands %r and %t, keeps %% and everything else', () => {

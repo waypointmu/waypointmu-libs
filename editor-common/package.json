@@ -1,0 +1,9 @@
+{
+  "name": "editor-common",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

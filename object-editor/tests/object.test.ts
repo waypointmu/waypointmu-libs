@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { Sim } from './fakes.ts';
 import { compressEscapes, expandEscapes } from '../src/ops/escapes.ts';
 import { fetchAttr, fetchObject, saveAttr } from '../src/ops/object.ts';
-import { isKind, type Kind } from '../src/ops/errors.ts';
+import { isKind, type Kind } from '../../editor-common/ops/errors.ts';
 
 const rejectsKind = (p: Promise<unknown>, kind: Kind, what = '') =>
   assert.rejects(p, (e) => isKind(e, kind) || assert.fail(`${what}: want ${kind}, got ${e}`));

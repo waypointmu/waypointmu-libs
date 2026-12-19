@@ -2,8 +2,8 @@
 // (src/ops). A call the frame gives up on gets a failure with every field the result of that method has.
 import { EDIT_METHODS } from '../api/types';
 import type { EditCode, EditDetails } from '../api/types';
-import { createFrameEngine } from './engine';
-import type { Bridge } from './engine';
+import { createFrameEngine } from '../../../../editor-common/ui/src/frame/engine';
+import type { Bridge } from '../../../../editor-common/ui/src/frame/engine';
 
 const emptyDetails = (dbref: string): EditDetails => ({
   dbref,

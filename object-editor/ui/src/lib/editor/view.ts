@@ -1,5 +1,5 @@
-import { useSessions, useUi } from '../../state/stores';
-import type { SessionsState } from '../../state/stores';
+import { useSessions, useUi } from '../../../../../editor-common/ui/src/state/stores';
+import type { SessionsState } from '../../../../../editor-common/ui/src/state/stores';
 import {
   getWorkspace,
   openTarget,

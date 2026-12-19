@@ -3,8 +3,8 @@
 // of a MUSH (PennMUSH family softcode). Ported from squatClientDaemon pkg/engine/mushobj*.go and
 // squatClient internal/app/{edit,edit2,props}.go. No call rejects: check `ok`.
 
-import { Call, type Deps, type Queues } from './capture.ts';
-import { EditError, editCode } from './errors.ts';
+import { Call, type Deps, type Queues } from '../../../editor-common/ops/capture.ts';
+import { EditError, editCode } from '../../../editor-common/ops/errors.ts';
 import { compressEscapes, expandEscapes } from './escapes.ts';
 import type {
   EditAttrFlagResult, EditCatalogResult, EditDetailsResult, EditOps, EditPlace, EditReplyResult, EditResult,
@@ -15,15 +15,9 @@ import { type Catalog, readCatalog } from './catalog.ts';
 import * as mut from './mutations.ts';
 import * as at from './attrs.ts';
 import { nearby, searchRooms } from './search.ts';
-import { createUmppOps, type UmppHost, type UmppOps } from './upload.ts';
-import { createFileOps, type FileOps } from './files.ts';
 
 export type * from './types.ts';
-export type { ExecResult, ExecSpec, UmppCapabilities, UmppHost, UmppOps, UmppResult } from './upload.ts';
-export { UMPP_METHODS } from './upload.ts';
-export type * from './files.ts';
-export { FILE_METHODS } from './files.ts';
-export type { CaptureFn, CaptureOptions, Deps, Timers } from './capture.ts';
+export type { CaptureFn, CaptureOptions, Deps, Timers } from '../../../editor-common/ops/capture.ts';
 export { compressEscapes, expandEscapes } from './escapes.ts';
 
 /** One editor call; a details call is up to three captures, so it gets longer. */
@@ -43,12 +37,12 @@ const replyOf = (err: unknown): string => (err instanceof EditError ? err.reply 
 const noPlace = (): EditPlace => ({ dbref: '', name: '', type: '', owner: '' });
 
 export interface Editor {
-  ops: EditOps & UmppOps & FileOps;
+  ops: EditOps;
   /** Drop what is cached for a session (call it when the session reconnects). */
   forget(sessionId: string): void;
 }
 
-export function createEditor(deps: Deps, host: UmppHost = {}): Editor {
+export function createEditor(deps: Deps): Editor {
   const queues: Queues = new Map();
   const catalogs = new Map<string, Catalog>(); // "<kind> <session>"
   const call = (sid: string, budget = PROPS_TIMEOUT) => new Call(deps, queues, sid, budget);
@@ -227,9 +221,7 @@ export function createEditor(deps: Deps, host: UmppHost = {}): Editor {
     },
   };
 
-  const umpp = createUmppOps(deps, queues, host);
-  const files = createFileOps(host.dialog);
-  return { ops: Object.assign(ops, umpp, files), forget: (sid) => void (catalogs.delete(`flags ${sid}`), catalogs.delete(`powers ${sid}`)) };
+  return { ops, forget: (sid) => void (catalogs.delete(`flags ${sid}`), catalogs.delete(`powers ${sid}`)) };
 }
 
 /** The editor of the realm's own world, over wpmu.session.capture. */

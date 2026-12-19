@@ -11,7 +11,7 @@ import {
   useDetails,
 } from '../../state/detailsStore';
 import { fitChips, shortExpr, typeLabel } from '../../lib/editor/props';
-import { useSessions } from '../../state/stores';
+import { useSessions } from '../../../../../editor-common/ui/src/state/stores';
 
 type Section = 'flags' | 'powers' | 'locks';
 const BUDGET: Record<Section, number> = { flags: 44, powers: 30, locks: 70 };

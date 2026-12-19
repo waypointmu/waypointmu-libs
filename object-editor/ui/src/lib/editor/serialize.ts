@@ -1,5 +1,5 @@
-import { collapse } from '../mushcode';
-import { collapse as compactCollapse } from '../format';
+import { collapse } from '../../../../../editor-common/ui/src/lib/mushcode';
+import { collapse as compactCollapse } from '../../../../../editor-common/ui/src/lib/format';
 import { AmbiguousEscapeError, compressEscapes, expandEscapes } from './escapes';
 
 /**

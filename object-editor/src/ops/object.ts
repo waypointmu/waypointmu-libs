@@ -2,11 +2,11 @@
 // mushobj.go and mushobj_ctl.go: read an object and its attributes, save with a read-back,
 // resolve a typed target, ask about control and attribute flags.
 
-import { Call, failureRegex, matchesFailure, newToken } from './capture.ts';
-import { fail, isKind } from './errors.ts';
-import { cut, fields, quote, replaceAll, trimSpace } from './text.ts';
+import { Call, failureRegex, matchesFailure, newToken } from '../../../editor-common/ops/capture.ts';
+import { fail, isKind } from '../../../editor-common/ops/errors.ts';
+import { cut, fields, quote, replaceAll, trimSpace } from '../../../editor-common/ops/text.ts';
 import type { Tri } from './types.ts';
-import { badLineChar, reDbref, validateAttrName, validateObject } from './validate.ts';
+import { badLineChar, reDbref, validateAttrName, validateObject } from '../../../editor-common/ops/validate.ts';
 import { fieldSep, isErrValue, parseTri, replyErr } from './reply.ts';
 
 export interface MushObject {

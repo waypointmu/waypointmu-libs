@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { EditCode, EditResult, EngineAPI, Tri } from '../api/types';
 import { initialMode, isDirty, pack, unpack, convert } from '../lib/editor/serialize';
-import { getStoreCompact } from '../lib/format/prefs';
+import { getStoreCompact } from '../../../../editor-common/ui/src/lib/format/prefs';
 import type { ViewMode } from '../lib/editor/serialize';
 import { checkAttrName } from '../lib/editor/validate';
 import { searchValues } from '../lib/editor/search';
@@ -9,8 +9,8 @@ import type { SearchHit, SearchOptions } from '../lib/editor/search';
 import type { AttrRef } from '../lib/editor/refs';
 import { loadPersisted, savePersisted } from '../lib/editor/persist';
 import type { PersistedWorkspace } from '../lib/editor/persist';
-import { worldKey } from '../lib/worldkey';
-import { useSessions, useUi } from './stores';
+import { worldKey } from '../../../../editor-common/ui/src/lib/worldkey';
+import { useSessions, useUi } from '../../../../editor-common/ui/src/state/stores';
 
 // ------------------------------------------------------------------ types (docs/EDIT-WORKSPACE.md section 2)
 

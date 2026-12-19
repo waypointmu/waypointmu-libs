@@ -1,4 +1,4 @@
-import { useOtherWorlds, useSessions } from '../../state/stores';
+import { useOtherWorlds, useSessions } from '../../../../../editor-common/ui/src/state/stores';
 import { useControllerRef } from '../../state/controller-context';
 import { useEditor } from '../../state/editorStore';
 import { leaveEditor } from '../../lib/editor/view';

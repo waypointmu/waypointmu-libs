@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { Dialog } from '../dialogs/Dialog';
+import { Dialog } from '../../../../../editor-common/ui/src/components/dialogs/Dialog';
 import type { EditNearbyResult, EditPlace } from '../../api/types';
-import { useUi } from '../../state/stores';
+import { useUi } from '../../../../../editor-common/ui/src/state/stores';
 import { useEditor } from '../../state/editorStore';
 import {
   closePlaceDialog,

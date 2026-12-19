@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { useUi } from '../../state/stores';
+import { useUi } from '../../../../../editor-common/ui/src/state/stores';
 import { isReadOnlyObject, selectAttr, useEditor, useEditorUi } from '../../state/editorStore';
 import {
   closeAttrMenu,

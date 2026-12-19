@@ -4,8 +4,8 @@ import { EditorSelection } from '@codemirror/state';
 import { undo } from '@codemirror/commands';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CodeEditor } from '../src/components/codeeditor/CodeEditor';
-import UmppEditor from '../src/components/umpp/UmppEditor';
-import { collapse, expand } from '../src/lib/format';
+import UmppEditor from '../../../offline-editor/ui/src/components/umpp/UmppEditor';
+import { collapse, expand } from '../../../editor-common/ui/src/lib/format';
 import { installDomShims, pressKey } from './codeeditor.helpers';
 
 beforeAll(installDomShims);

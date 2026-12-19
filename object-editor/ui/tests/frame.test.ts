@@ -5,12 +5,12 @@ import { act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { connect } from '../src/frame/connect';
 import { createEditEngine } from '../src/frame/editEngine';
-import { appKey } from '../src/frame/keys';
-import type { FrameMessage, HostState } from '../src/frame/protocol';
-import { FrameStorage, worldsFor } from '../src/frame/storage';
+import { appKey } from '../../../editor-common/ui/src/frame/keys';
+import type { FrameMessage, HostState } from '../../../editor-common/ui/src/frame/protocol';
+import { FrameStorage, worldsFor } from '../../../editor-common/ui/src/frame/storage';
 import { resetEditor } from '../src/state/editorStore';
-import { resetStores, useSessions, useUi } from '../src/state/stores';
-import { waypointmu } from '../src/themes';
+import { resetStores, useSessions, useUi } from '../../../editor-common/ui/src/state/stores';
+import { waypointmu } from '../../../editor-common/ui/src/themes';
 import { DEFAULT_SETTINGS } from '../src/api/types';
 import type { SessionInfo } from '../src/api/types';
 
@@ -43,7 +43,7 @@ describe('frame wiring', () => {
     expect(of('send')).toEqual([
       { type: 'send', world: 'a', data: { t: 'hello' } },
       { type: 'send', world: 'b', data: { t: 'hello' } },
-      // and the client itself, for the Offline Code Editor, which needs no world
+      // and the client itself
       { type: 'send', world: '', data: { t: 'hello' } },
     ]);
     expect(useSessions.getState().order).toEqual([]);
@@ -55,29 +55,6 @@ describe('frame wiring', () => {
     expect(storage.getItem('squat.editor.wrap')).toBe('1');
     expect(document.documentElement.dataset.theme).toBe('waypointmu');
     expect(document.documentElement.style.getPropertyValue('--bg')).toBe(waypointmu.bg);
-  });
-
-  it('"/objedit --offline" opens the mushcode screen with no world at all', () => {
-    act(() => frame.onHost(state({ worlds: [], fg: null as never })));
-    act(() => frame.onHost({ type: 'message', world: '', data: { t: 'hello', storage: {} } }));
-    act(() => frame.onHost({ type: 'message', world: '', data: { t: 'open', arg: '--offline' } }));
-    expect(useUi.getState().view).toBe('umpp');
-  });
-
-  it('"/objedit --offline" opens the mushcode screen (Tools > Offline Code Editor), not an object', () => {
-    act(() => frame.onHost(state()));
-    act(() => frame.onHost({ type: 'message', world: 'b', data: { t: 'hello', storage: {} } }));
-    act(() => frame.onHost({ type: 'message', world: 'b', data: { t: 'open', arg: '--offline' } }));
-    expect(useUi.getState().view).toBe('umpp');
-  });
-
-  it('"/objedit --offline" works in a world whose game type is unknown (a relayed one): no MU* warning', () => {
-    const unknown = { ...world('c', '3'), gameType: undefined, gameFamily: undefined } as SessionInfo;
-    act(() => frame.onHost(state({ worlds: [unknown], fg: 'c' })));
-    act(() => frame.onHost({ type: 'message', world: 'c', data: { t: 'hello', storage: {} } }));
-    act(() => frame.onHost({ type: 'message', world: 'c', data: { t: 'open', arg: '--offline' } }));
-    expect(useUi.getState().view).toBe('umpp');
-    expect(useUi.getState().toasts.some((t) => /MU\*/.test(t.text))).toBe(false);
   });
 
   it('writes storage back to the world a key names, and preferences to every world', () => {

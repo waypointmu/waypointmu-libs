@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // mushobj_props_search.go: find rooms to move to and look around a room, moving nothing.
 
-import { type Call, newToken } from './capture.ts';
-import { fail } from './errors.ts';
+import { type Call, newToken } from '../../../editor-common/ops/capture.ts';
+import { fail } from '../../../editor-common/ops/errors.ts';
 import { expandEscapes } from './escapes.ts';
-import { byteLength, containsAny, equalFold, fields, quote, replaceAll, splitN, trimSpace } from './text.ts';
+import { byteLength, containsAny, equalFold, fields, quote, replaceAll, splitN, trimSpace } from '../../../editor-common/ops/text.ts';
 import type { EditNearbyExit, EditPlace } from './types.ts';
-import { reDbref, validDbref, validateObject } from './validate.ts';
+import { reDbref, validDbref, validateObject } from '../../../editor-common/ops/validate.ts';
 import { cutAlias, fieldSep, isErrValue, noneDbref, okVal, parseRecords, replyErr, subSep } from './reply.ts';
 import { maxListedObjs } from './details.ts';
 

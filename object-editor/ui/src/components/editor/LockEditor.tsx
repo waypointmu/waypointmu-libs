@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { Dialog } from '../dialogs/Dialog';
-import { useUi } from '../../state/stores';
+import { Dialog } from '../../../../../editor-common/ui/src/components/dialogs/Dialog';
+import { useUi } from '../../../../../editor-common/ui/src/state/stores';
 import { closeLockEditor, setLock, useDetails } from '../../state/detailsStore';
 import { LOCK_SNIPPETS, LOCK_TYPES, checkLockExpr, checkLockType, checkParens } from '../../lib/editor/props';
 import { checkObject } from '../../lib/editor/validate';

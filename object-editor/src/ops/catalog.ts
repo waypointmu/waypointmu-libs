@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // mushobj_props.go: the flags and powers a game offers, from list(<kind>) and `@list <kind>`.
 
-import { Call, markerLine, matchesFailure, newToken } from './capture.ts';
-import { cut, equalFold, fields, trimSpace } from './text.ts';
+import { Call, markerLine, matchesFailure, newToken } from '../../../editor-common/ops/capture.ts';
+import { cut, equalFold, fields, trimSpace } from '../../../editor-common/ops/text.ts';
 import type { EditCatalogItem } from './types.ts';
-import { reFlagName } from './validate.ts';
+import { reFlagName } from '../../../editor-common/ops/validate.ts';
 import { okVal } from './reply.ts';
 
 export interface Catalog {

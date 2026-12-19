@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from './app';
 import { MockEngine } from './mock-engine';
-import { resetStores, useSessions, useSettings, useUi } from '../src/state/stores';
+import { resetStores, useSessions, useSettings, useUi } from '../../../editor-common/ui/src/state/stores';
 import { getObject, resetEditor } from '../src/state/editorStore';
 import { resetDetails } from '../src/state/detailsStore';
 import { checkLockExpr, checkLockType, checkName, checkParens } from '../src/lib/editor/props';

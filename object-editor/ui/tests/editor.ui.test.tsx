@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from './app';
 import { MockEngine } from './mock-engine';
-import { resetStores, useSessions, useSettings, useUi } from '../src/state/stores';
+import { resetStores, useSessions, useSettings, useUi } from '../../../editor-common/ui/src/state/stores';
 import {
   getBuffer,
   getObject,
@@ -16,7 +16,7 @@ import {
   startPersistence,
 } from '../src/state/editorStore';
 import { persistKey } from '../src/lib/editor/persist';
-import { worldKey } from '../src/lib/worldkey';
+import { worldKey } from '../../../editor-common/ui/src/lib/worldkey';
 import { refAt } from '../src/lib/editor/refs';
 import { stubLayout } from './helpers';
 

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Dialog } from '../dialogs/Dialog';
+import { Dialog } from '../../../../../editor-common/ui/src/components/dialogs/Dialog';
 import { SideBySide } from './SideBySide';
-import { expand } from '../../lib/mushcode';
+import { expand } from '../../../../../editor-common/ui/src/lib/mushcode';
 import { expandEscapes } from '../../lib/editor/escapes';
 import { fuzzyFilter } from '../../lib/editor/fuzzy';
 import { pack } from '../../lib/editor/serialize';
-import { getStoreCompact } from '../../lib/format/prefs';
+import { getStoreCompact } from '../../../../../editor-common/ui/src/lib/format/prefs';
 import type { ViewMode } from '../../lib/editor/serialize';
 import {
   closeObject,

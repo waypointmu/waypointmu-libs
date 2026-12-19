@@ -4,7 +4,7 @@ import type { CSSProperties } from 'react';
 import EditorWorkspace from '../components/editor/EditorWorkspace';
 import { ControllerContext } from '../state/controller-context';
 import type { Controller } from '../state/controller-context';
-import { useSettings, useUi } from '../state/stores';
+import { useSettings, useUi } from '../../../../editor-common/ui/src/state/stores';
 
 /** What the screen shows when it is open but no view is: never a blank page. */
 function Idle() {

@@ -24,7 +24,7 @@ import {
 } from '../../state/detailsStore';
 import { LOCK_FLAG_HELP, LOCK_FLAG_NAMES, checkName, typeLabel } from '../../lib/editor/props';
 import { RawExamine } from './RawExamine';
-import { useUi } from '../../state/stores';
+import { useUi } from '../../../../../editor-common/ui/src/state/stores';
 import { Busy, Chip, FieldError, FlagCombo, Section } from './PropWidgets';
 
 const nameOf = (d: EditDetails, dbref: string): string => (dbref ? (d.names?.[dbref] ?? '') : '');

@@ -4,12 +4,12 @@ import { parseEditCommand } from '../lib/editor/command';
 import { closeActiveEditorTab, activeEditorSession, enterEditor, runEditCommand } from '../lib/editor/view';
 import { restoreWorkspace, startPersistence } from '../state/editorStore';
 import type { Controller } from '../state/controller-context';
-import { useUi } from '../state/stores';
-import { connectFrame } from './connectCore';
-import type { FrameHooks } from './connectCore';
+import { useUi } from '../../../../editor-common/ui/src/state/stores';
+import { connectFrame } from '../../../../editor-common/ui/src/frame/connect';
+import type { FrameHooks } from '../../../../editor-common/ui/src/frame/connect';
 import { createEditEngine } from './editEngine';
-import type { FrameMessage } from './protocol';
-import type { FrameStorage } from './storage';
+import type { FrameMessage } from '../../../../editor-common/ui/src/frame/protocol';
+import type { FrameStorage } from '../../../../editor-common/ui/src/frame/storage';
 
 const hooks: FrameHooks = {
   engine: createEditEngine,

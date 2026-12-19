@@ -2,14 +2,14 @@
 // mushobj_props_mut.go and the object parts of mushobj_props_attr.go: validate everything, send
 // one command, re-read the object and compare with what was asked.
 
-import type { Call } from './capture.ts';
-import { EditError, fail, isKind } from './errors.ts';
-import { equalFold, fields, trimSpace } from './text.ts';
+import type { Call } from '../../../editor-common/ops/capture.ts';
+import { EditError, fail, isKind } from '../../../editor-common/ops/errors.ts';
+import { equalFold, fields, trimSpace } from '../../../editor-common/ops/text.ts';
 import type { EditDetails, EditLock } from './types.ts';
 import {
   reDbref, validDbref, validateFlagName, validateLockExpr, validateLockType, validateName,
   validateObject, warningListOK,
-} from './validate.ts';
+} from '../../../editor-common/ops/validate.ts';
 import { cutAlias, joinReply, refusal } from './reply.ts';
 import { fetchDetails, zeroDetails } from './details.ts';
 import { resolveObject } from './object.ts';

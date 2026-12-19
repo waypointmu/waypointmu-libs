@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // pkg/engine/mushobj_escapes.go: %r / %t <-> newline / tab, "%%" being a literal percent.
 
-import { fail } from './errors.ts';
+import { fail } from '../../../editor-common/ops/errors.ts';
 
 export function expandEscapes(s: string): string {
   if (!s.includes('%')) return s;

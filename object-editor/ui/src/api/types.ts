@@ -1,79 +1,8 @@
-// The part of the client's api/types.ts the editor uses, unchanged: the editor's operations and
-// their results, and the little of the window's state it draws with.
+// What the Object Editor adds to the shared api types (editor-common/ui/src/api/types.ts): the editor's
+// operations and their results (docs/EDIT.md sections 9 to 11).
+import type { Span } from '../../../../editor-common/ui/src/api/types';
 
-export type Color = number | string; // 0-15 theme ANSI, 16-255 xterm palette, "#rrggbb" truecolor
-
-export interface Span {
-  s: string;
-  fg?: Color;
-  bg?: Color;
-  b?: true;
-  dim?: true;
-  i?: true;
-  u?: true;
-  st?: true;
-  blink?: true;
-  rev?: true;
-  /** A URL, or for MXP/Pueblo links that send or prompt, the text (linkKind says which). */
-  link?: string;
-  linkKind?: 'url' | 'send' | 'prompt' | 'mudlet';
-  /** The link's hint (tooltip). */
-  hint?: string;
-}
-
-export type SessionState = 'connecting' | 'connected' | 'ended';
-
-export interface SessionInfo {
-  id: string;
-  name: string;
-  host: string;
-  port: number;
-  tls: boolean;
-  state: SessionState;
-  startedAt: number;
-  firstSeq: number;
-  lastSeq: number;
-  unread: number;
-  attached: number;
-  remoteEcho: boolean;
-  via: 'direct' | string;
-  /** Id of the world this session was opened from (absent for quick connects). */
-  worldId?: string;
-  /** Kind of game ("pennmush", "cobramush", ...); absent until known. */
-  gameType?: string;
-  /** Module family of the game: "mush" for the MU* family. */
-  gameFamily?: string;
-  gameTypeName?: string;
-}
-
-export interface Settings {
-  theme: string;
-  fontFamily: string;
-  fontSize: number;
-  boldAsBright: boolean;
-  minContrast: number;
-  linkify: boolean;
-  /** The size the user gave each resizable dialog, by title. */
-  dialogSizes?: Record<string, { w: number; h: number }>;
-}
-
-export const DEFAULT_FONT = 'JetBrains Mono, SF Mono, Menlo, Consolas, monospace';
-
-export const DEFAULT_SETTINGS: Settings = {
-  theme: 'waypointmu',
-  fontFamily: DEFAULT_FONT,
-  fontSize: 14,
-  boldAsBright: true,
-  minContrast: 3,
-  linkify: true,
-};
-
-export interface ThemeFile {
-  id: string;
-  file: string;
-  json: string;
-  modified: number;
-}
+export * from '../../../../editor-common/ui/src/api/types';
 
 // ---- in-game object/attribute editor (docs/EDIT.md sections 9 and 10)
 
@@ -254,9 +183,9 @@ export interface EditExamineResult extends EditResult {
   lines: Span[][];
 }
 
-/** The editor's operations (the extension's src/ops runs them in the game), and saving the window's settings. */
-export interface EngineAPI extends UmppApi, Partial<FileApi> {
-  saveSettings(s: Settings): Promise<void>;
+
+declare module '../../../../editor-common/ui/src/api/types' {
+  interface EngineAPI {
 
   // ---- in-game object/attribute editor (docs/EDIT.md). These never reject: check `ok`.
   editFetchObject(sessionId: string, dbref: string): Promise<EditObjectResult>;
@@ -315,100 +244,7 @@ export interface EngineAPI extends UmppApi, Partial<FileApi> {
   editSearchRooms(sessionId: string, query: string): Promise<EditSearchResult>;
   editNearby(sessionId: string, dbref: string): Promise<EditNearbyResult>;
 }
-
-// ---- UMPP upload (docs/UMPP.md). Mirrors src/ops/upload.ts; these never reject either: check `ok`.
-
-export interface UmppResult {
-  ok: boolean;
-  error?: string;
-  code?: string;
 }
-export interface UmppExecSpec {
-  path: string;
-  args: string[];
-  stdin: string;
-  cwd: string;
-  timeoutMs: number;
-}
-export interface UmppExecResult extends UmppResult {
-  exitCode?: number | null;
-  stdout?: string;
-  stderr?: string;
-  timedOut?: boolean;
-}
-export interface UmppCapabilities extends UmppResult {
-  exec: boolean;
-  reconnect: boolean;
-  readFile: boolean;
-  profiles: 'shared' | 'file' | 'kv' | 'none';
-  character: string;
-}
-export interface UmppApi {
-  umppCapabilities(sessionId: string): Promise<UmppCapabilities>;
-  umppSend(sessionId: string, text: string, timeoutMs: number): Promise<UmppResult & { lines?: string[] }>;
-  umppProfilesLoad(sessionId: string): Promise<UmppResult & { text?: string; exists?: boolean }>;
-  umppProfilesSave(sessionId: string, text: string): Promise<UmppResult>;
-  umppProfilesAside(sessionId: string, text: string): Promise<UmppResult>;
-  umppReadFile(sessionId: string, path: string): Promise<UmppResult & { found?: boolean; text?: string }>;
-  umppExec(sessionId: string, spec: UmppExecSpec): Promise<UmppExecResult>;
-  umppReconnect(sessionId: string, user: string, password: string, template?: string): Promise<UmppResult>;
-}
-
-// ---- Open and save through the system's file panels (docs/UMPP.md "Open and save"). Mirrors
-// src/ops/files.ts. A client without panels answers `unsupported`; the page keeps <input type=file>.
-
-export interface FileOpened {
-  path: string;
-  name: string;
-  text: string;
-  encoding: string;
-  size: number;
-}
-export interface FileOpenResult extends UmppResult {
-  cancelled?: boolean;
-  files: FileOpened[];
-  left: { name: string; reason: 'too large' | 'binary' }[];
-  folder: string;
-  pool: Record<string, string>;
-  poolTruncated: boolean;
-}
-export interface FolderOpenResult extends UmppResult {
-  cancelled?: boolean;
-  folder: string;
-  files: Record<string, string>;
-  truncated: boolean;
-  skipped: number;
-}
-export interface FileSaveResult extends UmppResult {
-  cancelled?: boolean;
-  path: string;
-  name: string;
-}
-export interface FileApi {
-  fileCapabilities(sessionId: string): Promise<UmppResult & { available: boolean }>;
-  fileOpen(sessionId: string, opts?: { multiple?: boolean; startKey?: string }): Promise<FileOpenResult>;
-  fileOpenFolder(sessionId: string, opts?: { startKey?: string; extensions?: string[] }): Promise<FolderOpenResult>;
-  fileOpenRecent(sessionId: string, path: string): Promise<FileOpenResult>;
-  fileSave(sessionId: string, spec: { path: string; text: string; encoding?: string }): Promise<FileSaveResult>;
-  fileSaveAs(sessionId: string, spec: { suggestedName?: string; text: string; encoding?: string; startKey?: string }): Promise<FileSaveResult>;
-  fileRecent(sessionId: string): Promise<UmppResult & { files: { path: string; name: string }[] }>;
-  fileClearRecent(sessionId: string): Promise<UmppResult>;
-}
-
-/** The names of the file operations that go to the extension. */
-export const FILE_METHODS = ['fileCapabilities', 'fileOpen', 'fileOpenFolder', 'fileOpenRecent', 'fileSave', 'fileSaveAs', 'fileRecent', 'fileClearRecent'] as const;
-
-/** The names of the UMPP operations that go to the extension. */
-export const UMPP_METHODS = [
-  'umppCapabilities',
-  'umppSend',
-  'umppProfilesLoad',
-  'umppProfilesSave',
-  'umppProfilesAside',
-  'umppReadFile',
-  'umppExec',
-  'umppReconnect',
-] as const;
 
 /** The names of the operations above that go to the extension. */
 export const EDIT_METHODS = [

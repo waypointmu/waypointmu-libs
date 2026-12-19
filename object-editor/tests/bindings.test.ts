@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PGame, Sim } from './fakes.ts';
 import { createEditor, ops as defaultOps, type CaptureFn, type Timers } from '../src/ops/index.ts';
-import { CHATTER, anyCase, failurePatterns, failureRegex, isChatter, markerLine } from '../src/ops/capture.ts';
+import { CHATTER, anyCase, failurePatterns, failureRegex, isChatter, markerLine } from '../../editor-common/ops/capture.ts';
 
 test('editor text with real newlines is stored with %r', async () => {
   const sim = new Sim();

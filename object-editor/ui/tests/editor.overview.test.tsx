@@ -3,11 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from './app';
 import { MockEngine } from './mock-engine';
-import { resetStores, useSessions, useSettings, useUi } from '../src/state/stores';
+import { resetStores, useSessions, useSettings, useUi } from '../../../editor-common/ui/src/state/stores';
 import { getObject, resetEditor } from '../src/state/editorStore';
 import { detailsKey, resetDetails, setFlag, useDetails } from '../src/state/detailsStore';
 import { fitChips, loadOverviewCollapsed, overviewKey, shortExpr } from '../src/lib/editor/props';
-import { worldKey } from '../src/lib/worldkey';
+import { worldKey } from '../../../editor-common/ui/src/lib/worldkey';
 import { stubLayout } from './helpers';
 
 let restore: () => void;

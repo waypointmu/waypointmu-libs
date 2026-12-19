@@ -2,12 +2,12 @@
 // mushobj_props_attr.go and SetAttrFlag: operations on one attribute, lock tests, @wcheck and
 // the raw examine text.
 
-import type { Call } from './capture.ts';
+import type { Call } from '../../../editor-common/ops/capture.ts';
 import type { Span } from './types.ts';
-import { fail, mutationError } from './errors.ts';
-import { equalFold, fields, replaceAll, trimSpace } from './text.ts';
+import { fail, mutationError } from '../../../editor-common/ops/errors.ts';
+import { equalFold, fields, replaceAll, trimSpace } from '../../../editor-common/ops/text.ts';
 import type { Tri } from './types.ts';
-import { reDbref, validAttr, validDbref, validateAttrName, validateFlagName, validateLockType, validateObject } from './validate.ts';
+import { reDbref, validAttr, validDbref, validateAttrName, validateFlagName, validateLockType, validateObject } from '../../../editor-common/ops/validate.ts';
 import { joinReply, parseTri, refusal } from './reply.ts';
 import { type AttrDetail, attrInfo, fetchAttr, resolveObject, saveAttr } from './object.ts';
 

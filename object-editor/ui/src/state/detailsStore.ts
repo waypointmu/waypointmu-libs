@@ -7,7 +7,7 @@ import type {
   EditPlace,
   EngineAPI,
 } from '../api/types';
-import { worldKey } from '../lib/worldkey';
+import { worldKey } from '../../../../editor-common/ui/src/lib/worldkey';
 import { loadOverviewCollapsed, loadRecent, pushRecent, saveOverviewCollapsed } from '../lib/editor/props';
 import {
   announce,
@@ -18,7 +18,7 @@ import {
   showDetails,
   syncHeader,
 } from './editorStore';
-import { useSessions, useUi } from './stores';
+import { useSessions, useUi } from '../../../../editor-common/ui/src/state/stores';
 
 /**
  * State of the Object details view (docs/EDIT-WORKSPACE.md section 9). Everything goes through the engine's

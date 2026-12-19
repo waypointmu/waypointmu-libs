@@ -1,7 +1,7 @@
 import type { Command, EditorView } from '@codemirror/view';
 import { EditorSelection } from '@codemirror/state';
-import { collapse, expand, joinContinuations } from '../../lib/mushcode';
-import type { ExpandOptions } from '../../lib/mushcode';
+import { collapse, expand, joinContinuations } from '../../../../../editor-common/ui/src/lib/mushcode';
+import type { ExpandOptions } from '../../../../../editor-common/ui/src/lib/mushcode';
 
 /**
  * Expand the selection, or the whole document when the selection is empty.

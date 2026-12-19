@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Span } from '../../api/types';
-import { useUi } from '../../state/stores';
+import { useUi } from '../../../../../editor-common/ui/src/state/stores';
 import { useRenderOptions, useRenderTheme } from '../../state/hooks';
 import { spansToRuns } from '../../lib/runs';
 import { describeFailure } from '../../state/editorStore';

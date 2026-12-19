@@ -1,6 +1,6 @@
 // What the editor's copy of StyledRuns calls in the window to open a web link. The frame has no way
 // out to the network: the link is copied instead, for the player to open.
-import { useUi } from '../state/stores';
+import { useUi } from '../../../../editor-common/ui/src/state/stores';
 
 export function openExternal(url: string): void {
   void navigator.clipboard

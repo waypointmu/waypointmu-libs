@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { LazyCodeEditor } from '../codeeditor';
 import type { CodeEditorHandle } from '../codeeditor';
-import type { BalanceIssue } from '../../lib/mushcode';
+import type { BalanceIssue } from '../../../../../editor-common/ui/src/lib/mushcode';
 import { refAt } from '../../lib/editor/refs';
-import { getFormatOptions, getStoreCompact, setStoreCompact } from '../../lib/format/prefs';
+import { getFormatOptions, getStoreCompact, setStoreCompact } from '../../../../../editor-common/ui/src/lib/format/prefs';
 import {
   gotoRef,
   isReadOnlyAttr,
