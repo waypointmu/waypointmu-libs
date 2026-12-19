@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { parse } from '../src/lib/umpp/engine';
-import { classifyLines, planRegion } from '../src/lib/umpp/region';
-import type { RegionPlan } from '../src/lib/umpp/region';
+import { classifyLines, umppRegionRules } from '../src/lib/umpp/regionRules';
+import { planRegion } from '../src/lib/region';
+import type { RegionPlan } from '../src/lib/region';
+
+const RULES = umppRegionRules({});
 import { collapse } from '../src/lib/format';
 import type { FormatOptions } from '../src/lib/format';
 import { genBody, genCmdList, genCommand, rng } from './format.helpers';
 import type { Rand } from './format.helpers';
 
 const apply = (doc: string, p: RegionPlan | null): string => (p ? doc.slice(0, p.from) + p.after + doc.slice(p.to) : doc);
-const all = (doc: string, mode: 'expand' | 'compact', o: FormatOptions = {}): string => apply(doc, planRegion(doc, 0, 0, 'all', mode, { umpp: {}, format: o }));
+const all = (doc: string, mode: 'expand' | 'compact', o: FormatOptions = {}): string => apply(doc, planRegion(doc, 0, 0, 'all', mode, { rules: RULES, format: o }));
 const cmdsOf = (src: string, o: FormatOptions): string[] => parse(src, { file: 'f.mush' }).commands.map((c) => collapse(c.text, o));
 
 const pick = <T>(r: Rand, xs: readonly T[]): T => xs[Math.floor(r() * xs.length)];
@@ -26,7 +29,7 @@ function genFile(r: Rand): string {
       const text = head + body.replace(/\n/g, ' ');
       // a third of the commands come already expanded over several lines
       // (only when the planner accepts that command: refused ones stay as written, and are not part of the stability claim)
-      const plan = planRegion(text + '\n', 0, 0, 'all', 'expand', { umpp: {} });
+      const plan = planRegion(text + '\n', 0, 0, 'all', 'expand', { rules: RULES });
       const pre = plan && plan.diagnostics.length === 0 ? plan.after.split('\n') : [text];
       out.push(...(r() < 0.33 ? pre : [text]));
     } else if (roll < 0.58) out.push('think GREET WRAP(abc)');
@@ -65,19 +68,19 @@ describe('line classification (what umpp.pl treats as a command)', () => {
 describe('planRegion', () => {
   it('extends a selection to whole lines and whole commands', () => {
     const doc = 'think a\n@pemit me=[add(1,2)];think b\n  ,more\nthink c\n';
-    const p = planRegion(doc, 12, 14, 'selection', 'compact', { umpp: {} })!;
+    const p = planRegion(doc, 12, 14, 'selection', 'compact', { rules: RULES })!;
     expect(p.before).toBe('@pemit me=[add(1,2)];think b\n  ,more');
     expect(p.from).toBe(8);
   });
   it('a selection ending at the start of a line does not take that line', () => {
     const doc = 'think a\nthink b\n';
-    const p = planRegion(doc, 0, 8, 'selection', 'compact', { umpp: {} })!;
+    const p = planRegion(doc, 0, 8, 'selection', 'compact', { rules: RULES })!;
     expect(p.before).toBe('think a');
   });
   it('no cursor selection: the command under the cursor; none on a comment', () => {
     const doc = '# note\nthink a\n';
-    expect(planRegion(doc, 2, 2, 'selection', 'expand', { umpp: {} })).toBeNull();
-    expect(planRegion(doc, 10, 10, 'selection', 'expand', { umpp: {} })!.before).toBe('think a');
+    expect(planRegion(doc, 2, 2, 'selection', 'expand', { rules: RULES })).toBeNull();
+    expect(planRegion(doc, 10, 10, 'selection', 'expand', { rules: RULES })!.before).toBe('think a');
   });
   it('leaves directives and comments byte for byte', () => {
     const doc = '#define A foo( 1 ,2 )\n# c ( 1 , 2 )\n@@ x ( 1 , 2 )\nthink add( 1 , 2 )\n';
@@ -85,7 +88,7 @@ describe('planRegion', () => {
   });
   it('does not put a # at the start of a continuation line (umpp.pl would take it for a comment)', () => {
     const doc = '@pemit me=if(%0,#-1,ok)\n';
-    const r = planRegion(doc, 0, 0, 'all', 'expand', { umpp: {}, format: { maxWidth: 10, trivialInline: 0, breakDepth: 0, breakMinWidth: 0, commaStyle: 'trailing' } })!;
+    const r = planRegion(doc, 0, 0, 'all', 'expand', { rules: RULES, format: { maxWidth: 10, trivialInline: 0, breakDepth: 0, breakMinWidth: 0, commaStyle: 'trailing' } })!;
     for (const l of r.after.split('\n').slice(1)) expect(/^[ \t]*#(?![0-9])/.test(l)).toBe(false);
   });
   it('plain (non-UMPP) text: comments and blank lines are the formatter\'s own business', () => {
@@ -109,7 +112,7 @@ describe('generated UMPP files: the menu actions keep the preprocessor output', 
         expect(cmdsOf(co, o), `collapsed ${ctx}`).toEqual(base);
         // expand -> collapse -> expand is stable. A command the expansion had to refuse (it would
         // put a # or a blank line inside) stays as written, so only after one more cycle is it a fixed point.
-        const refused = (planRegion(src, 0, 0, 'all', 'expand', { umpp: {}, format: o })?.diagnostics.length ?? 0) > 0;
+        const refused = (planRegion(src, 0, 0, 'all', 'expand', { rules: RULES, format: o })?.diagnostics.length ?? 0) > 0;
         const rt = all(all(ex, 'compact', o), 'expand', o);
         if (!refused) strict++;
         if (!refused) expect(rt, `round trip ${ctx}`).toBe(ex);

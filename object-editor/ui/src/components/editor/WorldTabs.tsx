@@ -1,4 +1,4 @@
-import { useOtherWorlds, useSessions, useUi } from '../../state/stores';
+import { useOtherWorlds, useSessions } from '../../state/stores';
 import { useControllerRef } from '../../state/controller-context';
 import { useEditor } from '../../state/editorStore';
 import { leaveEditor } from '../../lib/editor/view';
@@ -68,14 +68,6 @@ export function WorldTabs({ sid }: { sid: string | null }) {
         ))}
       </div>
       <span className="ew-grow" />
-      <button
-        type="button"
-        className="ew-termbtn"
-        title="Edit mushcode files offline (.umpp, .mush, .minc): preview, check and upload them"
-        onClick={() => useUi.getState().setView('umpp')}
-      >
-        Offline Code Editor
-      </button>
       <button
         type="button"
         className="ew-termbtn"

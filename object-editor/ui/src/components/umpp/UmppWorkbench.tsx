@@ -1,6 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSessions, useUi } from '../../state/stores';
-import { pickCodeSession } from '../../lib/editor/view';
 import { parseWithFiles } from '../../lib/umpp/resolve';
 import type { Files } from '../../lib/umpp/resolve';
 import { markersFor } from '../../lib/umpp/gutter';
@@ -12,7 +11,7 @@ import { analyzeSymbols, definesSummaryText } from '../../lib/umpp/symbols';
 import type { UseLoc } from '../../lib/umpp/symbols';
 import { DefinesPanel } from './DefinesPanel';
 import type { IncludeUse, ParseResult } from '../../lib/umpp/types';
-import { profileStore, uploadDeps } from '../../lib/umpp/host';
+import { pickCodeSession, profileStore, uploadDeps } from '../../lib/umpp/host';
 import type { UmppCapabilities } from '../../api/types';
 import { ProfileEditor } from './ProfileEditor';
 import { FileBar, UnsavedBar } from './FileBar';

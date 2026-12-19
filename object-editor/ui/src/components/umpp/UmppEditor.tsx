@@ -12,6 +12,7 @@ import { editorContextMenu } from '../codeeditor/contextMenu';
 import { reformatRegion } from '../codeeditor/format';
 import type { FormatHooks } from '../codeeditor/format';
 import { umppRanges } from '../../lib/umpp/language';
+import { umppRegionRules } from '../../lib/umpp/regionRules';
 import type { HighlightOptions } from '../../lib/umpp/language';
 import type { LineMarker } from '../../lib/umpp/gutter';
 import '../../styles/codeeditor.css';
@@ -88,7 +89,7 @@ export default function UmppEditor({ value, onChange, highlight, markers, ariaLa
   const hooks = useRef<() => FormatHooks>(() => ({
     options: () => cb.current.formatOptions,
     notice: (m) => cb.current.onFormatNotice?.(m),
-    umpp: () => ({ strictAdam: cb.current.highlight.strictAdam, markerPattern: cb.current.highlight.markerPattern }),
+    rules: () => umppRegionRules({ strictAdam: cb.current.highlight.strictAdam, markerPattern: cb.current.highlight.markerPattern }),
   })).current;
 
   useEffect(() => {

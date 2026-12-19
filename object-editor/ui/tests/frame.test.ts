@@ -4,7 +4,7 @@
 import { act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { connect } from '../src/frame/connect';
-import { createFrameEngine } from '../src/frame/engine';
+import { createEditEngine } from '../src/frame/editEngine';
 import { appKey } from '../src/frame/keys';
 import type { FrameMessage, HostState } from '../src/frame/protocol';
 import { FrameStorage, worldsFor } from '../src/frame/storage';
@@ -116,7 +116,7 @@ describe('frame wiring', () => {
 
   it('an operation is a call to the world and its answer settles it', async () => {
     const out: unknown[] = [];
-    const engine = createFrameEngine({ send: (w, d) => out.push([w, d]), saveSettings: () => {} });
+    const engine = createEditEngine({ send: (w, d) => out.push([w, d]), saveSettings: () => {} });
     const p = engine.api.editResolve('a', 'me');
     expect(out).toEqual([['a', { t: 'call', id: 1, method: 'editResolve', args: ['me'] }]]);
     engine.settle(1, { ok: true, dbref: '#1', name: 'One' });

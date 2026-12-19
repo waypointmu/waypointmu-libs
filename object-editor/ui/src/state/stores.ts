@@ -47,7 +47,8 @@ export const useSettings = create<SettingsState>((set) => ({
   set: (settings) => set({ settings, loaded: true }),
 }));
 
-export type AppView = 'terminal' | 'editor' | 'umpp';
+/** What the page shows: nothing yet, the Object Editor's editor, or the Offline Code Editor's workbench. */
+export type AppView = 'terminal' | 'editor' | 'workbench';
 export type DialogId = 'worlds' | 'settings' | null;
 
 export interface Toast {

@@ -1412,3 +1412,5 @@
   }
 }
 .ew-worldtab.ew-other { opacity: 0.6; font-style: italic; }
+
+.ew-idle { max-width: 60ch; margin: 12vh auto; padding: 0 16px; line-height: 1.5; }

@@ -2,15 +2,15 @@ import type { Command, EditorView } from '@codemirror/view';
 import { EditorSelection } from '@codemirror/state';
 import { formatCollapse, formatExpand, mapOffset } from '../../lib/format';
 import type { FormatOptions } from '../../lib/format';
-import { planRegion } from '../../lib/umpp/region';
-import type { RegionPlan, UmppRules } from '../../lib/umpp/region';
+import { planRegion } from '../../lib/region';
+import type { RegionPlan, RegionRules } from '../../lib/region';
 
 export interface FormatHooks {
   options?: () => FormatOptions | undefined;
   /** Called after every attempt: a message when part of the text was left alone, '' otherwise. */
   notice?: (message: string) => void;
-  /** The text is an UMPP source: only the lines umpp.pl treats as commands are touched (lib/umpp/region). */
-  umpp?: () => UmppRules | undefined;
+  /** The source's own line rules (a preprocessed source touches only the lines that are commands): lib/region. */
+  rules?: () => RegionRules | undefined;
 }
 
 /**
@@ -62,13 +62,13 @@ export type RegionScope = 'selection' | 'all';
 /** What Expand / Collapse would replace (null: no command there). The plan only reads the document. */
 export function regionPlan(view: EditorView, mode: 'expand' | 'compact', scope: RegionScope, hooks: FormatHooks = {}): RegionPlan | null {
   const sel = view.state.selection.main;
-  return planRegion(view.state.doc.toString(), sel.from, sel.to, scope, mode, { umpp: hooks.umpp?.() ?? false, format: hooks.options?.() });
+  return planRegion(view.state.doc.toString(), sel.from, sel.to, scope, mode, { rules: hooks.rules?.(), format: hooks.options?.() });
 }
 
 /**
  * Expand or collapse the whole lines (and whole commands) the selection touches, or the command under
- * the cursor when nothing is selected, or every command of the document (`scope: 'all'`). In an UMPP
- * source only command lines are changed. One undo step. Returns false when nothing changed.
+ * the cursor when nothing is selected, or every command of the document (`scope: 'all'`). With the
+ * source's own line rules only command lines are changed. One undo step. Returns false when nothing changed.
  */
 export function reformatRegion(view: EditorView, mode: 'expand' | 'compact', scope: RegionScope, hooks: FormatHooks = {}): boolean {
   if (view.state.readOnly) return false;
