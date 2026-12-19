@@ -83,7 +83,9 @@ own, so the same game looks different in different programs. Colours from the 25
 
 ## Accents and symbols look wrong
 
-The game probably sends Latin-1 rather than UTF-8. In the WaypointMU Client set the world's **Encoding** to Latin-1. In wpmu, make sure
+The game probably sends a different charset than the one in use. Type `/charset` to see which one the connection uses and how it was
+found, and try `/charset latin1` (or the game's charset) for this connection. If that fixes it, set the world's **Encoding** to the same
+charset (or `/charset -w latin1`). In wpmu, make sure
 your terminal and locale use UTF-8. See [[Characters and encodings]].
 
 ## Box-drawing characters show as plain ASCII (wpmu)

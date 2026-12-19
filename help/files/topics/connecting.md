@@ -138,8 +138,11 @@ The client also speaks the telnet extensions games use: window size, terminal ty
 
 ## Text encoding
 
-Games send text as UTF-8 or, if they are older, often as Latin-1. In the WaypointMU Client each world has an **Encoding** field (UTF-8
-by default); if accented letters look garbled, set it to Latin-1. See [[Characters and encodings]].
+Games send text as UTF-8 or, if they are older, often as Latin-1. The WaypointMU Client finds out which: it uses the charset the game
+negotiates (telnet CHARSET), else it detects it from the text. Each world's **Encoding** field is **Auto** by default; set it to a
+specific charset (such as Latin-1) only for a game that sends legacy bytes and does not negotiate; it is then also the charset the
+client prefers when the game offers a choice, though the game's offer can still force another. `/charset` shows what a connection
+uses. See [[Characters and encodings]].
 
 ## After the connection
 
