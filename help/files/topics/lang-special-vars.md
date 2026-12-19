@@ -128,7 +128,7 @@ These describe TinyFugue's split screen. **wpmu** reads them, as described on [[
 | `more` | off | Pause output after each screenful, with a `--More--` prompt. |
 | `scroll` | off | How output moves when the window is full: `on` scrolls, `off` wraps back to the top. |
 | `wrap` | on | Break long lines at the screen edge. |
-| `wrapsize` | 0 | The column lines break at; wpmu sets it to the width of your terminal. The WaypointMU Client wraps at its window's width when this is 0 (the Preferences setting "Wrap long lines at" sets it at start). |
+| `wrapsize` | 0 | The column lines break at; wpmu sets it to the width of your terminal. The WaypointMU Client wraps at 80 columns by default (the Preferences setting "Wrap long lines at" sets it at start; 0 is the window's width). |
 | `wrapspace` | 4 | Indent for the second and later parts of a broken line. |
 | `wrappunct` | 10 | How far back to look for a blank or punctuation to break at, rather than mid-word. |
 | `tabsize` | 8 | Width of a tab stop. |

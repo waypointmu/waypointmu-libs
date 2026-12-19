@@ -97,7 +97,7 @@ is the window's own and is set in its preferences ("Pause output when scrolled u
 
 **Wrapping.** The window wraps long lines at its width. `%wrap`, `%wrapsize` and `%wrapspace` change that: `/wrap off` stops wrapping
 (the pane scrolls sideways), `/wrap 80` wraps at 80 columns and turns wrapping on, `/wrapspace 2` sets how far continuation lines are
-indented. The starting column is the preference "Wrap long lines at" (0, the default, is the window's width); the commands change it
+indented. The starting column is the preference "Wrap long lines at" (80 by default; 0 is the window's width); the commands change it
 for the session.
 
 **`/more on`** is TinyFugue's pager. Output follows the bottom until a screenful of new text has arrived, then holds: the page that
