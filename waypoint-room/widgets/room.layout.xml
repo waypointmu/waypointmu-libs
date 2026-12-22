@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The room and inventory widget, for every client. Parts, bindings and style roles only. The script
+     fills the exit chips and the item rows (they are buttons: an exit moves you, an item looks at it). -->
+<layout xmlns="http://waypointmu.net/gmcp-plus/1" format="1" id="room" version="1.0.0">
+  <screen id="room" title="Room">
+    <vbox id="body" weight="1" gap="8px" style="widget room">
+      <hbox id="tabs" style="tabs" show-if="{@Room:tabbed}">
+        <button id="tabroom" text="Room" show-if="{@Room:hasroom}"/>
+        <button id="tabinv" text="{@Room:inv.tab}" show-if="{@Room:hasinv}"/>
+      </hbox>
+      <vbox id="roompane" gap="6px" show-if="{@Room:pane.room}">
+        <label id="name" style="title" text="{@Room:room.name}" show-if="{@Room:room.name}"/>
+        <label id="area" style="dim" text="{@Room:room.area}" show-if="{@Room:room.area}"/>
+        <label id="desc" text="{@Room:room.desc}" show-if="{@Room:room.hasdesc}"/>
+        <vbox id="exitbox" label="Exits" style="section" show-if="{@Room:room.hasexits}">
+          <hbox id="exits" style="chips"/>
+        </vbox>
+        <label id="players" style="dim" text="{@Room:room.players}" show-if="{@Room:room.hasplayers}"/>
+        <vbox id="thingbox" label="Here" style="section" show-if="{@Room:room.hasthings}">
+          <vbox id="things" style="items"/>
+        </vbox>
+      </vbox>
+      <vbox id="invpane" gap="6px" show-if="{@Room:pane.inv}">
+        <vbox id="invbox" label="Inventory" style="section">
+          <vbox id="inv" style="items"/>
+        </vbox>
+      </vbox>
+      <vbox id="setpane" gap="6px" show-if="{@Room:pane.settings}">
+        <button id="bar" text="{@Room:set.bar}"/>
+        <input id="prefix" style="how" placeholder="Exit command prefix, e.g. go  (now: {@Room:set.prefix})"/>
+        <input id="itemcmd" style="how" placeholder="Item click command (now: {@Room:set.itemcmd})"/>
+        <label id="note" style="why" text="{@Room:set.note}" show-if="{@Room:set.note}"/>
+      </vbox>
+      <hbox id="foot" style="actions">
+        <button id="settings" text="Settings"/>
+      </hbox>
+    </vbox>
+  </screen>
+</layout>

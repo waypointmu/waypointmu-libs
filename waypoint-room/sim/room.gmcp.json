@@ -1,0 +1,11 @@
+{
+  "title": "Room and inventory: a CobraMUSH game (Room.Info, Room.Players, Char.Items.List)",
+  "messages": [
+    {"at": 0, "gmcp": "Room.Info", "data": {"area": "OOC Nexus", "exits": {"Admin's Nexus": 1876, "Cobranet": 850, "Defunct DSS": 85}}},
+    {"at": 0, "gmcp": "Room.Players", "data": [{"fullname": "Nveid", "name": "Nveid"}]},
+    {"at": 800, "gmcp": "Char.Items.List", "data": {"items": [{"id": "5981", "name": "A bar of gold pressed latinum"}, {"id": "4681", "name": "A badge"}, {"id": "4682", "name": "A badge"}]}},
+    {"at": 1600, "gmcp": "Room.Info", "data": {"name": "Cobranet", "area": "OOC Nexus", "exits": {"n": 1, "out": 2, "Admin's Nexus;an;nexus": 1876}}},
+    {"at": 2400, "gmcp": "Char.Items.Add", "data": {"item": {"id": "7000", "name": "A data pad"}}},
+    {"at": 3200, "gmcp": "Room.Info", "data": {"name": "Locked Vault", "area": "Deep", "exits": {"s": {"id": 9, "name": "iron door", "flags": ["locked"]}}}}
+  ]
+}
