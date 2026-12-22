@@ -1,26 +1,42 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- The chat widget, for every client. Parts, bindings and style roles only: the desktop client draws it
-     with pills and a soft message list, wpmu in character cells, both in the player's theme. The tabs
-     row is filled by the script, one pill per channel; a channel's own window is this file without them. -->
-<layout xmlns="http://waypointmu.net/gmcp-plus/1" format="1" id="chat" version="1.0.0">
+     with pills and a soft message list, wpmu in character cells, both in the player's theme. Laid out top
+     down: the channel strip (a few tabs and a More button, filled by the script), the name of the channel
+     with its menu, the message log taking all the spare height, and the composer at the bottom. The
+     picker (every channel, searchable) takes the log's place while it is open. A channel's own window is
+     this file without the strip. -->
+<layout xmlns="http://waypointmu.net/gmcp-plus/1" format="1" id="chat" version="1.1.0">
   <screen id="chat" title="Chat">
-    <vbox id="body" weight="1" gap="12px" style="widget chat">
+    <vbox id="body" weight="1" gap="6px" style="widget chat">
       <hbox id="tabs" style="tabs" show-if="{@Chat:tabbed}"/>
-      <log id="messages" weight="1" style="messages" rows="{@Chat:rows}"/>
-      <hbox id="actions" style="actions" show-if="{@Chat:one}">
+      <hbox id="chead" style="actions" show-if="{@Chat:head.show}">
+        <label id="cname" style="strong" weight="1" text="{@Chat:head.name}"/>
+        <button id="menu" text="⋮" tip="Channel menu" show-if="{@Chat:one}"/>
+      </hbox>
+      <hbox id="threads" style="tabs" show-if="{@Chat:threads.show}"/>
+      <vbox id="cmenu" style="section" show-if="{@Chat:menu.open}">
         <button id="mute" text="{@Chat:mute}"/>
         <button id="popout" text="{@Chat:popout}"/>
         <button id="hide" text="{@Chat:hide}"/>
         <button id="talk" text="Talk here with…"/>
-      </hbox>
+        <button id="fav" text="{@Chat:fav}"/>
+        <button id="matching" text="{@Chat:matching}" tip="How chat is recognised in plain text when the game sends none"/>
+        <button id="tabsize" text="{@Chat:tabsize}" tip="How many channel tabs are shown before More"/>
+      </vbox>
+      <vbox id="picker" weight="1" show-if="{@Chat:picker.open}">
+        <input id="find" style="say" placeholder="Find a channel (type to filter)"/>
+        <label id="pnone" style="dim" text="No channel matches that." show-if="{@Chat:picker.none}"/>
+        <vbox id="plist" weight="1"/>
+      </vbox>
+      <log id="messages" weight="1" style="messages" rows="{@Chat:rows}" show-if="{@Chat:picker.closed}"/>
       <hbox id="pageopts" style="actions" show-if="{@Chat:pages.show}">
         <button id="capture" text="{@Chat:pages.capture}"/>
-        <button id="reset" text="Reset page patterns"/>
+        <button id="reset" text="Clear my patterns"/>
       </hbox>
-      <input id="pat" style="how" placeholder="{@Chat:pages.hint}" show-if="{@Chat:pages.show}"/>
-      <input id="to" style="how" placeholder="{@Chat:pages.tohint}" show-if="{@Chat:pages.show}"/>
-      <label id="why" style="why" text="{@Chat:say.why}" show-if="{@Chat:say.note}"/>
-      <input id="how" style="how" placeholder="{@Chat:how.hint}" show-if="{@Chat:how.show}"/>
+      <input id="pat" style="say" placeholder="{@Chat:pages.hint}" show-if="{@Chat:pages.show}"/>
+      <input id="to" style="say" placeholder="{@Chat:pages.tohint}" show-if="{@Chat:pages.show}"/>
+      <label id="why" style="dim" text="{@Chat:say.why}" show-if="{@Chat:say.note}"/>
+      <input id="how" style="say" placeholder="{@Chat:how.hint}" show-if="{@Chat:how.show}"/>
       <input id="say" style="say" placeholder="{@Chat:say.hint}" show-if="{@Chat:say.show}"/>
     </vbox>
   </screen>

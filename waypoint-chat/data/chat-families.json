@@ -1,0 +1,251 @@
+{
+ "v": 1,
+ "about": "Baked knowledge of how chat looks as plain text in worlds without OOB (GMCP) chat. Each family lists regexes with named groups (channel, sender, text, recipient, others, alias, title, event). kind: channel | page-in | page-out | page-note. known:true patterns are only tried for channels already known. {{NAME}} is a person's name. Add a family or a pattern here; no code change is needed.",
+ "vars": {
+  "NAME": "[^\\s\",:()<>\\[\\]]+(?: [^\\s\",:()<>\\[\\]]+){0,2}?"
+ },
+ "families": {
+  "mush": {
+   "label": "MUSH family: PennMUSH, CobraMUSH, TinyMUSH, TinyMUX, RhostMUSH",
+   "dm": "Pages",
+   "dmCommand": "page",
+   "patterns": [
+    {
+     "id": "penn-join",
+     "kind": "channel",
+     "re": "^<(?<channel>[^<>]{1,40})> (?<sender>{{NAME}}) has (?<event>joined|left) this channel\\.?$",
+     "note": "<Public> Bob has joined this channel.",
+     "event": true
+    },
+    {
+     "id": "penn-say",
+     "kind": "channel",
+     "re": "^<(?<channel>[^<>]{1,40})> (?:\\[(?<title>[^\\]]{1,40})\\] )?(?<sender>{{NAME}}) (?:says|asks|exclaims|say|ask|exclaim),? \"(?<text>.*)\"$",
+     "note": "<Public> [Wiz] Bob says, \"hi\""
+    },
+    {
+     "id": "penn-pose",
+     "kind": "channel",
+     "re": "^<(?<channel>[^<>]{1,40})> (?:\\[(?<title>[^\\]]{1,40})\\] )?(?<sender>\\S+) (?<text>.+)$",
+     "form": "pose",
+     "note": "<Public> Bob waves. (: pose; ; semipose)"
+    },
+    {
+     "id": "tiny-say",
+     "kind": "channel",
+     "re": "^\\[(?<channel>[^\\[\\]]{1,40})\\] (?:\\[(?<title>[^\\]]{1,40})\\] )?(?<sender>{{NAME}}) (?:says|asks|exclaims|say|ask|exclaim),? \"(?<text>.*)\"$",
+     "note": "[Public] Bob says, \"hi\" (TinyMUX, TinyMUSH, RhostMUSH)"
+    },
+    {
+     "id": "tiny-pose",
+     "kind": "channel",
+     "re": "^\\[(?<channel>[^\\[\\]]{1,40})\\] (?<sender>\\S+) (?<text>.+)$",
+     "form": "pose",
+     "known": true,
+     "note": "[Public] Bob waves."
+    },
+    {
+     "id": "emit-angle",
+     "kind": "channel",
+     "re": "^<(?<channel>[^<>]{1,40})> (?<text>.*)$",
+     "form": "emit",
+     "known": true,
+     "note": "@cemit output: <Public> The bell rings."
+    },
+    {
+     "id": "emit-square",
+     "kind": "channel",
+     "re": "^\\[(?<channel>[^\\[\\]]{1,40})\\] (?<text>.*)$",
+     "form": "emit",
+     "known": true,
+     "note": "@cemit output: [Public] The bell rings."
+    },
+    {
+     "id": "generic-colon",
+     "kind": "channel",
+     "re": "^(?<channel>[A-Za-z][\\w -]{0,30}): (?<text>.*)$",
+     "form": "emit",
+     "known": true,
+     "note": "Public: text"
+    },
+    {
+     "id": "page-in",
+     "kind": "page-in",
+     "re": "^(?:From afar, )?(?<sender>{{NAME}})(?: \\((?<alias>[^)]{1,20})\\))? pages(?: (?<others>[^:\"]{1,80}))?: (?<text>.*)$",
+     "note": "Nveid (Nv) pages: hi / Bob pages you and Ann: hi / From afar, Bob pages: hi"
+    },
+    {
+     "id": "page-in-pose",
+     "kind": "page-in",
+     "re": "^From afar(?: \\(to (?<others>[^)]+)\\))?, (?<sender>[^\\s(\\']+)(?: \\((?<alias>[^)]{1,20})\\))?(?<gap> ?)(?<text>.*)$",
+     "form": "pose",
+     "note": "From afar, Bob waves."
+    },
+    {
+     "id": "page-in-ld",
+     "kind": "page-in",
+     "re": "^Long distance, (?<sender>[^\\s(\\']+)(?: \\((?<alias>[^)]{1,20})\\))? (?<text>.+)$",
+     "form": "pose",
+     "note": "Long distance, Bob poses ..."
+    },
+    {
+     "id": "page-out",
+     "kind": "page-out",
+     "re": "^You paged (?:\\(blind\\) )?(?<recipient>.+?) with '(?<text>.*)'\\.?$",
+     "note": "You paged A, B with 'hi'"
+    },
+    {
+     "id": "page-out-ld",
+     "kind": "page-out",
+     "re": "^Long distance to (?:\\(blind\\) )?(?<recipient>[^:]+): (?<text>.*)$",
+     "form": "pose",
+     "note": "Long distance to Bob: You wave."
+    },
+    {
+     "id": "whisper-in",
+     "kind": "page-in",
+     "re": "^(?<sender>{{NAME}}) whispers(?: to (?<others>[^:\"]+))?: (?<text>.*)$",
+     "form": "whisper",
+     "note": "Bob whispers: hi"
+    },
+    {
+     "id": "whisper-in-penn",
+     "kind": "page-in",
+     "re": "^(?<sender>{{NAME}}) whispers, \"(?<text>.*)\"(?: to (?<others>.+?))?\\.?$",
+     "form": "whisper",
+     "note": "Bob whispers, \"hi\""
+    },
+    {
+     "id": "whisper-out",
+     "kind": "page-out",
+     "re": "^You whisper, \"(?<text>.*)\"(?: to (?<recipient>.+?))?\\.$",
+     "form": "whisper",
+     "note": "You whisper, \"hi\" to Bob."
+    },
+    {
+     "id": "whisper-out-to",
+     "kind": "page-out",
+     "re": "^You whisper \"(?<text>.*)\" to (?<recipient>.+?)\\.?$",
+     "form": "whisper",
+     "note": "You whisper \"hi\" to Bob"
+    },
+    {
+     "id": "whisper-out-to2",
+     "kind": "page-out",
+     "re": "^You whisper to (?<recipient>.+?), \"(?<text>.*)\"\\.?$",
+     "form": "whisper",
+     "note": "You whisper to Bob, \"hi\""
+    },
+    {
+     "id": "note-offline",
+     "kind": "page-note",
+     "re": "^(?<recipient>{{NAME}}) is not connected\\.?$",
+     "note": "Bob is not connected."
+    },
+    {
+     "id": "note-away",
+     "kind": "page-note",
+     "re": "^Your message has been delivered but (?<recipient>{{NAME}}) is (?<state>away|idle)(?:[:,.] ?(?<text>.*))?$",
+     "note": "Your message has been delivered but Bob is away: back soon"
+    },
+    {
+     "id": "note-nopages",
+     "kind": "page-note",
+     "re": "^(?:Sorry, )?(?<recipient>{{NAME}}) is not accepting pages\\.?$",
+     "note": "Sorry, Bob is not accepting pages."
+    },
+    {
+     "id": "note-awaymsg",
+     "kind": "page-note",
+     "re": "^(?:Away|Idle) message from (?<recipient>{{NAME}}): (?<text>.*)$",
+     "note": "Away message from Bob: at lunch"
+    }
+   ]
+  },
+  "mud": {
+   "label": "MUD families: tell, say and the usual channel verbs",
+   "dm": "Tell",
+   "dmCommand": "tell <name>",
+   "patterns": [
+    {
+     "id": "mud-bracket",
+     "kind": "channel",
+     "re": "^\\[(?<channel>[^\\[\\]]{1,40})\\] (?<sender>{{NAME}}): (?<text>.*)$",
+     "note": "[Gossip] Bob: hi"
+    },
+    {
+     "id": "mud-paren",
+     "kind": "channel",
+     "re": "^(?<sender>{{NAME}}) \\((?<channel>[^)]{1,30})\\): (?<text>.*)$",
+     "note": "Bob (Gossip): hi"
+    },
+    {
+     "id": "mud-says-to",
+     "kind": "channel",
+     "re": "^(?<sender>\\S+) tells the (?<channel>[^\\s,]+),? '(?<text>.*)'$",
+     "note": "Bob tells the group, 'hi'"
+    },
+    {
+     "id": "mud-verb",
+     "kind": "channel",
+     "re": "^(?<sender>\\S+) (?<channel>gossips|chats|auctions|grats|congratulates|ooc|newbie|questions|answers|shouts),? '(?<text>.*)'$",
+     "note": "Bob gossips, 'hi'"
+    },
+    {
+     "id": "mud-own",
+     "kind": "channel",
+     "re": "^(?<sender>You) (?<channel>gossip|chat|auction|grats|ooc|shout),? '(?<text>.*)'$",
+     "form": "own",
+     "note": "You gossip, 'hi'"
+    },
+    {
+     "id": "mud-generic-angle",
+     "kind": "channel",
+     "re": "^<(?<channel>[^<>]{1,40})> (?<text>.*)$",
+     "form": "emit",
+     "known": true,
+     "note": "<Chat> text"
+    },
+    {
+     "id": "mud-generic-colon",
+     "kind": "channel",
+     "re": "^(?<channel>[A-Za-z][\\w -]{0,30}): (?<text>.*)$",
+     "form": "emit",
+     "known": true,
+     "note": "Chat: text"
+    },
+    {
+     "id": "tell-in",
+     "kind": "page-in",
+     "re": "^(?<sender>{{NAME}}) tells you[:,] ?'?(?<text>.*?)'?$",
+     "note": "Bob tells you: hi"
+    },
+    {
+     "id": "tell-in-whisper",
+     "kind": "page-in",
+     "re": "^(?<sender>{{NAME}}) whispers to you[:,] ?'?(?<text>.*?)'?$",
+     "form": "whisper",
+     "note": "Bob whispers to you, 'hi'"
+    },
+    {
+     "id": "tell-out",
+     "kind": "page-out",
+     "re": "^You tell (?<recipient>{{NAME}})[:,] ?'?(?<text>.*?)'?$",
+     "note": "You tell Bob: hi"
+    },
+    {
+     "id": "tell-out-told",
+     "kind": "page-out",
+     "re": "^You told (?<recipient>{{NAME}}),? '(?<text>.*)'$",
+     "note": "You told Bob 'hi'"
+    },
+    {
+     "id": "tell-note",
+     "kind": "page-note",
+     "re": "^(?<recipient>{{NAME}}) is not (?:here|online|playing)\\.?$",
+     "note": "Bob is not here."
+    }
+   ]
+  }
+ }
+}

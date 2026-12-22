@@ -18,6 +18,8 @@ export function createChat(cap = 1000) {
   const muted = new Set();
   const hidden = new Set();     // hidden from the main output
   let selected = ALL;
+  let known = false;            // the game's type has said which (else only the text can)
+  let dm = "";                  // the family's way to send a direct message
   let page = false;             // a "mush" game: its tell channel is shown as "page"
   // After a reload the host still holds each message type's last body, which arrives again as new.
   let replay = new Map(), replayUntil = 0;
@@ -38,7 +40,7 @@ export function createChat(cap = 1000) {
     },
     channel,
     /** The player's own command for the channel, else the game's, else "": there is no guessing. */
-    command: (name) => own.get(name) || commands.get(name) || (name === "tell" && page ? "page" : ""),
+    command: (name) => own.get(name) || commands.get(name) || (name === "tell" ? (page ? "page" : dm) : ""),
     /** The kept messages, oldest first (not a copy). */
     all: () => items,
     /** The player's answer to "How do you talk on ...?"; an empty one goes back to the game's. */
@@ -53,10 +55,26 @@ export function createChat(cap = 1000) {
       return true;
     },
     channels: () => [...channels].map(([name, caption]) => ({ name, caption })),
-    caption: (name) => (name === ALL ? "All" : page && name === "tell" ? "page" : channels.get(name) || name),
-    /** Shows the "tell" channel as "page" (true) or as the game names it (false); the channel's id stays "tell". */
-    setPage(on) { const was = page; page = !!on; return was !== page; },
+    caption: (name) => (name === ALL ? "All" : name === "tell" ? (page ? "Pages" : tellName(channels.get(name))) : channels.get(name) || name),
+    /**
+     * Labels the direct-message channel "Pages" (true: a MUSH-family game) or "Tell" (false); its id stays
+     * "tell" so what was saved for it survives. `sure` marks the game's own type, which text evidence never overrides.
+     */
+    setPage(on, sure = true) {
+      if (sure) known = true; else if (known) return false;
+      const was = page; page = !!on; return was !== page;
+    },
+    /** The text of a direct message says what the game calls it: "X pages: ..." or "X tells you ...". True when the label changed. */
+    evidence(text) {
+      if (known) return false;
+      const t = String(text);
+      if (/^\S.{0,40} pages?(?: [^:]{1,40})?: |^You paged |^Long distance to /.test(t)) return this.setPage(true, false);
+      if (/^\S.{0,40} tells you[:,] |^You tell /.test(t)) return this.setPage(false, false);
+      return false;
+    },
     page: () => page,
+    /** How many messages each channel has, for the first set of tabs. */
+    counts() { const m = new Map(); for (const it of items) m.set(it.c, (m.get(it.c) || 0) + 1); return m; },
     unread: (name) => unread.get(name) || 0,
     seen: (name) => unread.delete(name),
     muted: (name) => muted.has(name),
@@ -81,6 +99,16 @@ export function createChat(cap = 1000) {
       }
       return true;
     },
+    /** The game's OOB copy of a message that was first recognised from plain text: it replaces it (OOB is exact). */
+    upgrade(item) {
+      for (let i = items.length - 1; i >= 0 && i >= items.length - 40; i--) {
+        const old = items[i];
+        if (old.s === "t" && (old.x === item.x || old.x.includes(item.x) || item.x.includes(old.x))) { items[i] = { ...item, t: old.t }; channel(item.c); return true; }
+      }
+      return false;
+    },
+    /** The command that talks on the direct-message channel when nothing else says (the family's: "page", "tell <name>"). */
+    setDm(command) { dm = String(command || ""); },
     /** Is a new message of this channel a new line of the tab `tab`? */
     shows: (tab, c) => (tab === ALL ? !muted.has(c) : tab === c),
     lines(tab, max = 300) {
@@ -126,6 +154,9 @@ export function createChat(cap = 1000) {
     },
   };
 }
+
+// the game's own name for the channel when it is not just the id; otherwise "Tell"
+const tellName = (n) => (!n || n === "tell" ? "Tell" : n);
 
 const MAX_RUNS = 32, MAX_TEXT = 600;
 

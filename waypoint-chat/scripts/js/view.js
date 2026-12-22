@@ -33,21 +33,37 @@ export function row(chat, tab, it) {
   return out;
 }
 
+/** The rows of a tab; with no messages yet, one line that says so and what to do. */
+function rowsOf(chat, tab, command, only) {
+  const items = only ? chat.items(tab).filter(only) : chat.items(tab);
+  if (items.length) return items.map((it) => row(chat, tab, it));
+  const hint = tab === ALL ? "Messages from every channel show here." : command ? "Say hello below." : "";
+  return [{ time: "", before: "", who: "", text: ("No messages yet. " + hint).trim() }];
+}
+
 /** The document the layout binds to, for the tab (or the channel's own window) `tab`. */
-export function bindings(chat, tab, { tabbed = false, popped = false, problem = "", editing = false, pages = null, to = "" } = {}) {
+export function bindings(chat, tab, { tabbed = false, popped = false, problem = "", editing = false, pages = null, to = "", menu = false, picker = false, strip = null, thread = "", threadTo = "", threadsShow = false, matchOpen = true, only = null } = {}) {
   const command = tab === ALL ? "" : chat.command(tab);
   const why = tab === ALL ? "Pick a channel to talk"
     : !command || editing ? "How do you talk on " + chat.caption(tab) + "?"
     : problem;
   const one = tabbed && tab !== ALL;
+  const dm = tab === "tell", who = to || threadTo || lastPager(chat.all());
   return {
     tabbed, one,
-    rows: chat.items(tab).map((it) => row(chat, tab, it)),
+    head: { show: tabbed && tab !== ALL, name: tab === ALL ? "All channels" : chat.caption(tab) + (thread && threadTo ? " · " + threadTo : "") },
+    threads: { show: tabbed && tab === "tell" && threadsShow },
+    matching: pages && pages.mode ? "Text matching: " + pages.mode() + " (change)" : "",
+    menu: { open: one && menu },
+    picker: { open: tabbed && picker, closed: !(tabbed && picker), none: false },
+    fav: strip && strip.isFav(tab) ? "Remove from favourites" : "Make a favourite",
+    tabsize: strip ? "Tabs shown: " + strip.size + " (change)" : "",
+    rows: rowsOf(chat, tab, command, only),
     mute: one && chat.muted(tab) ? "Unmute" : "Mute",
     popout: one && popped ? "Close its window" : "Own window",
     hide: one && chat.hidden(tab) ? "Show in main text" : "Hide from main text",
-    say: { show: tab !== ALL, hint: tab !== ALL ? "Say on " + chat.caption(tab) : "", why, note: !!why },
-    pages: pageBindings(chat, tab, pages, to),
+    say: { show: tab !== ALL, hint: tab === ALL ? "" : dm ? (chat.page() ? "Page " : "Tell ") + (who || "someone (type a name in To:)") : "Say on " + chat.caption(tab), why, note: !!why },
+    pages: pageBindings(chat, tab, tabbed && !matchOpen ? null : pages, to),
     how: { show: tab !== ALL && (!command || editing), hint: command ? "Now: " + command : "The command, like +public" },
   };
 }
@@ -59,8 +75,8 @@ function pageBindings(chat, tab, pages, to) {
   const who = to || lastPager(chat.all());
   return {
     show,
-    capture: "Capture pages from text: " + (pages.on() === null ? "auto" : pages.on() ? "on" : "off"),
-    hint: "Pattern: in|out <regex with (?<from>) (?<text>)>, remove <n>, list",
+    capture: "Text matching: " + (pages.mode ? pages.mode() : pages.on() === null ? "auto" : pages.on() ? "on" : "off"),
+    hint: "Patterns: channel|in|out <template like <{channel}> {sender} says, \"{text}\">, test <line>, learn <line|n>, unsorted, list, remove|on|off|up|down <n>, export, import <json>, mode <auto|standard|both|mine|off>",
     tohint: "To: " + (who || "(nobody has paged you yet)") + " (type a name to change)",
     count: pages.patterns().length + "/" + MAX_PATTERNS,
   };

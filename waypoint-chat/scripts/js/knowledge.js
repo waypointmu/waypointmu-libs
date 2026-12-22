@@ -1,0 +1,200 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// How chat looks as plain text in worlds that send no OOB (GMCP) chat. The baked knowledge is the data
+// file data/chat-families.json (families of regexes with named groups); the player's own patterns sit
+// beside it. OOB data is exact and always wins: this file only classifies lines. No host calls.
+
+export const MODES = ["auto", "standard", "both", "mine", "off"];
+export const MODE_NAMES = {
+  auto: "automatic (standard for this game type, off once the game sends chat itself)",
+  standard: "standard for this game type", both: "standard + my patterns", mine: "only my patterns", off: "off (OOB only)",
+};
+export const MAX_MINE = 24, MAX_RE = 240, MAX_LINE = 1000, MAX_PER_SECOND = 300;
+export const KINDS = ["channel", "page-in", "page-out", "page-note"];
+
+const ESC = /\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07]*(?:\x07|\x1b\\)|%[xc][a-z0-9]|%[nr]/gi;
+const STAMP = /^\[?\d{1,2}:\d{2}(?::\d{2})?\]?\s+/;
+
+/** A line as the patterns see it: colour codes and a leading timestamp gone, trimmed. */
+export function plain(line) {
+  return String(line).replace(ESC, "").replace(/[\r\n]+$/, "").replace(STAMP, "").replace(/\s+$/, "");
+}
+
+// Template parts: {channel} {sender} {recipient} {text} {title} {alias}, and {*} for anything.
+const PART = {
+  channel: String.raw`(?<channel>[^<>\[\]]{1,40}?)`, sender: String.raw`(?<sender>[^\s",:()<>\[\]]+(?: [^\s",:()<>\[\]]+){0,2}?)`,
+  recipient: String.raw`(?<recipient>.+?)`, text: String.raw`(?<text>.*)`, title: String.raw`(?<title>[^\]]{1,40})`,
+  alias: String.raw`(?<alias>[^)]{1,20})`, "*": ".*?",
+};
+
+/** A template like '<{channel}> {sender} says, "{text}"' as a regex source, or {error}. */
+export function compileTemplate(t) {
+  const src = String(t);
+  if (!src.trim()) return { error: "The template is empty" };
+  if (src.length > MAX_RE) return { error: "At most " + MAX_RE + " characters" };
+  let out = "^", seen = new Set();
+  for (const piece of src.trim().split(/(\{[a-z*]+\})/)) {
+    const m = /^\{([a-z*]+)\}$/.exec(piece);
+    if (m) {
+      if (!PART[m[1]]) return { error: "Unknown part {" + m[1] + "}; use channel, sender, recipient, text, title, alias or *" };
+      if (m[1] !== "*" && seen.has(m[1])) return { error: "{" + m[1] + "} is used twice" };
+      seen.add(m[1]);
+      out += PART[m[1]];
+    } else out += piece.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&").replace(/\s+/g, "\\s+");
+  }
+  if (!seen.has("text")) return { error: "It needs {text}" };
+  return { re: out + "$" };
+}
+
+/** "" when a regex is acceptable: size, no back references, no repeated group that repeats inside, runs fast. */
+export function checkRegex(re) {
+  if (typeof re !== "string" || !re) return "The pattern is empty";
+  if (re.length > MAX_RE) return "At most " + MAX_RE + " characters";
+  if (!/\(\?<text>/.test(re)) return "It needs a (?<text>...) part";
+  if (/\\[1-9k]/.test(re)) return "No back references";
+  if (/\((?:[^()\\]|\\.)*[+*](?:[^()\\]|\\.)*\)[+*{]/.test(re)) return "A repeated group that repeats inside is too costly";
+  let rx;
+  try { rx = new RegExp(re); } catch (e) { return "Not a valid pattern: " + (e && e.message ? e.message : e); }
+  const t0 = Date.now();
+  for (const probe of ["a".repeat(MAX_LINE), "a ".repeat(MAX_LINE / 2), "<" + "a".repeat(MAX_LINE - 2) + "!"]) rx.test(probe);
+  if (Date.now() - t0 > 40) return "The pattern is too slow on long lines";
+  return "";
+}
+
+const ENTITY_KEYS = ["channel", "sender", "recipient", "others", "text", "title", "alias", "event", "state"];
+
+function build(entry, vars, source) {
+  let re = entry.re;
+  for (const [k, v] of Object.entries(vars || {})) re = re.split("{{" + k + "}}").join(v);
+  return { ...entry, re, rx: new RegExp(re), source };
+}
+
+/**
+ * The matcher: `table` is the parsed data file, `saved` what save() gave. Modes: auto (the default: the
+ * standard table of the game's family, off once the game sends its own chat), standard, both, mine, off.
+ */
+export function createKnowledge(table, saved) {
+  const vars = (table && table.vars) || {};
+  const fams = (table && table.families) || {};
+  const std = {};
+  for (const [name, f] of Object.entries(fams)) std[name] = (f.patterns || []).map((p) => build(p, vars, "standard"));
+  let mode = saved && MODES.includes(saved.mode) ? saved.mode : "auto";
+  let mine = [];
+  let nextId = 1;
+  const compile = (p) => {
+    const re = p.template ? compileTemplate(p.template).re : p.re;
+    return re ? { id: p.id, kind: p.kind, re, template: p.template, on: p.on !== false, note: p.note || "", source: "mine", rx: new RegExp(re) } : null;
+  };
+  const clean = (list) => (Array.isArray(list) ? list : []).filter((p) => p && KINDS.includes(p.kind) && !problem(p)).slice(0, MAX_MINE)
+    .map((p) => ({ id: String(p.id || "m" + nextId++), kind: p.kind, template: p.template ? String(p.template) : undefined, re: p.template ? undefined : String(p.re), on: p.on !== false, note: String(p.note || "") }));
+  function problem(p) {
+    if (!p || !KINDS.includes(p.kind)) return "The kind is one of " + KINDS.join(", ");
+    if (p.template) { const c = compileTemplate(p.template); return c.error || checkRegex(c.re); }
+    return checkRegex(p.re);
+  }
+  if (saved && Array.isArray(saved.mine)) mine = clean(saved.mine);
+  let compiled = null, windowAt = 0, count = 0;
+  const comp = () => (compiled ??= mine.map(compile).filter(Boolean));
+  const recent = [];   // lines that look like chat but matched nothing
+
+  const looksLikeChat = (l) => /^[<\[][^<>\[\]]{1,40}[>\]] \S/.test(l) || /^[A-Za-z][\w -]{0,24}: \S/.test(l) || /\b(?:pages|tells you|says,|whispers)\b/.test(l);
+
+  function active(eff, family) {
+    const list = [];
+    if (eff === "standard" || eff === "both" || eff === "auto") {
+      const names = std[family] ? [family] : Object.keys(std);
+      for (const n of names) list.push(...std[n]);
+    }
+    if (eff === "mine" || eff === "both" || eff === "auto") list.push(...comp().filter((p) => p.on));
+    return list;
+  }
+
+  /** The mode that applies: `oob` says whether the game already sends its chat (OOB). */
+  const effective = (oob) => (mode === "auto" ? (oob ? "mine" : "standard") : mode);
+
+  function run(line, { family = "", known = new Set(), oob = false, now = 0 } = {}, trace = null, force = null) {
+    const eff = force || effective(oob);
+    if (eff === "off") return null;
+    const text = plain(line);
+    if (!text || text.length > MAX_LINE) return null;
+    if (!force) {
+      if (now - windowAt >= 1000) { windowAt = now; count = 0; }
+      if (++count > MAX_PER_SECOND) return null;
+    }
+    const knownLc = new Set([...known].map((k) => String(k).toLowerCase()));
+    for (const p of active(eff, family)) {
+      const m = p.rx.exec(text);
+      if (trace) trace.push({ id: p.id, kind: p.kind, source: p.source, hit: !!m });
+      if (!m) continue;
+      const g = m.groups || {};
+      if (p.known && !knownLc.has(String(g.channel || "").trim().toLowerCase())) continue;
+      const out = { kind: p.kind, by: p.id, source: p.source, line: text };
+      for (const k of ENTITY_KEYS) if (g[k] !== undefined && g[k] !== "") out[k] = String(g[k]).trim();
+      if (p.form) out.form = p.form;
+      if (p.kind === "channel" && !out.sender && !p.event) out.form = out.form || "emit";
+      if (out.text === undefined) out.text = "";
+      return out;
+    }
+    if (!force && looksLikeChat(text)) { recent.push(text); if (recent.length > 20) recent.shift(); }
+    return null;
+  }
+
+  return {
+    mode: () => mode,
+    setMode(m) { if (!MODES.includes(m)) return false; mode = m; return true; },
+    effective,
+    /** The dialogue the text-line trigger needs: should lines be looked at at all? */
+    wants: (oob) => effective(oob) !== "off",
+    classify: (line, ctx) => run(line, ctx),
+    /** For the test box: what a pasted line is, in each mode the player could choose, and which patterns were tried. */
+    explain(line, ctx = {}) {
+      const trace = [], got = run(line, { ...ctx, now: 0 }, trace, ctx.oob ? "mine" : (mode === "mine" ? "mine" : mode === "both" ? "both" : "standard"));
+      return { result: got, tried: trace };
+    },
+    mine: () => mine.map((p) => ({ ...p })),
+    add(kind, text) {
+      const t = String(text).trim();
+      const p = { id: "m" + nextId++, kind, on: true };
+      if (/\{[a-z*]+\}/.test(t)) p.template = t; else p.re = t;
+      const why = problem(p);
+      if (why) return why;
+      if (mine.length >= MAX_MINE) return "At most " + MAX_MINE + " patterns; remove one first";
+      mine = mine.concat([clean([p])[0]]); compiled = null;
+      return "";
+    },
+    remove(i) { if (!(i >= 0 && i < mine.length)) return false; mine = mine.filter((_, j) => j !== i); compiled = null; return true; },
+    toggle(i) { if (!(i >= 0 && i < mine.length)) return false; mine = mine.map((p, j) => (j === i ? { ...p, on: !p.on } : p)); compiled = null; return true; },
+    move(i, d) { const j = i + d; if (!(i >= 0 && i < mine.length && j >= 0 && j < mine.length)) return false; const c = mine.slice(); [c[i], c[j]] = [c[j], c[i]]; mine = c; compiled = null; return true; },
+    clear() { mine = []; compiled = null; },
+    exportJson: () => JSON.stringify({ v: 1, mine }, null, 1),
+    /** Replaces the player's patterns from exported JSON; returns "" or why not. Bad patterns are named, none is half taken. */
+    importJson(text) {
+      let d;
+      try { d = JSON.parse(text); } catch (e) { return "Not JSON: " + (e && e.message ? e.message : e); }
+      if (!d || !Array.isArray(d.mine)) return "Expected {\"mine\": [ ... ]}";
+      for (let i = 0; i < d.mine.length; i++) { const w = problem(d.mine[i]); if (w) return "Pattern " + (i + 1) + ": " + w; }
+      if (d.mine.length > MAX_MINE) return "At most " + MAX_MINE + " patterns";
+      mine = clean(d.mine); compiled = null;
+      return "";
+    },
+    /** Lines that looked like chat and matched nothing, newest last. */
+    unsorted: () => recent.slice(),
+    forget: () => { recent.length = 0; },
+    /** A template for a sample line, or null: "<Public> Bob says, \"hi\"" gives '<{channel}> {sender} says, "{text}"'. */
+    learn(line) {
+      const l = plain(line);
+      let m;
+      if ((m = /^([<\[])([^<>\[\]]{1,40})([>\]]) (\S+(?: \S+){0,2}?) (says|asks|exclaims),? "(.*)"$/.exec(l)))
+        return { kind: "channel", template: m[1] + "{channel}" + m[3] + ' {sender} ' + m[5] + ', "{text}"' };
+      if ((m = /^([<\[])([^<>\[\]]{1,40})([>\]]) (\S+) (.+)$/.exec(l))) return { kind: "channel", template: m[1] + "{channel}" + m[3] + " {sender} {text}" };
+      if ((m = /^(\S+(?: \S+){0,2}?) pages: (.*)$/.exec(l))) return { kind: "page-in", template: "{sender} pages: {text}" };
+      if ((m = /^(\S+(?: \S+){0,2}?) (tells|whispers to) you[:,] (.*)$/.exec(l))) return { kind: "page-in", template: "{sender} " + m[2] + " you: {text}" };
+      if ((m = /^You (tell|paged|page) (\S+)(?: with)?[:,]? (.*)$/.exec(l))) return { kind: "page-out", template: "You " + m[1] + " {recipient}: {text}" };
+      if ((m = /^(\S+(?: \S+){0,2}?): (.*)$/.exec(l))) return { kind: "channel", template: "{channel}: {text}" };
+      return null;
+    },
+    save: () => ({ v: 1, mode, mine }),
+  };
+}
+
+/** The channel names a table knows nothing of but a line reveals: used to learn channels from earlier traffic. */
+export function learnChannel(got) { return got && got.kind === "channel" && got.channel && !got.known ? got.channel : ""; }

@@ -191,18 +191,38 @@ test("colour: runs survive a save and reload, and bad ones are dropped", () => {
 test("page: a mush game's tell channel is shown as page, the id stays tell", () => {
   const c = createChat();
   c.channel("tell", "tell"); c.channel("Public", "Public");
-  assert.equal(c.caption("tell"), "tell");
+  assert.equal(c.caption("tell"), "Tell");
   assert.equal(c.setPage(true), true);
   assert.equal(c.setPage(true), false);
-  assert.equal(c.caption("tell"), "page");
+  assert.equal(c.caption("tell"), "Pages");
   assert.equal(c.caption("Public"), "Public");
   c.add({ t: 1, c: "tell", f: "Bram", x: "Bram pages: hi" });
-  assert.match(c.lines(ALL)[0], /\[page\]/);
+  assert.match(c.lines(ALL)[0], /\[Pages\]/);
   assert.equal(bindings(c, "tell", { tabbed: true }).say.why, "");   // a MUSH pages with "page <name>=<text>" by default
-  assert.equal(bindings(c, "tell", { tabbed: true }).say.hint, "Say on page");
+  assert.equal(bindings(c, "tell", { tabbed: true }).say.hint, "Page Bram");
   assert.equal(bindings(c, "tell", { tabbed: true }).rows.length, 1);
   const d = createChat(); d.channel("tell");
   assert.equal(d.command("tell"), "");   // never guessed: it still asks
   c.setPage(false);
-  assert.equal(c.caption("tell"), "tell");
+  assert.equal(c.caption("tell"), "Tell");
+  assert.equal(bindings(c, "tell", { tabbed: true }).say.hint, "Tell Bram");
+});
+test("pages or tell: the game's type decides, the text only when the type is unknown", () => {
+  const mush = createChat(), mud = createChat(), unknown = createChat();
+  for (const c of [mush, mud, unknown]) c.channel("tell", "tell");
+  mush.setPage(true); mud.setPage(false);
+  assert.equal(mush.evidence("Bob tells you: hi"), false);
+  assert.equal(mush.caption("tell"), "Pages");
+  assert.equal(mud.evidence("Bob pages: hi"), false);
+  assert.equal(mud.caption("tell"), "Tell");
+  assert.equal(unknown.caption("tell"), "Tell");
+  assert.equal(unknown.evidence("Bob pages: hi"), true);
+  assert.equal(unknown.caption("tell"), "Pages");
+  assert.equal(unknown.evidence("Bob tells you: hi"), true);
+  assert.equal(unknown.caption("tell"), "Tell");
+  assert.equal(unknown.evidence("A page of the book turns."), false);
+  unknown.setPage(true, false);
+  unknown.setPage(false);
+  assert.equal(unknown.evidence("Bob pages: hi"), false);
+  assert.equal(unknown.caption("tell"), "Tell");
 });

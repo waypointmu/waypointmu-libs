@@ -109,9 +109,9 @@ test("the page channel: label, default command only on a MUSH, history round tri
   d.restore(JSON.parse(JSON.stringify(c.save())), 0);
   const it = d.items("tell")[0];
   assert.equal(it.d, "in"); assert.equal(it.n, "Jamie"); assert.equal(it.r.length, 1);
-  assert.equal(d.caption("tell"), "tell");
+  assert.equal(d.caption("tell"), "Tell");
   d.setPage(true);
-  assert.equal(d.caption("tell"), "page");
+  assert.equal(d.caption("tell"), "Pages");
 });
 test("bindings show the page controls only on the page tab", () => {
   const c = createChat(), p = pg();

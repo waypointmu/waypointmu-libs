@@ -5,19 +5,32 @@ import * as cairn from "cairn";
 import { createStore, shouldYield, onYieldChange, stripAnsi, ansiRuns, supportsFor } from "layout-core";
 import { ALL, createChat, createGate, fitRuns, speak } from "./history.js";
 import { bindings, hueOf } from "./view.js";
-import { createPages, createDedupe, pageLine, lastPager } from "./pages.js";
+import { createStrip, pick, ago, DM } from "./strip.js";
+import { createThreads } from "./threads.js";
+import { createKnowledge, MODES } from "./knowledge.js";
+import { createDedupe, pageLine, lastPager } from "./pages.js";
 
 const KEY = "chat";
-const PAGES_KEY = "chat.pages";
+const STRIP_KEY = "chat.strip";
+const KNOW_KEY = "chat.know";
+const THREADS_KEY = "chat.threads";
 const CAP = 1000;
 
 export function start(api) {
   const store = createStore();
   const chat = createChat(CAP);
   const gate = createGate();
-  let pages = createPages(null);   // replaced when the saved patterns have loaded
+  const th = createThreads();                        // the Pages tab by person
+  const tstrip = createStrip({ favs: [], keep: null }); // which threads are tabs under the Pages tab
+  let thThread = ALL, pickerKind = "channels", matchOpen = false;
+  let family = "", oobChat = false;                 // the game's family ("mush", "mud" or ""), and whether the game sends chat as OOB
+  let table = { families: {} };
+  try { table = JSON.parse(api.read("data/chat-families.json")); } catch (e) { api.log("warn", "chat families not read: " + e); }
+  let know = createKnowledge(table, null);   // the baked table and the player's patterns
+  const strip = createStrip();   // which channels are tabs; the rest are behind More
+  let menuOpen = false, pickerOpen = false, query = "", stripSaver = null;
   const dedupe = createDedupe();
-  let pageTrigger = null, pageTo = "", pagesSaver = null;
+  let pageTrigger = null, pageTo = "", knowSaver = null;
   const pops = new Map();   // channel -> { win, layout, pkg }
   const problems = new Map(); // channel -> why the last line typed on it was not sent
   const editing = new Set();  // channels whose command the player is changing
@@ -33,17 +46,29 @@ export function start(api) {
     });
   }
 
-  function savePages() {
-    if (pagesSaver !== null) return;
-    pagesSaver = wpmu.timer.after(800, () => {
-      pagesSaver = null;
-      Promise.resolve(wpmu.store.kv.set(PAGES_KEY, pages.save())).catch((e) => api.log("warn", "page patterns not saved: " + e));
+  function saveKnow() {
+    if (knowSaver !== null) return;
+    knowSaver = wpmu.timer.after(800, () => {
+      knowSaver = null;
+      Promise.resolve(wpmu.store.kv.set(KNOW_KEY, know.save())).catch((e) => api.log("warn", "text matching not saved: " + e));
     });
   }
 
-  const opts = (name) => ({ problem: problems.get(name), editing: editing.has(name), pages, to: pageTo });
+  const tOnly = () => (thThread !== ALL ? (it) => it.c !== "tell" || th.itemKey(it) === thThread : null);
+  const opts = (name) => ({ problem: problems.get(name), editing: editing.has(name), pages: know, to: pageTo, matchOpen,
+    thread: name === DM ? thThread : "", threadTo: name === DM ? th.to(thThread) : "", only: name === DM ? tOnly() : null });
+  const ctx = () => ({ selected: chat.selected, unreadOf: (n) => chat.unread(n) });
 
-  function makeTab(name, i) {
+  function saveStrip() {
+    if (stripSaver !== null) return;
+    stripSaver = wpmu.timer.after(800, () => {
+      stripSaver = null;
+      Promise.resolve(wpmu.store.kv.set(STRIP_KEY, strip.save())).catch((e) => api.log("warn", "tabs not saved: " + e));
+      Promise.resolve(wpmu.store.kv.set(THREADS_KEY, { ...th.save(), strip: tstrip.save() })).catch((e) => api.log("warn", "threads not saved: " + e));
+    });
+  }
+
+  function makeTab(name) {
     const b = cairn.Button({ id: "tab:" + name, text: "" });
     const badge = cairn.Label({ id: "unread:" + name, text: "" });
     const pill = cairn.Stack({ id: "pill:" + name, dir: "row" }, b, badge);
@@ -52,28 +77,127 @@ export function start(api) {
     ui.pills.set(name, { b, pill, badge, hue: "hue" + hueOf(chat, name) });
   }
 
+  // The strip: All, the primary channels, then one "More (N)" button with what the rest have unread.
   function paintTabs() {
     if (!ui) return;
-    const names = [ALL, ...chat.channels().map((ch) => ch.name)];
+    const all = chat.channels().map((ch) => ch.name);
+    strip.fill(all);
+    const names = [ALL, ...strip.tabs()];
+    const rest = strip.more(all);
     const key = names.join("\n");
     if (key !== ui.tabKey) {
       ui.tabKey = key;
       ui.tabs.clear();
       ui.pills = new Map();
       names.forEach(makeTab);
+      ui.more = cairn.Button({ id: "more", text: "", tip: "All channels: search, favourites (press / to open)" });
+      ui.moreBadge = cairn.Label({ id: "moreun", text: "" });
+      ui.morePill = cairn.Stack({ id: "morepill", dir: "row" }, ui.more, ui.moreBadge);
+      ui.more.on("click", () => { pickerOpen && pickerKind === "channels" ? closePicker() : openPicker("channels"); });
+      ui.tabs.add(ui.morePill);
     }
-    for (const [name, t] of ui.pills) {
-      const on = name === chat.selected, muted = chat.muted(name), n = muted ? 0 : chat.unread(name);
+    names.forEach((name, i) => {
+      const t = ui.pills.get(name);
+      const on = name === chat.selected, muted = chat.muted(name), n = muted ? 0 : chat.unread(name), fresh = strip.isFresh(name);
       const state = (on ? " on" : "") + (muted ? " muted" : "");
       t.pill.set({ role: "tab " + t.hue + state });
-      t.b.set({ text: chat.caption(name) + (muted ? " (muted)" : ""), state: on ? "down" : "up", role: "tab" + state });
-      t.badge.set({ text: n ? (n > 99 ? "99+" : String(n)) : "", visible: n > 0, role: "badge" });
+      t.b.set({ text: chat.caption(name) + (muted ? " (muted)" : ""), state: on ? "down" : "up", role: "tab" + state,
+        tip: chat.caption(name) + (n ? ", " + n + " unread" : "") + (i < 9 ? " (Ctrl+" + (i + 1) + ")" : "") });
+      t.badge.set({ text: n ? (n > 99 ? "99+" : String(n)) : fresh ? "new" : "", visible: n > 0 || fresh, role: "badge" });
+    });
+    const moreUnread = rest.reduce((a, n) => a + (chat.muted(n) ? 0 : chat.unread(n)), 0);
+    ui.more.set({ visible: rest.length > 0 || pickerOpen, text: rest.length ? "More (" + rest.length + ")" : "Channels", state: pickerOpen && pickerKind === "channels" ? "down" : "up", role: "tab" + (pickerOpen && pickerKind === "channels" ? " on" : "") });
+    ui.morePill.set({ visible: rest.length > 0 || pickerOpen, role: "tab hue0" + (pickerOpen && pickerKind === "channels" ? " on" : "") });
+    ui.moreBadge.set({ text: moreUnread ? (moreUnread > 99 ? "99+" : String(moreUnread)) : "", visible: moreUnread > 0, role: "badge" });
+    paintThreads();
+    if (pickerOpen) paintPicker();
+  }
+
+  // Under the Pages tab: All pages, a few people (most recent first), and More (N) for the rest.
+  function paintThreads() {
+    if (!ui || !ui.threads) return;
+    const on = chat.selected === DM;
+    const list = on ? th.list(chat.all()) : [];
+    const keys = list.map((t) => t.key);
+    tstrip.fill(keys);
+    const names = on && keys.length ? [ALL, ...tstrip.tabs()] : [];
+    const key = names.join("\n");
+    if (key !== ui.thKey) {
+      ui.thKey = key;
+      ui.threads.clear();
+      ui.thPills = new Map();
+      names.forEach((k) => {
+        const b = cairn.Button({ id: "thr:" + k.replace(/[^\w.-]+/g, "_"), text: "" });
+        const badge = cairn.Label({ id: "thrun:" + k.replace(/[^\w.-]+/g, "_"), text: "" });
+        const pill = cairn.Stack({ id: "thrpill:" + k.replace(/[^\w.-]+/g, "_"), dir: "row" }, b, badge);
+        b.on("click", () => selectThread(k));
+        ui.threads.add(pill);
+        ui.thPills.set(k, { b, badge, pill });
+      });
+      if (names.length) {
+        const more = cairn.Button({ id: "thrmore", text: "", tip: "Everyone you have paged or been paged by" });
+        more.on("click", () => { if (pickerOpen && pickerKind === "threads") closePicker(); else openPicker("threads"); });
+        ui.thMore = more;
+        ui.thMoreBadge = cairn.Label({ id: "thrmoreun", text: "" });
+        ui.threads.add(cairn.Stack({ id: "thrmorepill", dir: "row" }, more, ui.thMoreBadge));
+      }
+    }
+    names.forEach((k) => {
+      const t = ui.thPills.get(k), n = th.unread(k), fresh = tstrip.isFresh(k), sel = k === thThread;
+      t.pill.set({ role: "tab hue" + (k === ALL ? 0 : 1 + (k.length % 5)) + (sel ? " on" : "") });
+      t.b.set({ text: th.title(k), state: sel ? "down" : "up", role: "tab" + (sel ? " on" : ""), tip: th.title(k) + (n ? ", " + n + " unread" : "") });
+      t.badge.set({ text: n ? (n > 99 ? "99+" : String(n)) : fresh ? "new" : "", visible: n > 0 || fresh, role: "badge" });
+    });
+    if (ui.thMore) {
+      const rest = tstrip.more(keys);
+      const un = rest.reduce((a, k) => a + th.unread(k), 0);
+      ui.thMore.set({ visible: rest.length > 0 || (pickerOpen && pickerKind === "threads"), text: rest.length ? "More (" + rest.length + ")" : "People", state: pickerOpen && pickerKind === "threads" ? "down" : "up", role: "tab" });
+      ui.thMoreBadge.set({ text: un ? String(un) : "", visible: un > 0, role: "badge" });
     }
   }
 
+  function selectThread(k) {
+    th.select(k); thThread = k;
+    tstrip.choose(k, Date.now(), { selected: k, unreadOf: (x) => th.unread(x) });
+    pickerOpen = false; menuOpen = false;
+    saveStrip(); paintTabs(); fill();
+  }
+
+  // The picker: every channel, filtered by what was typed; each row brings the channel forward, stars it, or mutes it.
+  function paintPicker() {
+    if (!ui || !ui.plist) return;
+    const now = Date.now(), threads = pickerKind === "threads";
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const rows = threads
+      ? th.list(chat.all()).filter((t) => words.every((w) => t.title.toLowerCase().includes(w)))
+        .map((t) => ({ name: t.key, caption: t.title, fav: tstrip.isFav(t.key), unread: t.unread, muted: false, ago: ago(t.last, now) }))
+      : pick(chat, strip, query, now);
+    const key = JSON.stringify(rows);
+    if (key === ui.pickKey) return;
+    ui.pickKey = key;
+    ui.plist.clear();
+    rows.forEach((r, i) => {
+      const star = cairn.Button({ id: "pstar:" + i, text: r.fav ? "★" : "☆", role: "quiet", tip: (r.fav ? "Remove " : "Make ") + r.caption + (r.fav ? " from" : "") + " favourites" });
+      star.on("click", () => { (threads ? tstrip : strip).toggleFav(r.name, threads ? { selected: thThread } : ctx()); saveStrip(); ui.pickKey = ""; paintTabs(); });
+      const detail = [r.unread ? r.unread + " new" : "", r.ago, r.muted ? "muted" : ""].filter(Boolean).join(" · ");
+      const go = cairn.Button({ id: "pick:" + i, text: r.caption + (detail ? "   " + detail : ""), role: "quiet", tip: "Open " + r.caption });
+      go.on("click", () => (threads ? selectThread(r.name) : select(r.name)));
+      if (threads) { ui.plist.add(cairn.Stack({ id: "prow:" + i, dir: "row" }, star, go)); return; }
+      const mute = cairn.Button({ id: "pmute:" + i, text: r.muted ? "Unmute" : "Mute", role: "quiet", tip: (r.muted ? "Unmute " : "Mute ") + r.caption });
+      mute.on("click", () => { chat.toggleMute(r.name); save(); paintTabs(); fill(); });
+      ui.plist.add(cairn.Stack({ id: "prow:" + i, dir: "row" }, star, go, mute));
+    });
+    ui.pickNone = rows.length === 0;
+  }
+
+  function openPicker(kind = "channels") { pickerKind = kind; pickerOpen = true; menuOpen = false; query = ""; if (ui) ui.pickKey = ""; paintTabs(); fill(); }
+  function closePicker() { pickerOpen = false; paintTabs(); fill(); }
+
   function fill() {
     if (ui) {
-      cairn.layout.publish("Chat", bindings(chat, chat.selected, { tabbed: true, popped: pops.has(chat.selected), ...opts(chat.selected) }));
+      const b = bindings(chat, chat.selected, { tabbed: true, popped: pops.has(chat.selected), menu: menuOpen, picker: pickerOpen, strip, threadsShow: true, ...opts(chat.selected) });
+      if (pickerOpen) b.picker.none = !!ui.pickNone;
+      cairn.layout.publish("Chat", b);
       ui.layout.refresh();
     }
     for (const [name, p] of pops) {
@@ -84,6 +208,9 @@ export function start(api) {
 
   function select(name) {
     chat.select(name);
+    strip.choose(name, Date.now(), ctx());
+    menuOpen = false; pickerOpen = false;
+    saveStrip();
     paintTabs();
     fill();
   }
@@ -92,10 +219,10 @@ export function start(api) {
   function load(id, pkg, channel) {
     let xml = api.read("widgets/chat.layout.xml");
     if (pkg !== "Chat") xml = xml.replace('id="chat" version', 'id="' + id + '" version').split("{@Chat:").join("{@" + pkg + ":");
-    cairn.layout.publish(pkg, bindings(chat, channel(), { tabbed: pkg === "Chat", pages, to: pageTo }));
+    cairn.layout.publish(pkg, bindings(chat, channel(), { tabbed: pkg === "Chat", pages: know, to: pageTo }));
     const layout = cairn.layout.loadSource({ xml });
     // cairn reads a button's own style as its fill, so the role is set here
-    for (const b of ["mute", "popout", "hide", "talk", "capture", "reset"]) layout.root.find(id + ":" + b).set({ role: "quiet" });
+    for (const b of ["menu", "mute", "popout", "hide", "talk", "fav", "matching", "tabsize", "capture", "reset"]) layout.root.find(id + ":" + b).set({ role: "quiet" });
     const how = layout.root.find(id + ":how");
     how.on("submit", (e) => {
       const name = channel();
@@ -127,28 +254,62 @@ export function start(api) {
       fill();
     });
     const find = (n) => layout.root.find(id + ":" + n);
-    find("capture").on("click", () => { pages.setOn(pages.on() === null ? true : pages.on() ? false : null); savePages(); syncPages(); fill(); });
-    find("reset").on("click", () => { pages.reset(); problems.delete("tell"); savePages(); fill(); });
+    find("capture").on("click", () => { know.setMode(MODES[(MODES.indexOf(know.mode()) + 1) % MODES.length]); saveKnow(); syncText(); fill(); });
+    find("reset").on("click", () => { know.clear(); problems.delete("tell"); saveKnow(); fill(); });
     const field = (e) => String(e && e.value !== undefined && typeof e.value !== "object" ? e.value : "").trim();
     find("to").on("submit", (e) => { pageTo = field(e); find("to").set({ value: "" }); fill(); });
     find("pat").on("submit", (e) => {
-      const t = field(e), m = /^(in|out)\s+(.+)$/s.exec(t), r = /^remove\s+(\d+)$/.exec(t);
-      let note = "";
-      if (m) note = pages.add(m[1], m[2]) || "";
-      else if (r) note = pages.remove(Number(r[1]) - 1) ? "" : "No pattern " + r[1];
-      else if (t === "list") note = pages.patterns().map((p, i) => (i + 1) + " " + p.dir + " " + p.re).join("  |  ");
-      else if (t) note = "Say: in <regex>, out <regex>, remove <n> or list";
-      if (m || r) savePages();
-      if (m || r || t === "list") find("pat").set({ value: "" });
-      if (note) problems.set("tell", note); else problems.delete("tell");
+      const t = field(e);
+      const say = (note) => { if (note) problems.set("tell", note); else problems.delete("tell"); };
+      const ctxl = () => ({ family, known: knownChannels(), oob: oobChat });
+      const m = /^(channel|chan|in|out|note)\s+(.+)$/s.exec(t), n = /^(remove|on|off|up|down)\s+(\d+)$/.exec(t);
+      let note = "", clear = true;
+      if (m) {
+        const kind = { channel: "channel", chan: "channel", in: "page-in", out: "page-out", note: "page-note" }[m[1]];
+        note = know.add(kind, m[2]) || "";
+        if (!note) { saveKnow(); syncText(); } else clear = false;
+      } else if (n) {
+        const i = Number(n[2]) - 1, ok = { remove: () => know.remove(i), on: () => (know.mine()[i]?.on === false ? know.toggle(i) : !!know.mine()[i]), off: () => (know.mine()[i]?.on !== false ? know.toggle(i) : !!know.mine()[i]), up: () => know.move(i, -1), down: () => know.move(i, 1) }[n[1]]();
+        note = ok ? "" : "No pattern " + n[2];
+        if (ok) saveKnow();
+      } else if (t === "list") {
+        note = know.mine().map((p, i) => (i + 1) + (p.on ? " " : " (off) ") + p.kind + " " + (p.template || p.re)).join("  |  ") || "No patterns of your own yet";
+      } else if (/^test\s+/.test(t)) {
+        const e2 = know.explain(t.replace(/^test\s+/, ""), ctxl()), r = e2.result;
+        note = r ? "Classified: " + r.kind + (r.channel ? ", channel " + r.channel : "") + (r.sender ? ", from " + r.sender : "") + (r.recipient ? ", to " + r.recipient : "") + ', text "' + r.text + '", matched ' + r.by + " (" + r.source + ")"
+          : "No pattern matches (" + e2.tried.length + " tried)";
+        clear = false;
+      } else if (/^learn\b/.test(t)) {
+        const arg = t.replace(/^learn\s*/, ""), un = know.unsorted();
+        const line = /^\d+$/.test(arg) ? un[Number(arg) - 1] : arg;
+        const got = line ? know.learn(line) : null;
+        if (!got) note = line ? "No pattern can be made from that line" : "Say: learn <a sample line>, or learn <n> from the unsorted list";
+        else { note = know.add(got.kind, got.template) || "Learned " + got.kind + ": " + got.template; if (!/^[A-Z]/.test(note) || /^Learned/.test(note)) { saveKnow(); syncText(); } }
+      } else if (t === "unsorted") {
+        note = know.unsorted().map((l, i) => (i + 1) + " " + l).join("  |  ") || "Nothing unsorted";
+        clear = false;
+      } else if (t === "export") {
+        find("pat").set({ value: know.exportJson() }); clear = false; note = "Copy this JSON; import <json> brings it back";
+      } else if (/^import\s+/.test(t)) {
+        note = know.importJson(t.replace(/^import\s+/, "")) || "Imported";
+        if (note === "Imported") { saveKnow(); syncText(); }
+      } else if (/^mode\s+/.test(t)) {
+        const md = t.replace(/^mode\s+/, "");
+        note = know.setMode(md) ? "Text matching: " + md : "Modes: " + MODES.join(", ");
+        saveKnow(); syncText();
+      } else if (t) note = "Say: channel|in|out <template>, test <line>, learn <line|n>, unsorted, list, remove <n>, export, import <json>, mode <m>";
+      if (clear) find("pat").set({ value: "" });
+      say(note);
       fill();
     });
     return layout;
   }
 
-  // The page channel sends "page <to>=<text>": to is the To: box, else the last person who paged us.
+  const knownChannels = () => new Set(chat.channels().flatMap((ch) => [ch.name, ch.caption]));
+
+  // The page channel sends "page <to>=<text>": to is the To: box, else the selected person, else the last person who paged us.
   function sendPage(name, command, text, say) {
-    const to = pageTo || lastPager(chat.all());
+    const to = pageTo || th.to(thThread) || lastPager(chat.all());
     if (!to) { problems.set(name, "Who to? Type a name in the To: box"); say.set({ value: text }); fill(); return; }
     try {
       api.send(pageLine(command, to, text));
@@ -162,33 +323,59 @@ export function start(api) {
     fill();
   }
 
-  // The page trigger exists while capture is on (the player's choice, else the game being a MUSH-family one).
-  function syncPages() {
-    const want = pages.enabled(chat.page());
+  // The text trigger exists while text matching is on: the player's mode, else standard until the game sends chat itself.
+  function syncText() {
+    const want = know.wants(oobChat);
     if (want && pageTrigger === null) {
       try {
-        pageTrigger = wpmu.triggers.add({ pattern: "pages|whisper|From afar|Long distance|You paged", style: "regex", fn: onPageLine });
-      } catch (e) { api.log("warn", "pages cannot be captured from text: " + e); }
+        pageTrigger = wpmu.triggers.add({ pattern: "\\S", style: "regex", fn: onTextLine });
+      } catch (e) { api.log("warn", "chat cannot be recognised in text: " + e); }
     } else if (!want && pageTrigger !== null) {
       wpmu.triggers.remove(pageTrigger);
       pageTrigger = null;
     }
   }
 
-  function onPageLine() {
-    const raw = String(wpmu.line.text()), text = stripAnsi(raw).replace(/[\r\n]+$/, "");
-    const now = Date.now(), got = pages.match(text, now);
-    if (!got || !got.text) return;
-    if (dedupe.double("text", got.text, now)) { if (chat.hidden("tell")) wpmu.line.gag(); return; }
-    const out = got.dir === "out";
-    const item = { t: now, c: "tell", f: out ? "" : got.from, x: text, d: out ? "out" : "in", n: out ? got.to : got.from };
+  function onTextLine() {
+    const raw = String(wpmu.line.text());
+    const now = Date.now(), got = know.classify(raw, { family, known: knownChannels(), oob: oobChat, now });
+    if (!got) return;
+    const text = got.line;
+    // OOB data is exact and wins: a line that is also delivered as OOB (before or after) is kept once
+    if (dedupe.double("text", got.text || text, now) || dedupe.double("text", text, now)) {
+      if (got.kind === "channel" ? chat.hidden(got.channel) : chat.hidden("tell")) wpmu.line.gag();
+      return;
+    }
     const runs = fitRuns(ansiRuns(raw), text);
+    let item;
+    if (got.kind === "channel") item = { t: now, c: got.channel || "chat", f: got.sender || "", x: text };
+    else {
+      const out = got.kind === "page-out", note = got.kind === "page-note";
+      if (got.alias) th.learnAlias(got.sender, got.alias);
+      item = { t: now, c: "tell", f: out || note ? "" : th.person(got.sender || ""), x: text, d: out ? "out" : note ? "note" : "in",
+        n: out || note ? got.recipient || "" : th.person(got.sender || "") };
+      if (got.others) item.g = got.others;
+      if (out && got.recipient) item.n = got.recipient;
+      if (!item.n) item.n = got.sender || got.recipient || "";
+    }
     if (runs) item.r = runs;
-    if (!chat.add(item, pops.has("tell"))) return;
-    if (chat.hidden("tell")) wpmu.line.gag();   // the line is exactly the captured one
+    item.s = "t";   // recognised from plain text: an OOB copy that arrives later replaces it
+    if (!chat.add(item, pops.has(item.c))) return;
+    if (item.c === DM) pageArrived(item, now);
+    else if (strip.activity(item.c, now, { muted: chat.muted(item.c), ...ctx() })) saveStrip();
+    if (item.c === DM) chat.evidence(text);
+    if (chat.hidden(item.c)) wpmu.line.gag();   // the line is exactly the captured one
     live = true;
     render();
     save();
+  }
+
+  // A page (or tell) joined a thread: the person's thread is unread, comes forward if it was behind More, and the tab does too.
+  function pageArrived(item, now) {
+    const key = th.note(item);
+    if (key && item.d !== "out") th.arrived(key, true);
+    if (key && tstrip.activity(key, now, { muted: false, selected: thThread, unreadOf: (k) => th.unread(k) })) saveStrip();
+    if (strip.activity(DM, now, { muted: chat.muted(DM), ...ctx() })) saveStrip();
   }
 
   function popOut(name) {
@@ -224,13 +411,21 @@ export function start(api) {
   function open() {
     const layout = load("chat", "Chat", () => chat.selected);
     const at = (id) => layout.root.find("chat:" + id);
-    at("mute").on("click", () => { if (chat.selected === ALL) return; chat.toggleMute(chat.selected); save(); paintTabs(); fill(); });
-    at("popout").on("click", () => { if (chat.selected !== ALL) popOut(chat.selected); });
-    at("talk").on("click", () => { const n = chat.selected; if (n === ALL) return; if (!editing.delete(n)) editing.add(n); fill(); });
-    at("hide").on("click", () => { if (chat.selected === ALL) return; chat.toggleHidden(chat.selected); save(); fill(); syncGag(); });
-    ui = { layout, tabs: at("tabs"), tabKey: "", pills: new Map() };
+    const act = (fn) => () => { if (chat.selected === ALL) return; menuOpen = false; fn(chat.selected); };
+    at("menu").on("click", () => { menuOpen = !menuOpen; fill(); });
+    at("mute").on("click", act(() => { chat.toggleMute(chat.selected); save(); paintTabs(); fill(); }));
+    at("popout").on("click", act((n) => popOut(n)));
+    at("talk").on("click", act((n) => { if (!editing.delete(n)) editing.add(n); fill(); }));
+    at("hide").on("click", act((n) => { chat.toggleHidden(n); save(); fill(); syncGag(); }));
+    at("fav").on("click", act((n) => { strip.toggleFav(n, ctx()); saveStrip(); paintTabs(); fill(); }));
+    at("matching").on("click", () => { menuOpen = false; matchOpen = !matchOpen; fill(); });
+    at("tabsize").on("click", () => { menuOpen = false; strip.setSize(strip.size >= 8 ? 3 : strip.size + 1); saveStrip(); if (ui) ui.tabKey = ""; paintTabs(); fill(); });
+    const finder = at("find");
+    finder.on("change", (e) => { query = String(e && e.value !== undefined && typeof e.value !== "object" ? e.value : ""); paintPicker(); fill(); });
+    finder.on("submit", () => { const first = pick(chat, strip, query, Date.now())[0]; if (first) select(first.name); });
+    ui = { layout, tabs: at("tabs"), threads: at("threads"), thKey: "", thPills: new Map(), plist: at("plist"), tabKey: "", pills: new Map(), pickKey: "", pickNone: false };
     paintTabs();
-    const win = cairn.wm.window({ id: "waypoint-chat", title: "Chat", role: "chat", surface: "dock", dock: "right", size: { w: "30%", h: "45%" } }, layout.root);
+    const win = cairn.wm.window({ id: "waypoint-chat", title: "Chat", role: "chat", surface: "dock", dock: "right", size: { w: "30%", h: "55%" } }, layout.root);
     ui.win = win;
     win.on("close", () => { if (ui && ui.win === win) { ui.layout.dispose?.(); ui = null; dismissed = true; syncGag(); } });
     fill();
@@ -268,9 +463,15 @@ export function start(api) {
     const item = { t: Date.now(), c: m.channel, f: m.from || "", x: text };
     const runs = fitRuns(ansiRuns(raw), text);   // the colours, kept only when there are any
     if (runs) item.r = runs;
-    if (m.channel === "tell" && !chat.page()) learnKind();
-    if (m.channel === "tell" && dedupe.double("gmcp", text, Date.now())) return;   // the same page came as a text line   // the game's kind may settle after the first lines
+    if (m.channel === "tell" && !chat.page()) learnKind();   // the game's kind may settle after the first lines
+    if (!oobChat) { oobChat = true; syncText(); }            // the game sends chat itself: standard text matching steps aside
+    if (dedupe.double("gmcp", text, item.t)) {               // the same message came as a text line: the exact OOB copy replaces it
+      if (chat.upgrade(item)) { render(); save(); }
+      return;
+    }
     if (!chat.add(item, pops.has(m.channel))) return;
+    if (m.channel === DM) { if (chat.evidence(text)) { paintTabs(); fill(); } pageArrived(item, item.t); }
+    if (strip.activity(m.channel, item.t, { muted: chat.muted(m.channel), ...ctx() })) saveStrip(); else if (chat.unread(m.channel)) saveStrip();
     if (chat.hidden(m.channel) && trigger !== null) gate.expect(text, item.t);
     live = true;
     render();
@@ -282,7 +483,15 @@ export function start(api) {
   function learnKind() {
     try {
       const got = wpmu.session.gameType();
-      const set = (g) => { if (chat.setPage(!!g && g.family === "mush")) { paintTabs(); fill(); } syncPages(); };
+      // the game's own type (detected or set by the player) decides; a type that cannot be told leaves it to the text
+      const set = (g) => {
+        if (g && g.family) {
+          family = g.family === "mush" ? "mush" : "mud";
+          chat.setDm((table.families[family] || {}).dmCommand || "");
+          if (chat.setPage(family === "mush", true)) { paintTabs(); fill(); }
+        }
+        syncText();
+      };
       if (got && typeof got.then === "function") got.then(set, () => {}); else set(got);
     } catch (e) { /* no gameType: "tell" stays */ }
   }
@@ -297,11 +506,16 @@ export function start(api) {
     render();
   });
 
-  Promise.resolve(wpmu.store.kv.get(PAGES_KEY)).then((saved) => { pages = createPages(saved); syncPages(); fill(); },
-    (e) => api.log("warn", "page patterns not available: " + e));
+  Promise.resolve(wpmu.store.kv.get(KNOW_KEY)).then((saved) => { know = createKnowledge(table, saved); syncText(); fill(); },
+    (e) => api.log("warn", "text matching not available: " + e));
+
+  Promise.resolve(wpmu.store.kv.get(STRIP_KEY)).then((saved) => { strip.restore(saved); if (ui) { ui.tabKey = ""; paintTabs(); fill(); } }, () => {});
+  Promise.resolve(wpmu.store.kv.get(THREADS_KEY)).then((saved) => { th.restore(saved); if (saved && saved.strip) tstrip.restore(saved.strip); if (ui) { ui.thKey = ""; paintTabs(); fill(); } }, () => {});
 
   Promise.resolve(wpmu.store.kv.get(KEY)).then((saved) => {
     chat.restore(saved, Date.now());
+    // first run with history: the direct messages, then the channels with the most messages
+    if (!strip.hasState()) strip.seed(chat.counts());
     loaded = true;
     if (dirty) save();
     // after a reload the window comes back with what was said before (the channels and lines kept above),

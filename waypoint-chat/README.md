@@ -61,3 +61,40 @@ tools/studio-preview.sh          # a copy that Studio's Run panel can open (see 
 
 - A pop-out is a window inside the client; OS windows for packages are a platform hook still to come.
 - In wpmu the line to speak on is drawn, but typing into a package's input needs wpmu work. No text-pattern fallback for games without GMCP chat.
+
+## The channel strip and Pages threads (0.2.5)
+
+The window is laid out top down: a strip of a few channel tabs (All, favourites, the ones used or active most recently; five
+by default, settable from the channel menu), the channel's name with a menu button (mute, own window, hide from main text,
+talk-here command, favourite, text matching, how many tabs), the log taking all the spare height, and the composer at the
+bottom. Every other channel is behind **More (N)**: a searchable list with unread counts and last activity, a star to make
+a favourite and a mute switch. A channel that speaks while it is not a tab takes the least recently used slot (marked
+"new"); unread pages always come forward. Keys: Ctrl/Cmd+1..9, Alt+Left/Right, and `/` for More. Favourites, recents and the
+size are saved per world (`chat.strip`).
+
+The direct-message tab is **Pages** in MUSH-family games (CobraMUSH, PennMUSH, TinyMUSH, TinyMUX, RhostMUSH) and **Tell**
+elsewhere, from the world's game type (detected or set by the player); with no game type the text decides ("X pages:" or
+"X tells you"). Its id stays `tell` so saved data survives. Under it, one thread per person (a group conversation per set of
+people), most recent first, with unread badges; "Nveid (Nv)" and "Nv" are one person; replies go to the selected person.
+
+### Chat in plain text (worlds without OOB chat)
+
+OOB (GMCP Comm.Channel) is exact and always wins: a text line that also arrives as OOB is kept once, as the OOB copy.
+For worlds without it, `data/chat-families.json` is the baked knowledge: families of regexes with named groups
+(`channel`, `sender`, `text`, `recipient`, `others`, `alias`, `title`, `event`) and a kind (`channel`, `page-in`, `page-out`,
+`page-note`). Add a family or pattern there; no code changes. Formats covered:
+
+| Family | Channel lines | Pages and tells |
+| --- | --- | --- |
+| mush | `<Chan> Name says, "t"`, `<Chan> [Title] Name says,...`, `<Chan> Name poses`, `<Chan> Name has joined/left this channel.`, `[Chan] Name says, "t"` (TinyMUX, TinyMUSH, Rhost), `@cemit` forms, and `<X> ...`, `[X] ...`, `X: ...` only when X is a known channel | `Name pages: t`, `Nveid (Nv) pages: t`, `From afar, Name pages: t`, `Name pages you and A: t`, `You paged A, B with 't'`, `Long distance to Name: t`, `Long distance, Name poses`, whispers in and out, `Name is not connected.`, away/idle/not accepting replies |
+| mud | `[Chan] Name: t`, `Name (Chan): t`, `Name gossips, 't'`, `Name tells the group, 't'`, `You gossip, 't'` | `Name tells you: t`, `You tell Name: t`, `You told Name 't'`, `Name whispers to you, 't'` |
+
+Colour codes (ANSI, `%x`), timestamps and trailing blanks are looked through.
+
+Setting (channel menu, "Text matching"): **auto** (standard for the game type, off once the game sends chat itself),
+**standard**, **both** (standard + my patterns), **mine**, **off**. "My patterns" are edited in the box shown on the Pages tab
+once Text matching is open: `channel|in|out|note <template or regex>` (a template is like `<{channel}> {sender} says, "{text}"`),
+`test <line>` (what a line is and which pattern matched), `learn <line|n>` (make a pattern from a sample or from the
+`unsorted` list of lines that looked like chat and matched nothing), `list`, `remove|on|off|up|down <n>`, `export`,
+`import <json>`, `mode <m>`. Patterns are checked: length, no back references, no repeated group that repeats inside, and a
+timing probe. Saved per world (`chat.know`).

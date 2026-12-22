@@ -175,6 +175,7 @@ func TestWaypointChatInEngine(t *testing.T) {
 	}
 
 	// mute takes it out of All
+	g.click("chat:menu")
 	g.click("chat:mute")
 	g.wait(`text="Gossip (muted)"`, `text="Unmute"`)
 	g.click("tab:*")
@@ -186,16 +187,19 @@ func TestWaypointChatInEngine(t *testing.T) {
 
 	// its own window
 	g.click("tab:newbie")
+	g.click("chat:menu")
 	g.click("chat:popout")
 	s = g.wait(`text="Close its window"`)
 	if n := strings.Count(s, "where is the shop?"); n != 2 {
 		t.Fatalf("the channel's window: %d copies, want 2:\n%s", n, s)
 	}
+	g.click("chat:menu")
 	g.click("chat:popout")
 	g.wait(`text="Own window"`)
 
 	// hide from the main text: only the exact line of a message, once
 	g.line("Tove asks: before hiding is on")
+	g.click("chat:menu")
 	g.click("chat:hide")
 	g.wait(`text="Show in main text"`)
 	g.say("newbie", "Tove asks: is this hidden?")
@@ -397,11 +401,11 @@ func TestWaypointChatCells(t *testing.T) {
 
 const chatCells = `╭─ Chat ───────────────────────────────╮
 │  All   Newbie   Gossip   Guild       │
-│                                      │
 │ 00:00 Gossip Gorrik: Heard wolves    │
 │       are loose.                     │
 │ 00:00 Guild Maeve: Hold on, Brenna   │
 │       is with you.                   │
+│                                      │
 │                                      │
 │                                      │
 │                                      │
