@@ -44,7 +44,7 @@
       "reason": "To walk through an exit or look at an item when you click it"
     },
     {
-      "name": "ui:bar",
+      "name": "waypointmu-engine/ui:bar",
       "reason": "To put the room's exits as buttons above the input line"
     }
   ],
