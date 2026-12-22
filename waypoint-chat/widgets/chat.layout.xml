@@ -34,8 +34,14 @@
         <button id="reset" text="Clear my patterns"/>
       </hbox>
       <input id="pat" style="say" placeholder="{@Chat:pages.hint}" show-if="{@Chat:pages.show}"/>
-      <input id="to" style="say" placeholder="{@Chat:pages.tohint}" show-if="{@Chat:pages.show}"/>
       <label id="why" style="dim" text="{@Chat:say.why}" show-if="{@Chat:say.note}"/>
+      <hbox id="torow" style="actions" show-if="{@Chat:to.show}">
+        <label id="tolabel" style="dim" text="To:"/>
+        <hbox id="tochips" style="actions"/>
+        <input id="toin" style="say" weight="1" placeholder="{@Chat:to.hint}"/>
+        <button id="reply" text="Reply" tip="Reply to the last page (Ctrl+R)" show-if="{@Chat:to.canreply}"/>
+      </hbox>
+      <hbox id="tosug" style="actions" show-if="{@Chat:to.sugshow}"/>
       <input id="how" style="say" placeholder="{@Chat:how.hint}" show-if="{@Chat:how.show}"/>
       <input id="say" style="say" placeholder="{@Chat:say.hint}" show-if="{@Chat:say.show}"/>
     </vbox>

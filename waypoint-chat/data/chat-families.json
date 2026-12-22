@@ -159,8 +159,15 @@
      "kind": "page-note",
      "re": "^(?:Away|Idle) message from (?<recipient>{{NAME}}): (?<text>.*)$",
      "note": "Away message from Bob: at lunch"
+    },
+    {
+     "id": "note-unknown",
+     "kind": "page-note",
+     "re": "^(?:I don't recogni[sz]e that name|Unknown player|Who\\?|I don't know who you mean)[.!]?(?<text>)$",
+     "note": "I don't recognize that name."
     }
-   ]
+   ],
+   "multiPage": true
   },
   "mud": {
    "label": "MUD families: tell, say and the usual channel verbs",
@@ -244,8 +251,15 @@
      "kind": "page-note",
      "re": "^(?<recipient>{{NAME}}) is not (?:here|online|playing)\\.?$",
      "note": "Bob is not here."
+    },
+    {
+     "id": "mud-unknown",
+     "kind": "page-note",
+     "re": "^(?:No one by that name|They aren't here|You don't see anyone called [^.]*|Tell whom\\?)[.!]?(?<text>)$",
+     "note": "No one by that name."
     }
-   ]
+   ],
+   "multiPage": false
   }
  }
 }

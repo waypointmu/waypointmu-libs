@@ -9,6 +9,7 @@ import { createStrip, pick, ago, DM } from "./strip.js";
 import { createThreads } from "./threads.js";
 import { createKnowledge, MODES } from "./knowledge.js";
 import { createDedupe, pageLine, lastPager } from "./pages.js";
+import { parseTo, addNames, suggest, build, prefill } from "./recipients.js";
 
 const KEY = "chat";
 const STRIP_KEY = "chat.strip";
@@ -22,7 +23,7 @@ export function start(api) {
   const gate = createGate();
   const th = createThreads();                        // the Pages tab by person
   const tstrip = createStrip({ favs: [], keep: null }); // which threads are tabs under the Pages tab
-  let thThread = ALL, pickerKind = "channels", matchOpen = false;
+  let toList = [], toSug = [], toBad = new Set(), lastSent = [], thThread = ALL, pickerKind = "channels", matchOpen = false;
   let family = "", oobChat = false;                 // the game's family ("mush", "mud" or ""), and whether the game sends chat as OOB
   let table = { families: {} };
   try { table = JSON.parse(api.read("data/chat-families.json")); } catch (e) { api.log("warn", "chat families not read: " + e); }
@@ -56,7 +57,8 @@ export function start(api) {
 
   const tOnly = () => (thThread !== ALL ? (it) => it.c !== "tell" || th.itemKey(it) === thThread : null);
   const opts = (name) => ({ problem: problems.get(name), editing: editing.has(name), pages: know, to: pageTo, matchOpen,
-    thread: name === DM ? thThread : "", threadTo: name === DM ? th.to(thThread) : "", only: name === DM ? tOnly() : null });
+    thread: name === DM ? thThread : "", threadTo: name === DM ? th.to(thThread) : "", only: name === DM ? tOnly() : null,
+    recipients: name === DM ? toList : null, canReply: name === DM && !!lastPager(chat.all()), sugShow: name === DM && toSug.length > 0 });
   const ctx = () => ({ selected: chat.selected, unreadOf: (n) => chat.unread(n) });
 
   function saveStrip() {
@@ -156,8 +158,15 @@ export function start(api) {
     }
   }
 
+  // On a person's thread To is that person; on All pages it is the most recent partner, so a reply is one keystroke away.
+  function setTo(k) {
+    toList = k === ALL ? prefill(th.list(chat.all())) : th.to(k).split(", ").filter(Boolean);
+    toBad.clear(); toSug = [];
+  }
+
   function selectThread(k) {
     th.select(k); thThread = k;
+    setTo(k);
     tstrip.choose(k, Date.now(), { selected: k, unreadOf: (x) => th.unread(x) });
     pickerOpen = false; menuOpen = false;
     saveStrip(); paintTabs(); fill();
@@ -171,6 +180,7 @@ export function start(api) {
     const rows = threads
       ? th.list(chat.all()).filter((t) => words.every((w) => t.title.toLowerCase().includes(w)))
         .map((t) => ({ name: t.key, caption: t.title, fav: tstrip.isFav(t.key), unread: t.unread, muted: false, ago: ago(t.last, now) }))
+        .sort((a, b) => Number(b.fav) - Number(a.fav))
       : pick(chat, strip, query, now);
     const key = JSON.stringify(rows);
     if (key === ui.pickKey) return;
@@ -209,6 +219,7 @@ export function start(api) {
   function select(name) {
     chat.select(name);
     strip.choose(name, Date.now(), ctx());
+    if (name === DM && !toList.length) setTo(thThread);
     menuOpen = false; pickerOpen = false;
     saveStrip();
     paintTabs();
@@ -257,7 +268,40 @@ export function start(api) {
     find("capture").on("click", () => { know.setMode(MODES[(MODES.indexOf(know.mode()) + 1) % MODES.length]); saveKnow(); syncText(); fill(); });
     find("reset").on("click", () => { know.clear(); problems.delete("tell"); saveKnow(); fill(); });
     const field = (e) => String(e && e.value !== undefined && typeof e.value !== "object" ? e.value : "").trim();
-    find("to").on("submit", (e) => { pageTo = field(e); find("to").set({ value: "" }); fill(); });
+    const toin = find("toin");
+    const sources = () => [th.list(chat.all()).flatMap((t) => t.title.split(", ")), tstrip.favourites().flatMap((k) => th.to(k).split(", ")),
+      chat.all().filter((it) => it.c === "tell" && it.n).map((it) => it.n).reverse()];
+    // choosing the people also picks (or starts) that person's thread; any name is taken as typed
+    const keyThread = () => { if (toList.length) { const names = toList.map((n) => th.person(n)); const key = th.keyOf(names); th.note({ n: names.join(", "), d: "out" }); th.select(key); thThread = key; } };
+    const paintTo = () => {
+      const box = find("tochips"), sug = find("tosug");
+      box.clear();
+      toList.forEach((n, i) => {
+        const bad = toBad.has(n.toLowerCase());
+        const b = cairn.Button({ id: "tochip:" + i, text: (bad ? "⚠ " : "") + n + " ×", role: "quiet", tip: bad ? "The game did not take " + n + ". Click to remove" : "Remove " + n });
+        b.on("click", () => { toList = toList.filter((_, j) => j !== i); toBad.delete(n.toLowerCase()); toSug = []; paintTo(); fill(); });
+        box.add(b);
+      });
+      sug.clear();
+      toSug.forEach((n, i) => {
+        const b = cairn.Button({ id: "tosug:" + i, text: n, role: "quiet", tip: "Add " + n });
+        b.on("click", () => { toList = addNames(toList, [n]); toSug = []; toin.set({ value: "" }); keyThread(); paintTo(); fill(); });
+        sug.add(b);
+      });
+    };
+    toin.on("change", (e) => {
+      const typed = field(e);
+      if (/,\s*$/.test(typed)) { toList = addNames(toList, parseTo(typed)); toin.set({ value: "" }); toSug = []; keyThread(); }
+      else toSug = suggest(typed, sources(), toList);
+      paintTo(); fill();
+    });
+    toin.on("submit", (e) => {
+      toList = addNames(toList, parseTo(field(e)));   // exactly what was typed
+      toin.set({ value: "" }); toSug = []; keyThread(); paintTo(); fill();
+    });
+    find("reply").on("click", () => { const who = lastPager(chat.all()); if (who) { toList = [th.person(who)]; toBad.clear(); toSug = []; keyThread(); paintTo(); fill(); } });
+    chipsRepaint = paintTo;
+    paintTo();
     find("pat").on("submit", (e) => {
       const t = field(e);
       const say = (note) => { if (note) problems.set("tell", note); else problems.delete("tell"); };
@@ -305,21 +349,29 @@ export function start(api) {
     return layout;
   }
 
+  let chipsRepaint = () => {};
   const knownChannels = () => new Set(chat.channels().flatMap((ch) => [ch.name, ch.caption]));
 
-  // The page channel sends "page <to>=<text>": to is the To: box, else the selected person, else the last person who paged us.
+  // The page channel sends with the family's command to the To: names (the selected thread's people when none are set).
   function sendPage(name, command, text, say) {
-    const to = pageTo || th.to(thThread) || lastPager(chat.all());
-    if (!to) { problems.set(name, "Who to? Type a name in the To: box"); say.set({ value: text }); fill(); return; }
+    const names = toList.length ? toList : th.to(thThread).split(", ").filter(Boolean);
+    if (!names.length) { problems.set(name, "Who to? Add a name in To:"); say.set({ value: text }); fill(); return; }
     try {
-      api.send(pageLine(command, to, text));
+      for (const line of build(command, names, text, !!(table.families[family] || {}).multiPage)) api.send(line);
       say.set({ value: "" });
       problems.delete(name);
+      lastSent = names; toBad.clear();
+      if (!toList.length) toList = names;
+      const people = names.map((n) => th.person(n));
+      th.note({ n: people.join(", "), d: "out" });
+      th.select(th.keyOf(people)); thThread = th.keyOf(people);   // the people chosen are a thread, kept for quick replies
     } catch (err) {
       api.log("warn", "not sent: " + err);
       problems.set(name, "Not sent: " + (err && err.message ? err.message : err));
       say.set({ value: text });
     }
+    paintTabs();
+    chipsRepaint();
     fill();
   }
 
@@ -353,7 +405,7 @@ export function start(api) {
       const out = got.kind === "page-out", note = got.kind === "page-note";
       if (got.alias) th.learnAlias(got.sender, got.alias);
       item = { t: now, c: "tell", f: out || note ? "" : th.person(got.sender || ""), x: text, d: out ? "out" : note ? "note" : "in",
-        n: out || note ? got.recipient || "" : th.person(got.sender || "") };
+        n: out ? got.recipient || "" : note ? got.recipient || lastSent.join(", ") : th.person(got.sender || "") };
       if (got.others) item.g = got.others;
       if (out && got.recipient) item.n = got.recipient;
       if (!item.n) item.n = got.sender || got.recipient || "";
@@ -361,6 +413,7 @@ export function start(api) {
     if (runs) item.r = runs;
     item.s = "t";   // recognised from plain text: an OOB copy that arrives later replaces it
     if (!chat.add(item, pops.has(item.c))) return;
+    if (item.c === DM && item.d === "note") { for (const n of (got.recipient ? [got.recipient] : lastSent)) if (!/is (?:away|idle)/.test(text)) toBad.add(n.toLowerCase()); chipsRepaint(); }
     if (item.c === DM) pageArrived(item, now);
     else if (strip.activity(item.c, now, { muted: chat.muted(item.c), ...ctx() })) saveStrip();
     if (item.c === DM) chat.evidence(text);
@@ -372,6 +425,7 @@ export function start(api) {
 
   // A page (or tell) joined a thread: the person's thread is unread, comes forward if it was behind More, and the tab does too.
   function pageArrived(item, now) {
+    if (!toList.length) { setTo(thThread === ALL ? ALL : thThread); chipsRepaint(); }
     const key = th.note(item);
     if (key && item.d !== "out") th.arrived(key, true);
     if (key && tstrip.activity(key, now, { muted: false, selected: thThread, unreadOf: (k) => th.unread(k) })) saveStrip();
