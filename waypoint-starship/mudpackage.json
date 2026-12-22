@@ -2,7 +2,7 @@
   "format": 1,
   "id": "waypointmu/waypoint-starship",
   "kind": "world",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "title": "Waypoint Starship",
   "description": "A starship automapper demo: deck plans that map themselves across five decks as you walk the ISV Meridian, with a starship tile pack and red alert lighting.",
   "publisher": { "name": "waypointmu" },
@@ -13,13 +13,13 @@
     { "platform": "waypointmu-engine", "versions": "*", "sandbox": "enforced" }
   ],
   "requires": [
-    { "id": "waypointmu/layout-core", "version": "^0.1.0" }
+    { "id": "waypointmu/layout-core", "version": "^0.1.4" }
   ],
   "permissions": [
     { "name": "input", "reason": "the /ship commands: look at another deck, switch red alert lighting" }
   ],
   "entries": [
     { "lang": "js", "file": "main.js", "priority": 1,
-      "libraries": [ { "id": "layout-core", "version": "^0.1" } ] }
+      "libraries": [ { "id": "cairn", "version": "^0.9.9" }, { "id": "layout-core", "version": "^0.1.4" } ] }
   ]
 }

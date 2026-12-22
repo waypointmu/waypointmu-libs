@@ -3,11 +3,12 @@
 // Room.Info (read through layout-core); alert state, sealed bulkheads and a suggested route come
 // from Ship.Status. The window is the client's mapview with the starship tile pack.
 
-import { createStore } from "layout-core";
+import * as cairn from "cairn";
+import { cairnHost, createStore } from "layout-core";
 import { deckLabel, sceneOf, markersOf, sealKey } from "./lib/deck.js";
 
 export function start(api) {
-  const raw = wpmu.ui._raw;
+  const raw = cairn.raw();
   const warn = (e) => api.log("warn", `waypoint-starship: ${e && e.stack ? `${e}\n${e.stack}` : e}`);
   const safe = (fn) => (...a) => { try { return fn(...a); } catch (e) { warn(e); return undefined; } };
 
@@ -137,7 +138,7 @@ export function start(api) {
   function onShip(...args) {
     // the event names the path as the game spelled it
     const full = args.find((a) => typeof a === "string" && /^gmcp\./.test(a));
-    const s = wpmu.gmcp.get(full ? full.slice(5) : "Ship.Status");
+    const s = cairn.gmcp.get(full ? full.slice(5) : "Ship.Status");
     if (!s || typeof s !== "object") return;
     const json = JSON.stringify(s);
     if (json === shipSeen) return; // also read on a timer: keep a local red alert switch until the game speaks
@@ -167,14 +168,14 @@ export function start(api) {
   } catch (e) { warn(e); }
 
   for (const name of ["Ship", "ship", "Ship.Status", "ship.status"]) {
-    try { wpmu.gmcp.on(name, safe(onShip)); } catch (e) { warn(e); }
+    try { cairn.gmcp.on(name, safe(onShip)); } catch (e) { warn(e); }
   }
-  const store = createStore();
+  const store = createStore({ host: cairnHost(cairn) });
   store.on("room", safe(onRoom));
   for (const role of ["group", "players", "status"]) store.on(role, safe(() => { model = store.model(); if (here !== null && win) draw(false); }));
   store.start();
   model = store.model();
   safe(onShip)();
   // hosts that do not raise an event for a game's own namespace still keep it in the GMCP tree
-  try { wpmu.timer.every(400, safe(() => onShip())); } catch (e) { warn(e); }
+  try { cairn.timer.every(400, safe(() => onShip())); } catch (e) { warn(e); }
 }
