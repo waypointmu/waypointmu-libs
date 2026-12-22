@@ -1094,6 +1094,25 @@ function defaultYielder() {
 }
 var shouldYield = (role) => defaultYielder().shouldYield(role);
 var onYieldChange = (role, fn) => defaultYielder().onYieldChange(role, fn);
+// src/cairnhost.ts
+function cairnHost(cairn) {
+  const can = (a) => cairn.client.can(a);
+  const host = {
+    timer: { every: (ms, fn) => cairn.timer.every(ms, fn), cancel: (h) => cairn.timer.cancel(h) },
+    log: { warn: (text) => cairn.log("warn", text) }
+  };
+  if (can("gmcp"))
+    host.gmcp = { on: (n, fn) => cairn.gmcp.on(n, fn), get: (p) => cairn.gmcp.get(p), tree: () => cairn.gmcp.tree() };
+  if (can("msdp"))
+    host.msdp = { on: (fn) => cairn.msdp.on(fn), off: (h) => cairn.msdp.off(h), get: () => cairn.msdp.get() };
+  if (can("events"))
+    host.events = { on: (n, fn) => cairn.events.on(n, fn), off: (h) => cairn.events.off(h) };
+  if (can("store"))
+    host.store = { kv: { get: (k) => cairn.store.get(k), set: (k, v) => cairn.store.set(k, v) } };
+  if (can("worlds"))
+    host.world = { gplus: () => cairn.worlds.gplus() };
+  return host;
+}
 
 // src/index.ts
 var version = "0.1.0";
@@ -1112,6 +1131,7 @@ export {
   createYielder,
   createStore,
   createModel,
+  cairnHost,
   ansiRuns,
   ROLES,
   PROFILES,

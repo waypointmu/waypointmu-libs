@@ -18,3 +18,5 @@ export type { Store, StoreOptions } from "./store.ts";
 export { createYielder, defaultYielder, shouldYield, onYieldChange } from "./yield.ts";
 export type { Yielder } from "./yield.ts";
 export type { Host } from "./host.ts";
+export { cairnHost } from "./cairnhost.ts";
+export type { CairnLike } from "./cairnhost.ts";
