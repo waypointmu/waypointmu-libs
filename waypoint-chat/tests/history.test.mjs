@@ -198,7 +198,7 @@ test("page: a mush game's tell channel is shown as page, the id stays tell", () 
   assert.equal(c.caption("Public"), "Public");
   c.add({ t: 1, c: "tell", f: "Bram", x: "Bram pages: hi" });
   assert.match(c.lines(ALL)[0], /\[page\]/);
-  assert.equal(bindings(c, "tell", { tabbed: true }).say.why, "How do you talk on page?");
+  assert.equal(bindings(c, "tell", { tabbed: true }).say.why, "");   // a MUSH pages with "page <name>=<text>" by default
   assert.equal(bindings(c, "tell", { tabbed: true }).say.hint, "Say on page");
   assert.equal(bindings(c, "tell", { tabbed: true }).rows.length, 1);
   const d = createChat(); d.channel("tell");

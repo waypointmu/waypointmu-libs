@@ -18,6 +18,21 @@ A world package in JavaScript: the game's channels in one window, from GMCP `Com
 - On a game the engine detects as a MUSH (`wpmu.session.gameType()` family `mush`: PennMUSH, CobraMUSH, TinyMUX, ...), the
   `tell` channel is labelled **page**. Its id stays `tell`, so saved history and mutes carry over. Other games, and a
   client without the call, keep **tell**. The call needs no permission.
+- **Pages and whispers from text.** On a MUSH-family game (and as an opt-in elsewhere: the **Capture pages from text**
+  button on the page tab cycles auto / on / off, kept per world) a trigger reads ordinary game lines and files pages and
+  whispers into the same `tell` channel as GMCP tells, labelled **page**. It captures the speaker, the text and the direction
+  (incoming or outgoing: `You paged X with '...'` shows in the tab as sent), with the line's colour kept. The patterns are
+  data: seven defaults from CobraMUSH's `speech.c`/`bsd.c` (`X pages: ...`, `X (alias) pages: ...`, `From afar, X ...`,
+  `Long distance to X: ...`, `You paged X with '...'`, `X whispers: ...`, `X whispers, "..."`, `You whisper, "..." to X.`).
+  Edit them in the page tab's pattern box: `in <regex>`, `out <regex>`, `remove <n>`, `list`; **Reset page patterns**
+  restores the defaults. Each is a regex with named parts `(?<from>)`, `(?<to>)`, `(?<text>)` (`text` required), at most
+  200 characters and 12 patterns, no back references or nested repeats; only lines with a page/whisper word are tried,
+  lines over 1,000 characters are skipped and at most 40 lines a second are matched. A page that also arrives over GMCP
+  within two seconds is kept once. Pattern settings are kept per world in `wpmu.store.kv` (`chat.pages`).
+- **Replying to a page.** On a MUSH the page channel sends `page <name>=<text>` by default (elsewhere it asks how, as for
+  any channel; a command containing `<name>` has it replaced). The name is the **To:** box, else the last person who
+  paged you. With **Hide from main text** on, a captured line is removed from the main text (it is exactly the line
+  that matched).
 - Steps aside when a GMCP+ world shows its own chat (layout-core's `shouldYield("chat")`); hiding lines stops too.
 
 Permissions: `lines`, to hide those lines; `send`, for the line you speak on. It sends nothing else.

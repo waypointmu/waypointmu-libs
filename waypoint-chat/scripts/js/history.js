@@ -38,7 +38,9 @@ export function createChat(cap = 1000) {
     },
     channel,
     /** The player's own command for the channel, else the game's, else "": there is no guessing. */
-    command: (name) => own.get(name) || commands.get(name) || "",
+    command: (name) => own.get(name) || commands.get(name) || (name === "tell" && page ? "page" : ""),
+    /** The kept messages, oldest first (not a copy). */
+    all: () => items,
     /** The player's answer to "How do you talk on ...?"; an empty one goes back to the game's. */
     setOwn(name, command) {
       const c = String(command).trim();

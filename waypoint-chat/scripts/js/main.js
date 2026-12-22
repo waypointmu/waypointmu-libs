@@ -5,14 +5,19 @@ import * as cairn from "cairn";
 import { createStore, shouldYield, onYieldChange, stripAnsi, ansiRuns, supportsFor } from "layout-core";
 import { ALL, createChat, createGate, fitRuns, speak } from "./history.js";
 import { bindings, hueOf } from "./view.js";
+import { createPages, createDedupe, pageLine, lastPager } from "./pages.js";
 
 const KEY = "chat";
+const PAGES_KEY = "chat.pages";
 const CAP = 1000;
 
 export function start(api) {
   const store = createStore();
   const chat = createChat(CAP);
   const gate = createGate();
+  let pages = createPages(null);   // replaced when the saved patterns have loaded
+  const dedupe = createDedupe();
+  let pageTrigger = null, pageTo = "", pagesSaver = null;
   const pops = new Map();   // channel -> { win, layout, pkg }
   const problems = new Map(); // channel -> why the last line typed on it was not sent
   const editing = new Set();  // channels whose command the player is changing
@@ -27,6 +32,16 @@ export function start(api) {
       Promise.resolve(wpmu.store.kv.set(KEY, chat.save())).catch((e) => api.log("warn", "history not saved: " + e));
     });
   }
+
+  function savePages() {
+    if (pagesSaver !== null) return;
+    pagesSaver = wpmu.timer.after(800, () => {
+      pagesSaver = null;
+      Promise.resolve(wpmu.store.kv.set(PAGES_KEY, pages.save())).catch((e) => api.log("warn", "page patterns not saved: " + e));
+    });
+  }
+
+  const opts = (name) => ({ problem: problems.get(name), editing: editing.has(name), pages, to: pageTo });
 
   function makeTab(name, i) {
     const b = cairn.Button({ id: "tab:" + name, text: "" });
@@ -58,11 +73,11 @@ export function start(api) {
 
   function fill() {
     if (ui) {
-      cairn.layout.publish("Chat", bindings(chat, chat.selected, { tabbed: true, popped: pops.has(chat.selected), problem: problems.get(chat.selected), editing: editing.has(chat.selected) }));
+      cairn.layout.publish("Chat", bindings(chat, chat.selected, { tabbed: true, popped: pops.has(chat.selected), ...opts(chat.selected) }));
       ui.layout.refresh();
     }
     for (const [name, p] of pops) {
-      cairn.layout.publish(p.pkg, bindings(chat, name, { problem: problems.get(name), editing: editing.has(name) }));
+      cairn.layout.publish(p.pkg, bindings(chat, name, opts(name)));
       p.layout.refresh();
     }
   }
@@ -77,10 +92,10 @@ export function start(api) {
   function load(id, pkg, channel) {
     let xml = api.read("widgets/chat.layout.xml");
     if (pkg !== "Chat") xml = xml.replace('id="chat" version', 'id="' + id + '" version').split("{@Chat:").join("{@" + pkg + ":");
-    cairn.layout.publish(pkg, bindings(chat, channel(), { tabbed: pkg === "Chat" }));
+    cairn.layout.publish(pkg, bindings(chat, channel(), { tabbed: pkg === "Chat", pages, to: pageTo }));
     const layout = cairn.layout.loadSource({ xml });
     // cairn reads a button's own style as its fill, so the role is set here
-    for (const b of ["mute", "popout", "hide", "talk"]) layout.root.find(id + ":" + b).set({ role: "quiet" });
+    for (const b of ["mute", "popout", "hide", "talk", "capture", "reset"]) layout.root.find(id + ":" + b).set({ role: "quiet" });
     const how = layout.root.find(id + ":how");
     how.on("submit", (e) => {
       const name = channel();
@@ -97,6 +112,7 @@ export function start(api) {
       const text = String(e && e.value !== undefined && typeof e.value !== "object" ? e.value : "").trim();
       if (!text) return;
       const name = channel(), command = name === ALL ? "" : chat.command(name);
+      if (name === "tell" && command) return sendPage(name, command, text, say);
       // what was typed stays in the box unless it went to the game; the line above the box says why
       if (!command) { say.set({ value: text }); fill(); return; }
       try {
@@ -110,7 +126,69 @@ export function start(api) {
       }
       fill();
     });
+    const find = (n) => layout.root.find(id + ":" + n);
+    find("capture").on("click", () => { pages.setOn(pages.on() === null ? true : pages.on() ? false : null); savePages(); syncPages(); fill(); });
+    find("reset").on("click", () => { pages.reset(); problems.delete("tell"); savePages(); fill(); });
+    const field = (e) => String(e && e.value !== undefined && typeof e.value !== "object" ? e.value : "").trim();
+    find("to").on("submit", (e) => { pageTo = field(e); find("to").set({ value: "" }); fill(); });
+    find("pat").on("submit", (e) => {
+      const t = field(e), m = /^(in|out)\s+(.+)$/s.exec(t), r = /^remove\s+(\d+)$/.exec(t);
+      let note = "";
+      if (m) note = pages.add(m[1], m[2]) || "";
+      else if (r) note = pages.remove(Number(r[1]) - 1) ? "" : "No pattern " + r[1];
+      else if (t === "list") note = pages.patterns().map((p, i) => (i + 1) + " " + p.dir + " " + p.re).join("  |  ");
+      else if (t) note = "Say: in <regex>, out <regex>, remove <n> or list";
+      if (m || r) savePages();
+      if (m || r || t === "list") find("pat").set({ value: "" });
+      if (note) problems.set("tell", note); else problems.delete("tell");
+      fill();
+    });
     return layout;
+  }
+
+  // The page channel sends "page <to>=<text>": to is the To: box, else the last person who paged us.
+  function sendPage(name, command, text, say) {
+    const to = pageTo || lastPager(chat.all());
+    if (!to) { problems.set(name, "Who to? Type a name in the To: box"); say.set({ value: text }); fill(); return; }
+    try {
+      api.send(pageLine(command, to, text));
+      say.set({ value: "" });
+      problems.delete(name);
+    } catch (err) {
+      api.log("warn", "not sent: " + err);
+      problems.set(name, "Not sent: " + (err && err.message ? err.message : err));
+      say.set({ value: text });
+    }
+    fill();
+  }
+
+  // The page trigger exists while capture is on (the player's choice, else the game being a MUSH-family one).
+  function syncPages() {
+    const want = pages.enabled(chat.page());
+    if (want && pageTrigger === null) {
+      try {
+        pageTrigger = wpmu.triggers.add({ pattern: "pages|whisper|From afar|Long distance|You paged", style: "regex", fn: onPageLine });
+      } catch (e) { api.log("warn", "pages cannot be captured from text: " + e); }
+    } else if (!want && pageTrigger !== null) {
+      wpmu.triggers.remove(pageTrigger);
+      pageTrigger = null;
+    }
+  }
+
+  function onPageLine() {
+    const raw = String(wpmu.line.text()), text = stripAnsi(raw).replace(/[\r\n]+$/, "");
+    const now = Date.now(), got = pages.match(text, now);
+    if (!got || !got.text) return;
+    if (dedupe.double("text", got.text, now)) { if (chat.hidden("tell")) wpmu.line.gag(); return; }
+    const out = got.dir === "out";
+    const item = { t: now, c: "tell", f: out ? "" : got.from, x: text, d: out ? "out" : "in", n: out ? got.to : got.from };
+    const runs = fitRuns(ansiRuns(raw), text);
+    if (runs) item.r = runs;
+    if (!chat.add(item, pops.has("tell"))) return;
+    if (chat.hidden("tell")) wpmu.line.gag();   // the line is exactly the captured one
+    live = true;
+    render();
+    save();
   }
 
   function popOut(name) {
@@ -190,7 +268,8 @@ export function start(api) {
     const item = { t: Date.now(), c: m.channel, f: m.from || "", x: text };
     const runs = fitRuns(ansiRuns(raw), text);   // the colours, kept only when there are any
     if (runs) item.r = runs;
-    if (m.channel === "tell" && !chat.page()) learnKind();   // the game's kind may settle after the first lines
+    if (m.channel === "tell" && !chat.page()) learnKind();
+    if (m.channel === "tell" && dedupe.double("gmcp", text, Date.now())) return;   // the same page came as a text line   // the game's kind may settle after the first lines
     if (!chat.add(item, pops.has(m.channel))) return;
     if (chat.hidden(m.channel) && trigger !== null) gate.expect(text, item.t);
     live = true;
@@ -203,7 +282,7 @@ export function start(api) {
   function learnKind() {
     try {
       const got = wpmu.session.gameType();
-      const set = (g) => { if (chat.setPage(!!g && g.family === "mush")) { paintTabs(); fill(); } };
+      const set = (g) => { if (chat.setPage(!!g && g.family === "mush")) { paintTabs(); fill(); } syncPages(); };
       if (got && typeof got.then === "function") got.then(set, () => {}); else set(got);
     } catch (e) { /* no gameType: "tell" stays */ }
   }
@@ -217,6 +296,9 @@ export function start(api) {
     }
     render();
   });
+
+  Promise.resolve(wpmu.store.kv.get(PAGES_KEY)).then((saved) => { pages = createPages(saved); syncPages(); fill(); },
+    (e) => api.log("warn", "page patterns not available: " + e));
 
   Promise.resolve(wpmu.store.kv.get(KEY)).then((saved) => {
     chat.restore(saved, Date.now());
