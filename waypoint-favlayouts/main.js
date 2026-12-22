@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Waypoint Layouts: named window layouts per world. The client keeps one arrangement per world
-// (wpmu.ui.arrangement); the names, the saved copies and everything done with them are this
-// package's, in its own storage. Also on wpmu.worlds, wpmu.ui.menu.section and wpmu.screen. The
+// (cairn.arrangement); the names, the saved copies and everything done with them are this
+// package's, in its own storage. Also on cairn.worlds, cairn.menu.section and cairn.screens. The
 // pure helpers are exported for the unit tests; everything that touches the client is in start().
+
+// The cairn library, loaded when the extension starts: the unit tests load this file for its pure helpers without it.
+let cairn = null;
 
 export const PRESETS = ["Default", "Compact", "Minimal"];
 const SUFFIX = " (preset)";
@@ -317,40 +320,46 @@ async function allowed() {
   for (const [cap, why] of CAPS) {
     let ok = false;
     try {
-      ok = (typeof wpmu.perm.has === "function" && wpmu.perm.has(cap) === true) || (await wpmu.perm.request(cap, why)) === true;
+      ok = (cairn.client.can("perm") && cairn.perm.has(cap) === true) || (await cairn.perm.request(cap, why)) === true;
     } catch (e) {
-      wpmu.log.warn("permission " + cap + ": " + e);
+      cairn.log("warn", "permission " + cap + ": " + e);
     }
     got[cap] = ok;
   }
   return got;
 }
 
+/** Hands the extension a cairn library to use (the unit tests do; the engine's extension loads it by name in start). */
+export function useCairn(lib) {
+  cairn = lib;
+}
+
 export async function start() {
+  if (!cairn) cairn = await import("cairn");
   const got = await allowed();
   for (const [cap, , needed] of CAPS) {
     if (needed && !got[cap]) {
-      wpmu.log.warn("Waypoint Layouts is off: " + cap + " was not allowed. " + (cap === "ui:worlds"
+      cairn.log("warn", "Waypoint Layouts is off: " + cap + " was not allowed. " + (cap === "ui:worlds"
         ? "It is only for the client's own extensions: use the copy that comes with the client. "
         : "") + "Allow it in Preferences > Security, or restart the client to be asked again.");
       return;
     }
   }
   const canMenu = got["ui:client"];
-  if (!canMenu) wpmu.log.warn("Waypoint Layouts: ui:client was not allowed, so the layouts are not in the WaypointMU or Window menu. Allow it in Preferences > Security, or restart to be asked again.");
+  if (!canMenu) cairn.log("warn", "Waypoint Layouts: ui:client was not allowed, so the layouts are not in the WaypointMU or Window menu. Allow it in Preferences > Security, or restart to be asked again.");
 
   // {world: the world last worked in, worlds: {name: {applied, usage: {layout: {count, last}}}}}
   let state = { world: "", worlds: {} };
   try {
-    const saved = await wpmu.store.kv.get("state");
+    const saved = await cairn.store.get("state");
     if (saved && typeof saved === "object" && saved.worlds) state = saved;
   } catch (e) {
-    wpmu.log.warn("layout history is not remembered here: " + e);
+    cairn.log("warn", "layout history is not remembered here: " + e);
   }
   const persist = () => {
     Promise.resolve()
-      .then(() => wpmu.store.kv.set("state", state))
-      .catch((e) => wpmu.log.warn("layout history was not saved: " + e));
+      .then(() => cairn.store.set("state", state))
+      .catch((e) => cairn.log("warn", "layout history was not saved: " + e));
   };
   const of = (world) => (state.worlds[world] ||= { applied: "", usage: {} });
 
@@ -361,19 +370,19 @@ export async function start() {
   let kept = { worlds: {}, general: {}, games: {}, imported: {} };
   let keeps = true;
   try {
-    const saved = await wpmu.store.kv.get("layouts");
+    const saved = await cairn.store.get("layouts");
     if (saved && typeof saved === "object" && saved.worlds) kept = { worlds: saved.worlds, general: saved.general || {}, games: saved.games || {}, imported: saved.imported || {} };
   } catch (e) {
     keeps = false;
-    wpmu.log.error("saved layouts cannot be read: " + e);
+    cairn.log("error", "saved layouts cannot be read: " + e);
   }
   const keep = () => {
     if (!keeps) throw new Error("Layouts cannot be saved here.");
     Promise.resolve()
-      .then(() => wpmu.store.kv.set("layouts", kept))
-      .catch((e) => wpmu.log.error("layouts were not saved: " + e));
+      .then(() => cairn.store.set("layouts", kept))
+      .catch((e) => cairn.log("error", "layouts were not saved: " + e));
   };
-  const worldRef = (world) => wpmu.worlds.list().find((x) => x.name === world) || null;
+  const worldRef = (world) => cairn.worlds.list().find((x) => x.name === world) || null;
   const keyOf = (world) => (worldRef(world) || {}).id || world;
   /** The game's identity ("host:port") of a world, "" when it has no host. */
   const gameOf = (world) => (worldRef(world) || {}).game || "";
@@ -383,11 +392,11 @@ export async function start() {
     if (!kept.imported[key] && keeps) {
       // once per world: the layouts an earlier build kept in the client's own file
       try {
-        for (const [name, fronts] of Object.entries(wpmu.ui.arrangement.legacy({ world }) || {})) if (!own[name]) own[name] = fronts;
+        for (const [name, fronts] of Object.entries(cairn.arrangement.legacy({ world }) || {})) if (!own[name]) own[name] = fronts;
         kept.imported[key] = true;
         keep();
       } catch (e) {
-        wpmu.log.warn("earlier layouts of " + world + " were not imported: " + e);
+        cairn.log("warn", "earlier layouts of " + world + " were not imported: " + e);
       }
     }
     return own;
@@ -401,13 +410,13 @@ export async function start() {
   };
   const list = (world) => [...new Set([...Object.keys(privateOf(world)), ...Object.keys(kept.general)])].sort();
   const generalList = () => Object.keys(kept.general).sort();
-  for (const w of wpmu.worlds.list()) privateOf(w.name);
+  for (const w of cairn.worlds.list()) privateOf(w.name);
 
   const field = (world) => {
-    try { return wpmu.worlds.getField(world, "layout") || ""; } catch (e) { return ""; }
+    try { return cairn.worlds.getField(world, "layout") || ""; } catch (e) { return ""; }
   };
   const setLayoutField = (world, name) => {
-    try { wpmu.worlds.setField(world, "layout", name || null); } catch (e) { wpmu.log.warn("the layout of " + world + " was not set: " + e); }
+    try { cairn.worlds.setField(world, "layout", name || null); } catch (e) { cairn.log("warn", "the layout of " + world + " was not set: " + e); }
   };
 
   /** The layout a game has, as {name, fronts?, preset?}: its source's, else the copy kept; null for none. */
@@ -424,7 +433,7 @@ export async function start() {
   const isCustom = (world, name) => {
     if (!name) return false;
     try {
-      const now = wpmu.ui.arrangement.get({ world });
+      const now = cairn.arrangement.get({ world });
       const preset = presetOf(name);
       if (preset) return deviates(presetProfile(preset, preset === "Default" ? {} : now), now);
       const hit = find(world, name);
@@ -441,15 +450,15 @@ export async function start() {
     let names = [];
     const world = state.world;
     if (world) {
-      try { names = list(world); } catch (e) { wpmu.log.warn(String(e)); }
+      try { names = list(world); } catch (e) { cairn.log("warn", String(e)); }
     }
     const ws = world ? of(world) : { applied: "", usage: {} };
     if (!canMenu) return;
     try {
-      wpmu.ui.menu.section.set(sectionSpec({ world, names, usage: ws.usage, applied: ws.applied, apply: runApply, open }));
+      cairn.menu.section.set(sectionSpec({ world, names, usage: ws.usage, applied: ws.applied, apply: runApply, open }));
       sectionWarned = false;
     } catch (e) {
-      if (!sectionWarned) wpmu.log.warn("the layouts menu is not shown: " + e);
+      if (!sectionWarned) cairn.log("warn", "the layouts menu is not shown: " + e);
       sectionWarned = true;
     }
   };
@@ -473,7 +482,7 @@ export async function start() {
 
   // Loading a layout while on a world makes it that world's layout (assign), as its Layout setting is.
   function put(world, name, want, { assign }) {
-    wpmu.ui.arrangement.set(want, { world });
+    cairn.arrangement.set(want, { world });
     count(world, name, true);
     if (assign) setLayoutField(world, name);
     refresh();
@@ -484,7 +493,7 @@ export async function start() {
     let want;
     if (preset) {
       name = presetLayout(preset);
-      want = presetProfile(preset, preset === "Default" ? {} : wpmu.ui.arrangement.get({ world }));
+      want = presetProfile(preset, preset === "Default" ? {} : cairn.arrangement.get({ world }));
     } else {
       const hit = find(world, name);
       want = hit && hit.fronts.gui;
@@ -494,14 +503,14 @@ export async function start() {
   }
 
   function runApply(world, name) {
-    try { apply(world, name); } catch (e) { wpmu.log.error("layout " + displayName(name) + ": " + e); }
+    try { apply(world, name); } catch (e) { cairn.log("error", "layout " + displayName(name) + ": " + e); }
   }
 
   /** The general layout `name` is about to change or go: every world that uses it keeps a private copy. */
   function detachGeneral(name, except = "") {
     const old = kept.general[name];
     if (!old) return;
-    for (const w of wpmu.worlds.list()) {
+    for (const w of cairn.worlds.list()) {
       if (w.name === except || field(w.name) !== name) continue;
       const own = privateOf(w.name);
       if (!own[name]) own[name] = JSON.parse(JSON.stringify(old));
@@ -517,11 +526,11 @@ export async function start() {
       if (own[name]) throw new Error('This world already has a layout called "' + name + '".');
       if (!kept.general[name] && generalList().length >= MAX_LAYOUTS) throw new Error("There can be up to " + MAX_LAYOUTS + " general layouts.");
       detachGeneral(name);
-      kept.general[name] = { ...kept.general[name], gui: wpmu.ui.arrangement.get({ world }) };
+      kept.general[name] = { ...kept.general[name], gui: cairn.arrangement.get({ world }) };
     } else {
       if (kept.general[name]) throw new Error('A general layout is already called "' + name + '".');
       if (!own[name] && Object.keys(own).length >= MAX_LAYOUTS) throw new Error("A world keeps up to " + MAX_LAYOUTS + " layouts.");
-      own[name] = { ...own[name], gui: wpmu.ui.arrangement.get({ world }) };
+      own[name] = { ...own[name], gui: cairn.arrangement.get({ world }) };
     }
     keep();
     count(world, name, false);
@@ -557,7 +566,7 @@ export async function start() {
     if (hit.scope === "general") {
       delete kept.general[from];
       kept.general[to] = fronts;
-      for (const w of wpmu.worlds.list()) if (field(w.name) === from && !privateOf(w.name)[from]) setLayoutField(w.name, to);
+      for (const w of cairn.worlds.list()) if (field(w.name) === from && !privateOf(w.name)[from]) setLayoutField(w.name, to);
       for (const g of Object.values(kept.games)) if (!g.owner && g.name === from) g.name = to;
     } else {
       const own = privateOf(world);
@@ -626,19 +635,19 @@ export async function start() {
 
   function open(what, world = state.world) {
     mode = what;
-    if (!screen) { wpmu.log.warn("this client cannot show the layouts window; use /favlayouts save <name>"); return; }
-    wpmu.screen.show("layouts", world).then(
+    if (!screen) { cairn.log("warn", "this client cannot show the layouts window; use /favlayouts save <name>"); return; }
+    cairn.screens.show("layouts", world).then(
       () => { try { push(world, world); } catch (e) { /* the page asks when it is ready */ } },
-      (e) => wpmu.log.warn("layouts window: " + e),
+      (e) => cairn.log("warn", "layouts window: " + e),
     );
   }
 
   function view(world) {
-    const worlds = wpmu.worlds.list().map((w) => w.name);
+    const worlds = cairn.worlds.list().map((w) => w.name);
     const ws = world ? of(world) : { applied: "", usage: {} };
     let now = null;
     if (world) {
-      try { now = miniature(wpmu.ui.arrangement.get({ world })); } catch (e) { now = miniature(null); }
+      try { now = miniature(cairn.arrangement.get({ world })); } catch (e) { now = miniature(null); }
     }
     const game = world ? gameOf(world) : "";
     const gl = world ? gameLayout(world) : null;
@@ -659,7 +668,7 @@ export async function start() {
   }
 
   function push(world, frame, extra = {}) {
-    wpmu.screen.post("layouts", { ...view(world), ...extra }, frame);
+    cairn.screens.post("layouts", { ...view(world), ...extra }, frame);
   }
 
   function onMessage(m, frame) {
@@ -700,22 +709,22 @@ export async function start() {
       if ((verb === "rm" || verb === "delete") && name) return void remove(w, name);
       if (verb === "game") return void setGame(w, name === "none" ? "" : name);
     } catch (e) {
-      wpmu.log.error("/favlayouts " + verb + ": " + e);
+      cairn.log("error", "/favlayouts " + verb + ": " + e);
       return;
     }
     open(["save", "load"].includes(verb) ? verb : "manage", w);
   }
 
-  if (wpmu.screen.available() && got["ui:screen"]) {
+  if (cairn.screens.available() && got["ui:screen"]) {
     try {
-      wpmu.screen.register({
+      cairn.screens.register({
         id: "layouts", title: "Layouts", page: "layouts.html", command: "favlayouts", present: "dialog",
         menu: { path: "Tools", label: "Layouts..." },
         open: onOpen, message: onMessage,
       });
       screen = true;
     } catch (e) {
-      wpmu.log.warn("layouts window: " + e);
+      cairn.log("warn", "layouts window: " + e);
     }
   }
 
@@ -723,11 +732,11 @@ export async function start() {
   // In the World Manager the player picks from the general layouts only; a layout private to this
   // world is listed for the world that has it chosen, so the setting reads true. The chosen one says
   // "(Custom)" once the world's arrangement has moved away from it.
-  wpmu.worlds.fields.register({
+  cairn.worlds.fields.register({
     id: "layout", label: "Layout", type: "select",
     help: "Applied each time this world connects. Loading a layout on the world sets it; (Custom) means the windows have moved since.",
     options: (editing) => {
-      const known = !!editing && wpmu.worlds.list().some((x) => x.name === editing);
+      const known = !!editing && cairn.worlds.list().some((x) => x.name === editing);
       const cur = known ? field(editing) : "";
       const tag = (value, label) => ({ value, label: value && value === cur && known && isCustom(editing, value) ? label + " (Custom)" : label });
       const gl = known ? gameLayout(editing) : null;
@@ -740,7 +749,7 @@ export async function start() {
       return out;
     },
   });
-  wpmu.worlds.fields.register({
+  cairn.worlds.fields.register({
     id: "anyway", label: "Use my layout anyway", type: "toggle",
     help: "Apply the layout even when the game shows its own GMCP+ screens.",
   });
@@ -755,33 +764,33 @@ export async function start() {
     const own = field(world);
     const game = own ? null : gameLayout(world);
     if (!own && !game) return;
-    const anyway = wpmu.worlds.getField(world, "anyway") === true;
+    const anyway = cairn.worlds.getField(world, "anyway") === true;
     const go = () => {
       let gp = null;
-      try { gp = wpmu.world.gplus(world); } catch (e) { /* no GMCP+ in this client */ }
+      try { gp = cairn.worlds.gplus(world); } catch (e) { /* no GMCP+ in this client */ }
       const name = own || game.name;
-      if (yields(gp, anyway)) { wpmu.log.info(world + " shows its own screens; layout " + displayName(name) + " not applied"); return; }
+      if (yields(gp, anyway)) { cairn.log("info", world + " shows its own screens; layout " + displayName(name) + " not applied"); return; }
       try {
         if (own) return void apply(world, own, { assign: false });
         // the game's layout is not assigned to the world: the world keeps following the game
-        const want = game.preset ? presetProfile(game.preset, game.preset === "Default" ? {} : wpmu.ui.arrangement.get({ world })) : game.fronts.gui;
+        const want = game.preset ? presetProfile(game.preset, game.preset === "Default" ? {} : cairn.arrangement.get({ world })) : game.fronts.gui;
         if (!want) throw new Error("it has no arrangement");
         put(world, game.preset ? presetLayout(game.preset) : game.name, want, { assign: false });
       } catch (e) {
-        wpmu.log.error("layout " + displayName(name) + ": " + e);
+        cairn.log("error", "layout " + displayName(name) + ": " + e);
       }
     };
-    if (connects[world]) wpmu.timer.cancel(connects[world]);
+    if (connects[world]) cairn.timer.cancel(connects[world]);
     if (anyway) return go();
-    connects[world] = wpmu.timer.after(GPLUS_WAIT_MS, () => { delete connects[world]; go(); });
+    connects[world] = cairn.timer.after(GPLUS_WAIT_MS, () => { delete connects[world]; go(); });
   }
 
-  wpmu.events.on("world.opened", (e) => { focus(e.name); refresh(); });
-  wpmu.events.on("world.connected", (e) => onConnected(e.name));
+  cairn.events.on("world.opened", (e) => { focus(e.name); refresh(); });
+  cairn.events.on("world.connected", (e) => onConnected(e.name));
   // switched on while worlds are already open (at a normal start the client holds connections
   // until this has run): the menu starts on one of them
   if (!state.world) {
-    const up = wpmu.worlds.list().find((w) => w.connected);
+    const up = cairn.worlds.list().find((w) => w.connected);
     if (up) state.world = up.name;
   }
 

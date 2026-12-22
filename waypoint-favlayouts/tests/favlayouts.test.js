@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as f from "../main.js";
+import { freshCairn } from "./cairn.js";
 
 test("names", () => {
   assert.equal(f.nameProblem("Combat"), "");
@@ -94,7 +95,7 @@ function client({ gplus, fields, legacy = {}, kv = {}, worlds = [{ name: "w" }],
 
 test("connect: no field, nothing happens", async () => {
   const c = client({ gplus: null, fields: {} });
-  await f.start();
+  await (f.useCairn(await freshCairn()), f.start());
   c.events["world.connected"]({ name: "w" });
   assert.deepEqual([c.loaded, c.timers.length], [[], 0]);
 });
@@ -102,7 +103,7 @@ test("connect: no field, nothing happens", async () => {
 test("connect: waits for GMCP+, then applies or yields", async () => {
   for (const [gplus, want] of [[{ views: [] }, ["w:night"]], [{ layout: "game", views: [] }, []]]) {
     const c = client({ gplus, fields: { layout: "Night" } });
-    await f.start();
+    await (f.useCairn(await freshCairn()), f.start());
     c.events["world.connected"]({ name: "w" });
     assert.deepEqual(c.loaded, []);
     c.timers[0]();
@@ -112,14 +113,14 @@ test("connect: waits for GMCP+, then applies or yields", async () => {
 
 test("connect: use my layout anyway applies at once", async () => {
   const c = client({ gplus: { layout: "game", views: [] }, fields: { layout: "Night", anyway: true } });
-  await f.start();
+  await (f.useCairn(await freshCairn()), f.start());
   c.events["world.connected"]({ name: "w" });
   assert.deepEqual(c.loaded, ["w:night"]);
 });
 
 test("rename and delete keep the world's Use Layout in step", async () => {
   const c = client({ gplus: null, fields: { layout: "Old" } });
-  await f.start();
+  await (f.useCairn(await freshCairn()), f.start());
   c.handlers.message({ op: "rename", name: "Old", to: "New" }, "w");
   assert.equal(c.fields.layout, "New");
   c.handlers.message({ op: "remove", name: "New" }, "w");
@@ -130,19 +131,19 @@ test("layouts an earlier build kept in the client are imported once, every front
   const bridge = { gui: { widgets: { v: 1 } }, tui: { corners: "sides" } };
   const kv = { layouts: { worlds: {}, imported: {} } };
   let c = client({ gplus: null, fields: {}, legacy: { Bridge: bridge }, kv });
-  await f.start();
+  await (f.useCairn(await freshCairn()), f.start());
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(kv.layouts.worlds.w, { Bridge: bridge });
   c.handlers.message({ op: "remove", name: "Bridge" }, "w");
   await new Promise((r) => setTimeout(r, 0));
   c = client({ gplus: null, fields: {}, legacy: { Bridge: bridge }, kv });
-  await f.start();
+  await (f.useCairn(await freshCairn()), f.start());
   assert.deepEqual(kv.layouts.worlds.w, {}, "a deleted layout does not come back");
 });
 
 test("import and export are the package's own", async () => {
   const c = client({ gplus: null, fields: {} });
-  await f.start();
+  await (f.useCairn(await freshCairn()), f.start());
   c.handlers.message({ op: "export", name: "Night" }, "w");
   const doc = c.posted.at(-1).doc;
   assert.deepEqual(f.readDoc(doc), { Night: { gui: { floats: [{ key: "night" }] } } });
@@ -153,7 +154,7 @@ test("import and export are the package's own", async () => {
 
 test("picking a layout applies it and tells the dialog to close", async () => {
   const c = client({ gplus: null, fields: {} });
-  await f.start();
+  await (f.useCairn(await freshCairn()), f.start());
   assert.equal(c.handlers.present, "dialog");
   c.handlers.message({ op: "load", name: "Night" }, "w");
   assert.deepEqual(c.loaded, ["w:night"]);
@@ -211,7 +212,7 @@ test("duplicate copies every front under a new name and leaves the one in use al
   const both = { gui: { floats: [{ key: "a" }] }, tui: { corners: "sides" } };
   const kv = { layouts: { worlds: { w: { Night: both } }, imported: { w: true } } };
   const c = client({ gplus: null, fields: {}, kv });
-  await f.start();
+  await (f.useCairn(await freshCairn()), f.start());
   c.handlers.message({ op: "duplicate", name: "Night" }, "w");
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(kv.layouts.worlds.w["Night copy"], both);
@@ -224,12 +225,12 @@ test("duplicate copies every front under a new name and leaves the one in use al
 test("the view is remembered", async () => {
   const kv = {};
   let c = client({ gplus: null, fields: {}, kv });
-  await f.start();
+  await (f.useCairn(await freshCairn()), f.start());
   c.handlers.message({ op: "view", view: "list" }, "w");
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(kv.state.view, "list");
   c = client({ gplus: null, fields: {}, kv });
-  await f.start();
+  await (f.useCairn(await freshCairn()), f.start());
   c.handlers.message({ op: "ready" }, "w");
   assert.equal(c.posted.at(-1).view, "list");
 });
@@ -259,7 +260,7 @@ test("custom: moves within the tolerance do not count, real ones do; what is on 
 
 test("loading a layout on a world makes it that world's layout", async () => {
   const c = client({ gplus: null, fields: {} });
-  await f.start();
+  await (f.useCairn(await freshCairn()), f.start());
   c.handlers.message({ op: "load", name: "Night" }, "w");
   assert.equal(c.fields.layout, "Night");
 });
@@ -267,7 +268,7 @@ test("loading a layout on a world makes it that world's layout", async () => {
 test("saving asks where: this world or the general layouts", async () => {
   const kv = {};
   const c = client({ gplus: null, fields: {}, kv });
-  await f.start();
+  await (f.useCairn(await freshCairn()), f.start());
   c.handlers.message({ op: "save", name: "Mine" }, "w");
   c.handlers.message({ op: "save", name: "Shared", scope: "general" }, "w");
   await tick();
@@ -285,7 +286,7 @@ test("saving asks where: this world or the general layouts", async () => {
 test("the World Manager offers the general layouts only (and the world's own choice)", async () => {
   const kv = { layouts: { worlds: { a: { Priv: bar(0.2) }, b: { Other: bar(0.2) } }, general: { Gen: bar(0.3) }, imported: { a: true, b: true } } };
   const c = client({ gplus: null, fields: { layout: "Priv" }, kv, worlds: [{ name: "a", id: "a" }, { name: "b", id: "b" }], arr: bar(0.2).gui });
-  await f.start();
+  await (f.useCairn(await freshCairn()), f.start());
   const labels = (w) => c.fieldSpecs.layout.options(w).map((o) => o.label);
   assert.equal(c.fieldSpecs.layout.label, "Layout");
   assert.deepEqual(labels(""), ["Keep the last one", "Gen", "Default (preset)", "Compact (preset)", "Minimal (preset)"]);
@@ -298,14 +299,14 @@ test("the World Manager offers the general layouts only (and the world's own cho
 test("the chosen layout says (Custom) once the arrangement has moved", async () => {
   const kv = { layouts: { worlds: {}, general: { Gen: bar(0.3) }, imported: {} } };
   const c = client({ gplus: null, fields: { layout: "Gen" }, kv, worlds: [{ name: "a", id: "a" }], arr: bar(0.5).gui });
-  await f.start();
+  await (f.useCairn(await freshCairn()), f.start());
   assert.ok(c.fieldSpecs.layout.options("a").some((o) => o.value === "Gen" && o.label === "Gen (Custom)"));
 });
 
 test("editing or deleting a general layout leaves worlds that use it a private copy", async () => {
   const kv = { layouts: { worlds: {}, general: { Gen: bar(0.3) }, imported: {} } };
   const c = client({ gplus: null, fields: { layout: "Gen" }, kv, worlds: [{ name: "a", id: "a" }, { name: "b", id: "b" }] });
-  await f.start();
+  await (f.useCairn(await freshCairn()), f.start());
   c.handlers.message({ op: "remove", name: "Gen" }, "b");
   await tick();
   assert.equal(kv.layouts.general.Gen, undefined);
@@ -317,7 +318,7 @@ test("a game's layout follows the exact game under any world name; the world's o
   const worlds = [{ name: "x", id: "1", game: "mud.example:4201" }, { name: "my x", id: "2", game: "mud.example:4201" }, { name: "y", id: "3", game: "other:1" }];
   const kv = { layouts: { worlds: { 1: { Night: { gui: { floats: [{ key: "night" }] } } } }, general: { Day: { gui: { floats: [{ key: "day" }] } } }, imported: { 1: true, 2: true, 3: true } } };
   const c = client({ gplus: null, fields: {}, kv, worlds });
-  await f.start();
+  await (f.useCairn(await freshCairn()), f.start());
   c.handlers.message({ op: "game", name: "Day" }, "x");
   await tick();
   assert.equal(kv.layouts.games["mud.example:4201"].name, "Day");
@@ -339,11 +340,11 @@ test("a game's layout follows the exact game under any world name; the world's o
 
 test("a refused ui:client leaves layouts working without the menu; a refused ui:worlds stops it", async () => {
   let c = client({ gplus: null, fields: {}, perms: (cap) => cap !== "ui:client" });
-  await f.start();
+  await (f.useCairn(await freshCairn()), f.start());
   assert.equal(c.sections.length, 0);
   assert.ok(c.fieldSpecs.layout);
   c = client({ gplus: null, fields: {}, perms: (cap) => cap !== "ui:worlds" });
-  await f.start();
+  await (f.useCairn(await freshCairn()), f.start());
   assert.equal(c.fieldSpecs.layout, undefined);
 });
 
@@ -351,7 +352,7 @@ test("the section is set again after it was refused, and a throwing set is survi
   const c = client({ gplus: null, fields: {} });
   let n = 0;
   globalThis.wpmu.ui.menu.section.set = () => { if (n++ === 0) throw new Error("permission denied"); };
-  await f.start();
+  await (f.useCairn(await freshCairn()), f.start());
   c.events["world.opened"]({ name: "w" });
   assert.equal(n, 2);
 });
