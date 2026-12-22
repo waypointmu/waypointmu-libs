@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Waypoint Mapper: an automap from GMCP and MSDP room data, drawn in a Map window.
 
-import { createStore, shouldYield } from "layout-core";
+import * as cairn from "cairn";
+import { cairnHost, createStore, shouldYield } from "layout-core";
 import { MapData, DOOR } from "./lib/mapdata.js";
 import { createPersist } from "./lib/persist.js";
 import { createTracker } from "./lib/place.js";
@@ -18,9 +19,9 @@ const ART = "art/map-symbols.mudart";
 export function start(api) {
   let map = new MapData();
   const getMap = () => map;
-  const persist = createPersist(wpmu, getMap);
+  const persist = createPersist({ fs: cairn.fs, timer: cairn.timer, log: { warn: (text) => cairn.log("warn", text) } }, getMap);
   const tracker = createTracker(getMap);
-  const store = createStore();
+  const store = createStore({ host: cairnHost(cairn) });
   const warn = (e) => api.log("warn", `waypoint-mapper: ${e && e.stack ? `${e}\n${e.stack}` : e}`);
 
   const send = (command) => {
@@ -36,14 +37,14 @@ export function start(api) {
   try { if (typeof api.read(ART) === "string") art = ART; } catch { /* drawn without art */ }
 
   const walker = createWalker({
-    getMap, here: () => tracker.here(), send, say, timer: wpmu.timer,
+    getMap, here: () => tracker.here(), send, say, timer: cairn.timer,
     onChange: () => { try { ui.highlight(walker.route()); } catch (e) { warn(e); } },
   });
 
   let typed = null; // a running /mapper walk: { steps, i, clock }
   function stopTyped() {
     if (!typed) return false;
-    wpmu.timer.cancel(typed.clock);
+    cairn.timer.cancel(typed.clock);
     typed = null;
     ui.syncStop();
     return true;
@@ -57,7 +58,7 @@ export function start(api) {
     const next = () => {
       send(typed.steps[typed.i++]);
       if (typed.i >= typed.steps.length) { typed = null; ui.syncStop(); return; }
-      typed.clock = wpmu.timer.after(150, next);
+      typed.clock = cairn.timer.after(150, next);
     };
     say(`Speedwalk: ${p.steps.length} step${p.steps.length === 1 ? "" : "s"}.`);
     next();
@@ -75,7 +76,7 @@ export function start(api) {
   let recording = null; // /mapper exit <command>: { from, command, clock }
 
   const actions = {
-    modeChanged(m) { wpmu.store.kv.set("mode", m).catch(warn); },
+    modeChanged(m) { cairn.store.set("mode", m).catch(warn); },
     walk(id) { stopTyped(); walker.start(id); },
     stop() {
       const a = stopTyped(), b = walker.cancel();
@@ -119,7 +120,7 @@ export function start(api) {
   };
 
   actions.walking = () => walker.walking() || typed !== null;
-  const ui = createUI({ raw: wpmu.ui._raw, getMap, actions, art, read: (p) => api.read(p) });
+  const ui = createUI({ raw: cairn.raw(), getMap, actions, art, read: (p) => api.read(p) });
 
   function pick(text) {
     const t = text.trim();
@@ -189,8 +190,8 @@ export function start(api) {
       const id = room(), command = rest.trim();
       if (!id) return;
       if (!command) { say("Use: /mapper exit <command>, for example /mapper exit enter portal"); return; }
-      if (recording) wpmu.timer.cancel(recording.clock);
-      recording = { from: id, command, clock: wpmu.timer.after(10000, () => { recording = null; say(`No new room after "${command}": nothing recorded.`); }) };
+      if (recording) cairn.timer.cancel(recording.clock);
+      recording = { from: id, command, clock: cairn.timer.after(10000, () => { recording = null; say(`No new room after "${command}": nothing recorded.`); }) };
       api.send(command);
     },
     async move(rest) {
@@ -249,14 +250,14 @@ export function start(api) {
       const m = /^mudlet\b\s*(.*)$/i.exec(rest.trim());
       const name = safeName(m ? m[1] : rest, m ? "map-mudlet.json" : "map-export.json");
       if (!name) { say("Give a plain file name, for example /mapper export mudlet town.json"); return; }
-      await wpmu.fs.write(name, JSON.stringify(m ? exportMudlet(map) : map.toJSON()));
+      await cairn.fs.write(name, JSON.stringify(m ? exportMudlet(map) : map.toJSON()));
       say(`Exported ${map.size} rooms to ${name} in the mapper's folder for this world.`);
     },
     async import(rest) {
       const name = safeName(rest.trim(), "");
       if (!name) { say("Put the file in the mapper's folder for this world, then: /mapper import town.json"); return; }
       let doc;
-      try { doc = JSON.parse(await wpmu.fs.read(name)); } catch (e) { say(`Cannot read ${name}: ${e.message ?? e}`); return; }
+      try { doc = JSON.parse(await cairn.fs.read(name)); } catch (e) { say(`Cannot read ${name}: ${e.message ?? e}`); return; }
       try {
         if (Array.isArray(doc.areas)) {
           const r = importMudlet(map, doc);
@@ -307,7 +308,7 @@ export function start(api) {
   api.on("disable", () => { persist.flush().catch(warn); });
   optional("wrongdir", () => {
     for (const name of ["Room.WrongDir", "room.wrongdir"]) {
-      wpmu.gmcp.on(name, () => {
+      cairn.gmcp.on(name, () => {
         tracker.moveFailed();
         stopTyped();
         walker.failed("the game says there is no exit that way.");
@@ -323,7 +324,7 @@ export function start(api) {
     if (recording && res.id !== recording.from) {
       const { from, command: cmd, clock } = recording;
       recording = null;
-      wpmu.timer.cancel(clock);
+      cairn.timer.cancel(clock);
       map.edit("record exit", () => map.setExit(from, cmd, { to: res.id, special: true }));
       say(`Recorded: ${cmd} leads to ${map.get(res.id).name || res.id}.`);
     }
@@ -333,7 +334,7 @@ export function start(api) {
     if (res.id !== before) walker.arrived(res.id);
   }
 
-  Promise.all([persist.load(), wpmu.store.kv.get("mode").catch(() => null)]).then(([loaded, mode]) => {
+  Promise.all([persist.load(), cairn.store.get("mode").catch(() => null)]).then(([loaded, mode]) => {
     map = loaded;
     if (typeof mode === "string") ui.setMode(mode);
     store.on("room", (r) => { try { onRoom(r); } catch (e) { warn(e); } });

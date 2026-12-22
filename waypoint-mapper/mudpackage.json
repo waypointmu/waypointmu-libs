@@ -2,7 +2,7 @@
   "format": 1,
   "id": "waypointmu/waypoint-mapper",
   "kind": "world",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "title": "Waypoint Mapper",
   "description": "An automap for any game that sends room data: a Map window with four views, click-to-walk, speedwalks, notes and Mudlet map import and export.",
   "scope": "world",
@@ -15,7 +15,7 @@
     { "platform": "waypointmu-engine", "versions": "*", "sandbox": "enforced" }
   ],
   "requires": [
-    { "id": "waypointmu/layout-core", "version": "^0.1.0" },
+    { "id": "waypointmu/layout-core", "version": "^0.1.4" },
     {
       "id": "waypointmu/waypoint-art-kit",
       "version": "^0.1.0"
@@ -27,6 +27,6 @@
   ],
   "entries": [
     { "lang": "js", "file": "main.js", "priority": 1,
-      "libraries": [ { "id": "cairn", "version": "^0.9" }, { "id": "layout-core", "version": "^0.1" } ] }
+      "libraries": [ { "id": "cairn", "version": "^0.9.9" }, { "id": "layout-core", "version": "^0.1.4" } ] }
   ]
 }
