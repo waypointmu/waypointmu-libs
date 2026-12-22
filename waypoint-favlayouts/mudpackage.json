@@ -2,9 +2,9 @@
   "format": 1,
   "id": "waypointmu/waypoint-favlayouts",
   "kind": "extension",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "title": "Waypoint Layouts",
-  "description": "Keep named window layouts for each world: recent and most used layouts in the WaypointMU menu and in Quick access, presets, and a layout to use whenever a world connects. /favlayouts.",
+  "description": "Keep named window layouts: for one world, for every world (general layouts) or for an exact game. Recent and most used layouts in the WaypointMU menu, the Window menu and Quick access, presets, and a layout to use whenever a world connects. /favlayouts.",
   "publisher": { "name": "waypointmu" },
   "license": "GPL-3.0-or-later",
   "scope": "global",
@@ -15,7 +15,7 @@
   "permissions": [
     { "name": "waypointmu-engine/ui:arrangement", "reason": "Save how a world's windows and widgets are arranged, and put them back" },
     { "name": "waypointmu-engine/ui:worlds", "reason": "Keep layouts per world and add Use Layout to a world's connection settings" },
-    { "name": "waypointmu-engine/ui:client", "reason": "Show your recent layouts in the WaypointMU menu and in Quick access" },
+    { "name": "waypointmu-engine/ui:client", "reason": "Show your recent layouts in the WaypointMU menu, the Window menu and Quick access" },
     { "name": "waypointmu-engine/ui:screen", "reason": "Show the window where you name, load and manage layouts" }
   ],
   "entries": [

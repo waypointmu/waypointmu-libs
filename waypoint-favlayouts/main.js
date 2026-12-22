@@ -198,12 +198,18 @@ export function readDoc(doc) {
   return JSON.parse(JSON.stringify(doc.profiles));
 }
 
-/** "/favlayouts save Combat" -> {verb: "save", name: "Combat"}; no arguments opens the window. */
+/**
+ * "/favlayouts save Combat" -> {verb: "save", name: "Combat"}; "/favlayouts save -g Combat" keeps
+ * it in the general layouts (general: true); no arguments opens the window.
+ */
 export function parseCommand(arg) {
   const m = /^\s*(\S*)\s*(.*?)\s*$/s.exec(arg || "");
   const verb = m[1].toLowerCase();
   if (!verb) return { verb: "manage", name: "" };
-  return { verb, name: m[2] };
+  let name = m[2];
+  const g = /^(?:-g|--general)\s+(.*)$/s.exec(name);
+  if (g) return { verb, name: g[1], general: true };
+  return { verb, name };
 }
 
 /** Whether a world's own GMCP+ presentation wins over the player's chosen layout. */
@@ -211,10 +217,77 @@ export function yields(gplus, anyway) {
   return !anyway && !!gplus && (!!gplus.layout || (gplus.views || []).length > 0);
 }
 
+// ---- when is a world's arrangement "Custom" ----
+// A world shows `Layout: <name>`, or `Layout: <name> (Custom)` once what is on screen has moved away
+// from the saved layout. The test compares only where things are, not what happens to be selected:
+// the docked panels per side (their depth and which panels share a slot), floating panels (x, y, w,
+// h), hidden panels, and in the widget container the tree of splits (sizes as shares), which widgets
+// sit in which region, floating widgets and closed widgets. Which tab of a region is on top, folds,
+// locks and the snap/free mode do not count. Numbers match within 3% (of the larger, at least 1), so
+// a one pixel drag, or a window resized a little, does not flip it.
+export const TOLERANCE = 0.03;
+
+const isMap = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const nums = (o, keys) => Object.fromEntries(keys.filter((k) => typeof o[k] === "number").map((k) => [k, o[k]]));
+
+function widgetNode(n, depth = 0) {
+  if (!isMap(n) || depth > 12) return null;
+  if (n.kind === "region") return { kind: "region", tabs: (Array.isArray(n.tabs) ? n.tabs.filter((t) => typeof t === "string") : []).sort() };
+  if (n.kind === "split" && Array.isArray(n.kids)) {
+    const kids = n.kids.map((k) => widgetNode(k, depth + 1));
+    const sizes = n.kids.map((_, i) => (n.sizes && n.sizes[i] > 0 ? n.sizes[i] : 1));
+    const total = sizes.reduce((t, s) => t + s, 0) || 1;
+    return { kind: "split", dir: n.dir === "col" ? "col" : "row", sizes: sizes.map((s) => s / total), kids };
+  }
+  return { kind: "text" };
+}
+
+/** What an arrangement says about where things are, in a form two of them can be compared in. */
+export function placement(a) {
+  const out = { edges: {}, floats: {}, hidden: [], widgets: null };
+  a = isMap(a) ? a : {};
+  for (const [side, e] of Object.entries(isMap(a.edges) ? a.edges : {})) {
+    const slots = (isMap(e) && Array.isArray(e.slots) ? e.slots : []).filter(isMap)
+      .map((s) => ({ fr: typeof s.fr === "number" && s.fr > 0 ? s.fr : 1, tabs: (Array.isArray(s.tabs) ? s.tabs : []).filter((t) => typeof t === "string").sort() }));
+    if (!slots.length) continue;
+    const total = slots.reduce((t, s) => t + s.fr, 0);
+    const d = isMap(e.depth) ? Object.values(e.depth).find((v) => typeof v === "number") : undefined;
+    out.edges[side] = { depth: d === undefined ? -1 : d, slots: slots.map((s) => ({ fr: s.fr / total, tabs: s.tabs })) };
+  }
+  for (const f of Array.isArray(a.floats) ? a.floats : []) if (isMap(f) && typeof f.key === "string") out.floats[f.key] = nums(f, ["x", "y", "w", "h"]);
+  out.hidden = Object.entries(isMap(a.panels) ? a.panels : {}).filter(([, p]) => isMap(p) && (p.hidden || p.hiddenByUser)).map(([k]) => k).sort();
+  let w = a.widgets;
+  if (typeof w === "string") {
+    try { w = JSON.parse(w); } catch (e) { w = null; }
+  }
+  if (isMap(w)) {
+    const floats = {};
+    for (const [id, b] of Object.entries(isMap(w.floats) ? w.floats : {})) if (isMap(b)) floats[id] = nums(b, ["x", "y", "w", "h"]);
+    out.widgets = { root: widgetNode(w.root), floats, closed: (Array.isArray(w.closed) ? w.closed : []).filter((c) => typeof c === "string").sort(), input: w.input === "full" ? "full" : "text" };
+    if (!out.widgets.root && !Object.keys(floats).length && !out.widgets.closed.length && out.widgets.input === "text") out.widgets = null;
+  }
+  return out;
+}
+
+function close(a, b, tol) {
+  if (typeof a === "number" && typeof b === "number") return Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
+  if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => close(v, b[i], tol));
+  if (isMap(a) && isMap(b)) {
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+    return [...keys].every((k) => close(a[k], b[k], tol));
+  }
+  return a === b;
+}
+
+/** Whether the arrangement `now` has moved away from the saved `base`. */
+export function deviates(base, now, tol = TOLERANCE) {
+  return !close(placement(base), placement(now), tol);
+}
+
 export function sectionSpec({ world, names, usage, applied, apply, open }) {
   return {
     id: "recent",
-    title: "Recent",
+    title: "Layouts",
     items: (world ? rank(names, usage) : []).map((n, i) => ({
       id: "layout-" + i,
       label: displayName(n),
@@ -230,17 +303,41 @@ export function sectionSpec({ world, names, usage, applied, apply, open }) {
   };
 }
 
+const CAPS = [
+  // [permission, what it is for, needed to work at all]
+  ["ui:worlds", "keep layouts per world and add a Layout setting to each world", true],
+  ["ui:arrangement", "save how a world's windows and widgets are arranged, and put them back", true],
+  ["ui:client", "show your layouts in the WaypointMU menu, the Window menu and Quick access", false],
+  ["ui:screen", "show the window where you name, load and manage layouts", false],
+];
+
+/** Asks for what the extension needs, once each (what is already allowed is not asked again). */
+async function allowed() {
+  const got = {};
+  for (const [cap, why] of CAPS) {
+    let ok = false;
+    try {
+      ok = (typeof wpmu.perm.has === "function" && wpmu.perm.has(cap) === true) || (await wpmu.perm.request(cap, why)) === true;
+    } catch (e) {
+      wpmu.log.warn("permission " + cap + ": " + e);
+    }
+    got[cap] = ok;
+  }
+  return got;
+}
+
 export async function start() {
-  for (const [cap, why] of [
-    ["ui:worlds", "keep layouts per world and add Use Layout to a world's settings"],
-    ["ui:arrangement", "save how a world's windows and widgets are arranged, and put them back"],
-    ["ui:client", "show your recent layouts in the WaypointMU menu and Quick access"],
-  ]) {
-    if (!(await wpmu.perm.request(cap, why))) {
-      wpmu.log.warn("Waypoint Layouts is off: " + cap + " was not allowed");
+  const got = await allowed();
+  for (const [cap, , needed] of CAPS) {
+    if (needed && !got[cap]) {
+      wpmu.log.warn("Waypoint Layouts is off: " + cap + " was not allowed. " + (cap === "ui:worlds"
+        ? "It is only for the client's own extensions: use the copy that comes with the client. "
+        : "") + "Allow it in Preferences > Security, or restart the client to be asked again.");
       return;
     }
   }
+  const canMenu = got["ui:client"];
+  if (!canMenu) wpmu.log.warn("Waypoint Layouts: ui:client was not allowed, so the layouts are not in the WaypointMU or Window menu. Allow it in Preferences > Security, or restart to be asked again.");
 
   // {world: the world last worked in, worlds: {name: {applied, usage: {layout: {count, last}}}}}
   let state = { world: "", worlds: {} };
@@ -257,13 +354,15 @@ export async function start() {
   };
   const of = (world) => (state.worlds[world] ||= { applied: "", usage: {} });
 
-  // The saved layouts: {worlds: {<world id>: {name: {front: arrangement}}}, imported: {<world id>: true}}.
-  // A world is kept under its id, so renaming it loses nothing.
-  let kept = { worlds: {}, imported: {} };
+  // The saved layouts: {worlds: {<world id>: {name: {front: arrangement}}}, general: {name: {front: arrangement}},
+  // games: {<game id>: {name, owner, copy?}}, imported: {<world id>: true}}. A world is kept under its id, so
+  // renaming it loses nothing; "general" layouts belong to every world; a game's layout names a layout of
+  // the general ones (owner "") or of one world (owner = its id), and keeps a copy when that goes away.
+  let kept = { worlds: {}, general: {}, games: {}, imported: {} };
   let keeps = true;
   try {
     const saved = await wpmu.store.kv.get("layouts");
-    if (saved && typeof saved === "object" && saved.worlds) kept = { worlds: saved.worlds, imported: saved.imported || {} };
+    if (saved && typeof saved === "object" && saved.worlds) kept = { worlds: saved.worlds, general: saved.general || {}, games: saved.games || {}, imported: saved.imported || {} };
   } catch (e) {
     keeps = false;
     wpmu.log.error("saved layouts cannot be read: " + e);
@@ -274,11 +373,11 @@ export async function start() {
       .then(() => wpmu.store.kv.set("layouts", kept))
       .catch((e) => wpmu.log.error("layouts were not saved: " + e));
   };
-  const keyOf = (world) => {
-    const w = wpmu.worlds.list().find((x) => x.name === world);
-    return (w && w.id) || world;
-  };
-  const layoutsOf = (world) => {
+  const worldRef = (world) => wpmu.worlds.list().find((x) => x.name === world) || null;
+  const keyOf = (world) => (worldRef(world) || {}).id || world;
+  /** The game's identity ("host:port") of a world, "" when it has no host. */
+  const gameOf = (world) => (worldRef(world) || {}).game || "";
+  const privateOf = (world) => {
     const key = keyOf(world);
     const own = (kept.worlds[key] ||= {});
     if (!kept.imported[key] && keeps) {
@@ -293,9 +392,51 @@ export async function start() {
     }
     return own;
   };
-  const list = (world) => Object.keys(layoutsOf(world)).sort();
-  for (const w of wpmu.worlds.list()) layoutsOf(w.name);
+  /** A world's layout by name: its own first, then the general ones. */
+  const find = (world, name) => {
+    const own = privateOf(world);
+    if (own[name]) return { fronts: own[name], scope: "world" };
+    if (kept.general[name]) return { fronts: kept.general[name], scope: "general" };
+    return null;
+  };
+  const list = (world) => [...new Set([...Object.keys(privateOf(world)), ...Object.keys(kept.general)])].sort();
+  const generalList = () => Object.keys(kept.general).sort();
+  for (const w of wpmu.worlds.list()) privateOf(w.name);
 
+  const field = (world) => {
+    try { return wpmu.worlds.getField(world, "layout") || ""; } catch (e) { return ""; }
+  };
+  const setLayoutField = (world, name) => {
+    try { wpmu.worlds.setField(world, "layout", name || null); } catch (e) { wpmu.log.warn("the layout of " + world + " was not set: " + e); }
+  };
+
+  /** The layout a game has, as {name, fronts?, preset?}: its source's, else the copy kept; null for none. */
+  const gameLayout = (world) => {
+    const g = kept.games[gameOf(world)];
+    if (!g) return null;
+    if (presetOf(g.name)) return { name: g.name, preset: presetOf(g.name) };
+    const src = g.owner ? (kept.worlds[g.owner] || {})[g.name] : kept.general[g.name];
+    const fronts = src || g.copy;
+    return fronts ? { name: g.name, fronts } : null;
+  };
+
+  /** Whether the world's arrangement has moved away from the saved layout `name`. */
+  const isCustom = (world, name) => {
+    if (!name) return false;
+    try {
+      const now = wpmu.ui.arrangement.get({ world });
+      const preset = presetOf(name);
+      if (preset) return deviates(presetProfile(preset, preset === "Default" ? {} : now), now);
+      const hit = find(world, name);
+      const g = !hit && gameLayout(world);
+      const base = hit ? hit.fronts : g && g.name === name ? g.fronts : null;
+      return !!base && !!base.gui && deviates(base.gui, now);
+    } catch (e) {
+      return false;
+    }
+  };
+
+  let sectionWarned = false;
   const refresh = () => {
     let names = [];
     const world = state.world;
@@ -303,7 +444,14 @@ export async function start() {
       try { names = list(world); } catch (e) { wpmu.log.warn(String(e)); }
     }
     const ws = world ? of(world) : { applied: "", usage: {} };
-    wpmu.ui.menu.section.set(sectionSpec({ world, names, usage: ws.usage, applied: ws.applied, apply: runApply, open }));
+    if (!canMenu) return;
+    try {
+      wpmu.ui.menu.section.set(sectionSpec({ world, names, usage: ws.usage, applied: ws.applied, apply: runApply, open }));
+      sectionWarned = false;
+    } catch (e) {
+      if (!sectionWarned) wpmu.log.warn("the layouts menu is not shown: " + e);
+      sectionWarned = true;
+    }
   };
 
   const focus = (world) => {
@@ -313,57 +461,88 @@ export async function start() {
     }
   };
 
-  function apply(world, name) {
+  const count = (world, name, used) => {
+    const ws = of(world);
+    ws.applied = name;
+    const u = (ws.usage[name] ||= { count: 0, last: 0 });
+    if (used) u.count++;
+    u.last = Date.now();
+    state.world = world;
+    persist();
+  };
+
+  // Loading a layout while on a world makes it that world's layout (assign), as its Layout setting is.
+  function put(world, name, want, { assign }) {
+    wpmu.ui.arrangement.set(want, { world });
+    count(world, name, true);
+    if (assign) setLayoutField(world, name);
+    refresh();
+  }
+
+  function apply(world, name, opts = { assign: true }) {
     const preset = presetOf(name) || (PRESETS.includes(name) ? name : null);
     let want;
     if (preset) {
       name = presetLayout(preset);
       want = presetProfile(preset, preset === "Default" ? {} : wpmu.ui.arrangement.get({ world }));
     } else {
-      const fronts = layoutsOf(world)[name];
-      want = fronts && fronts.gui;
+      const hit = find(world, name);
+      want = hit && hit.fronts.gui;
       if (!want) throw new Error('no saved layout "' + name + '"');
     }
-    wpmu.ui.arrangement.set(want, { world });
-    const ws = of(world);
-    ws.applied = name;
-    const u = (ws.usage[name] ||= { count: 0, last: 0 });
-    u.count++;
-    u.last = Date.now();
-    state.world = world;
-    persist();
-    refresh();
+    put(world, name, want, opts);
   }
 
   function runApply(world, name) {
     try { apply(world, name); } catch (e) { wpmu.log.error("layout " + displayName(name) + ": " + e); }
   }
 
-  function save(world, name) {
+  /** The general layout `name` is about to change or go: every world that uses it keeps a private copy. */
+  function detachGeneral(name, except = "") {
+    const old = kept.general[name];
+    if (!old) return;
+    for (const w of wpmu.worlds.list()) {
+      if (w.name === except || field(w.name) !== name) continue;
+      const own = privateOf(w.name);
+      if (!own[name]) own[name] = JSON.parse(JSON.stringify(old));
+    }
+    for (const g of Object.values(kept.games)) if (!g.owner && g.name === name) g.copy = JSON.parse(JSON.stringify(old));
+  }
+
+  function save(world, name, scope = "world") {
     const bad = nameProblem(name);
     if (bad) throw new Error(bad);
-    const own = layoutsOf(world);
-    if (!own[name] && Object.keys(own).length >= MAX_LAYOUTS) throw new Error("A world keeps up to " + MAX_LAYOUTS + " layouts.");
-    own[name] = { ...own[name], gui: wpmu.ui.arrangement.get({ world }) };
+    const own = privateOf(world);
+    if (scope === "general") {
+      if (own[name]) throw new Error('This world already has a layout called "' + name + '".');
+      if (!kept.general[name] && generalList().length >= MAX_LAYOUTS) throw new Error("There can be up to " + MAX_LAYOUTS + " general layouts.");
+      detachGeneral(name);
+      kept.general[name] = { ...kept.general[name], gui: wpmu.ui.arrangement.get({ world }) };
+    } else {
+      if (kept.general[name]) throw new Error('A general layout is already called "' + name + '".');
+      if (!own[name] && Object.keys(own).length >= MAX_LAYOUTS) throw new Error("A world keeps up to " + MAX_LAYOUTS + " layouts.");
+      own[name] = { ...own[name], gui: wpmu.ui.arrangement.get({ world }) };
+    }
     keep();
-    const ws = of(world);
-    ws.applied = name;
-    const u = (ws.usage[name] ||= { count: 0, last: 0 });
-    u.last = Date.now();
-    state.world = world;
-    persist();
+    count(world, name, false);
+    setLayoutField(world, name); // what is on screen is saved as this world's layout
     refresh();
   }
 
   function remove(world, name) {
-    const own = layoutsOf(world);
-    if (!own[name]) throw new Error('no saved layout "' + name + '"');
-    delete own[name];
+    const hit = find(world, name);
+    if (!hit) throw new Error('no saved layout "' + name + '"');
+    if (hit.scope === "general") {
+      detachGeneral(name, world);
+      delete kept.general[name];
+    } else {
+      delete privateOf(world)[name];
+    }
     keep();
     const ws = of(world);
     delete ws.usage[name];
     if (ws.applied === name) ws.applied = "";
-    if (wpmu.worlds.getField(world, "layout") === name) wpmu.worlds.setField(world, "layout", null);
+    if (field(world) === name) setLayoutField(world, null);
     persist();
     refresh();
   }
@@ -371,45 +550,74 @@ export async function start() {
   function rename(world, from, to) {
     const bad = nameProblem(to);
     if (bad) throw new Error(bad);
-    if (list(world).includes(to)) throw new Error('This world already has a layout called "' + to + '".');
-    const own = layoutsOf(world);
-    Object.assign(own, renameDoc(exportDoc(world, from), from, to).profiles);
-    delete own[from];
+    if (list(world).includes(to)) throw new Error('There is already a layout called "' + to + '".');
+    const hit = find(world, from);
+    if (!hit) throw new Error('no saved layout "' + from + '"');
+    const fronts = hit.fronts;
+    if (hit.scope === "general") {
+      delete kept.general[from];
+      kept.general[to] = fronts;
+      for (const w of wpmu.worlds.list()) if (field(w.name) === from && !privateOf(w.name)[from]) setLayoutField(w.name, to);
+      for (const g of Object.values(kept.games)) if (!g.owner && g.name === from) g.name = to;
+    } else {
+      const own = privateOf(world);
+      delete own[from];
+      own[to] = fronts;
+      for (const g of Object.values(kept.games)) if (g.owner === keyOf(world) && g.name === from) g.name = to;
+    }
     keep();
     const ws = of(world);
     if (ws.usage[from]) { ws.usage[to] = ws.usage[from]; delete ws.usage[from]; }
     if (ws.applied === from) ws.applied = to;
-    if (wpmu.worlds.getField(world, "layout") === from) wpmu.worlds.setField(world, "layout", to);
+    if (field(world) === from) setLayoutField(world, to);
     persist();
     refresh();
   }
 
   function duplicate(world, name) {
-    const own = layoutsOf(world);
-    if (!own[name]) throw new Error('no saved layout "' + name + '"');
-    if (Object.keys(own).length >= MAX_LAYOUTS) throw new Error("A world keeps up to " + MAX_LAYOUTS + " layouts.");
-    const to = copyName(name, Object.keys(own));
-    own[to] = JSON.parse(JSON.stringify(own[name]));
+    const hit = find(world, name);
+    if (!hit) throw new Error('no saved layout "' + name + '"');
+    const into = hit.scope === "general" ? kept.general : privateOf(world);
+    if (Object.keys(into).length >= MAX_LAYOUTS) throw new Error("There can be up to " + MAX_LAYOUTS + " layouts here.");
+    const to = copyName(name, list(world));
+    into[to] = JSON.parse(JSON.stringify(hit.fronts));
     keep();
     refresh();
     return to;
   }
 
   function exportDoc(world, name) {
-    const fronts = layoutsOf(world)[name];
-    if (!fronts) throw new Error('no saved layout "' + name + '"');
-    return { version: 1, profiles: { [name]: fronts } };
+    const hit = find(world, name);
+    if (!hit) throw new Error('no saved layout "' + name + '"');
+    return { version: 1, profiles: { [name]: hit.fronts } };
   }
 
-  function importDoc(world, doc) {
+  function importDoc(world, doc, scope = "world") {
     const incoming = readDoc(doc);
-    const own = layoutsOf(world);
+    const own = scope === "general" ? kept.general : privateOf(world);
     const names = Object.keys(incoming).sort();
-    if (Object.keys({ ...own, ...incoming }).length > MAX_LAYOUTS) throw new Error("A world keeps up to " + MAX_LAYOUTS + " layouts.");
-    for (const n of names) own[n] = { ...own[n], ...incoming[n] };
+    if (Object.keys({ ...own, ...incoming }).length > MAX_LAYOUTS) throw new Error("There can be up to " + MAX_LAYOUTS + " layouts here.");
+    for (const n of names) {
+      if (scope === "general") detachGeneral(n);
+      own[n] = { ...own[n], ...incoming[n] };
+    }
     keep();
     refresh();
     return names;
+  }
+
+  /** The layout for every world of this world's game ("" for none). */
+  function setGame(world, name) {
+    const id = gameOf(world);
+    if (!id) throw new Error("This world has no address to tell its game by.");
+    if (!name) delete kept.games[id];
+    else if (presetOf(name) || PRESETS.includes(name)) kept.games[id] = { name: presetLayout(presetOf(name) || name), owner: "" };
+    else {
+      const hit = find(world, name);
+      if (!hit) throw new Error('no saved layout "' + name + '"');
+      kept.games[id] = { name, owner: hit.scope === "general" ? "" : keyOf(world), copy: JSON.parse(JSON.stringify(hit.fronts)) };
+    }
+    keep();
   }
 
   // ---- the window: naming, loading, managing ----
@@ -432,16 +640,20 @@ export async function start() {
     if (world) {
       try { now = miniature(wpmu.ui.arrangement.get({ world })); } catch (e) { now = miniature(null); }
     }
-    const own = world ? layoutsOf(world) : {};
+    const game = world ? gameOf(world) : "";
+    const gl = world ? gameLayout(world) : null;
     return {
       type: "state", mode, world, worlds,
       view: state.view === "list" ? "list" : "grid",
       applied: ws.applied,
+      custom: !!world && isCustom(world, ws.applied),
+      game, gameLayout: gl ? gl.name : "",
       current: now,
       presets: PRESETS.map((p) => ({ name: presetLayout(p), label: p, desc: PRESET_LOOKS[p][0], mini: PRESET_LOOKS[p][1] })),
       layouts: world ? list(world).filter((n) => !presetOf(n)).map((n) => {
-        const mini = miniature(own[n].gui);
-        return { name: n, label: n, count: (ws.usage[n] || {}).count || 0, desc: describe(mini), mini };
+        const hit = find(world, n);
+        const mini = miniature(hit.fronts.gui);
+        return { name: n, label: n, scope: hit.scope, count: (ws.usage[n] || {}).count || 0, desc: describe(mini) + (hit.scope === "general" ? " \u00b7 General" : ""), mini };
       }) : [],
     };
   }
@@ -459,13 +671,14 @@ export async function start() {
         case "ready": break;
         case "view": state.view = m.view === "list" ? "list" : "grid"; persist(); break;
         case "duplicate": extra.done = 'Made "' + duplicate(world, m.name) + '".'; break;
-        case "save": save(world, m.name); extra.done = 'Saved "' + m.name + '".'; break;
+        case "save": save(world, m.name, m.scope === "general" ? "general" : "world"); extra.done = 'Saved "' + m.name + '".'; break;
         case "load": apply(world, m.name); extra.close = true; break; // a pick closes the dialog
         case "remove": remove(world, m.name); extra.done = 'Deleted "' + m.name + '".'; break;
         case "rename": rename(world, m.name, m.to); extra.done = 'Renamed to "' + m.to + '".'; break;
+        case "game": setGame(world, m.name || ""); extra.done = m.name ? "Every world of this game uses " + displayName(m.name) + "." : "This game has no layout of its own."; break;
         case "export": extra.doc = JSON.stringify(exportDoc(world, m.name), null, 2); break;
         case "import": {
-          extra.done = "Imported " + importDoc(world, String(m.doc)).join(", ") + ".";
+          extra.done = "Imported " + importDoc(world, String(m.doc), m.scope === "general" ? "general" : "world").join(", ") + ".";
           break;
         }
         default: return;
@@ -479,12 +692,13 @@ export async function start() {
   function onOpen(arg, world) {
     focus(world);
     refresh();
-    const { verb, name } = parseCommand(arg);
+    const { verb, name, general } = parseCommand(arg);
     const w = world || state.world;
     try {
-      if (verb === "save" && name) return void save(w, name);
+      if (verb === "save" && name) return void save(w, name, general ? "general" : "world");
       if (verb === "load" && name) return void apply(w, name);
       if ((verb === "rm" || verb === "delete") && name) return void remove(w, name);
+      if (verb === "game") return void setGame(w, name === "none" ? "" : name);
     } catch (e) {
       wpmu.log.error("/favlayouts " + verb + ": " + e);
       return;
@@ -492,7 +706,7 @@ export async function start() {
     open(["save", "load"].includes(verb) ? verb : "manage", w);
   }
 
-  if (wpmu.screen.available()) {
+  if (wpmu.screen.available() && got["ui:screen"]) {
     try {
       wpmu.screen.register({
         id: "layouts", title: "Layouts", page: "layouts.html", command: "favlayouts", present: "dialog",
@@ -506,38 +720,56 @@ export async function start() {
   }
 
   // ---- the world's connection settings ----
+  // In the World Manager the player picks from the general layouts only; a layout private to this
+  // world is listed for the world that has it chosen, so the setting reads true. The chosen one says
+  // "(Custom)" once the world's arrangement has moved away from it.
   wpmu.worlds.fields.register({
-    id: "layout", label: "Use Layout", type: "select",
-    help: "Applied each time this world connects.",
+    id: "layout", label: "Layout", type: "select",
+    help: "Applied each time this world connects. Loading a layout on the world sets it; (Custom) means the windows have moved since.",
     options: (editing) => {
-      // the layouts of the world being edited; every world's for a world not saved yet
-      const names = new Set();
-      const all = wpmu.worlds.list();
-      for (const w of all.some((x) => x.name === editing) ? all.filter((x) => x.name === editing) : all) {
-        try { for (const n of list(w.name)) if (!presetOf(n)) names.add(n); } catch (e) { /* scripts off there */ }
-      }
-      return [{ value: "", label: "Keep the last one" },
-        ...[...names].sort().map((n) => ({ value: n, label: n })),
-        ...PRESETS.map((p) => ({ value: presetLayout(p), label: p + " (preset)" }))];
+      const known = !!editing && wpmu.worlds.list().some((x) => x.name === editing);
+      const cur = known ? field(editing) : "";
+      const tag = (value, label) => ({ value, label: value && value === cur && known && isCustom(editing, value) ? label + " (Custom)" : label });
+      const gl = known ? gameLayout(editing) : null;
+      const out = [{ value: "", label: gl ? "Same as the game (" + displayName(gl.name) + ")" : "Keep the last one" }];
+      const names = new Set(generalList());
+      const mine = known && cur && privateOf(editing)[cur] ? cur : "";
+      for (const n of [...names].sort()) out.push(tag(n, n));
+      if (mine) out.push(tag(mine, mine + " (this world)"));
+      for (const p of PRESETS) out.push(tag(presetLayout(p), p + " (preset)"));
+      return out;
     },
   });
   wpmu.worlds.fields.register({
     id: "anyway", label: "Use my layout anyway", type: "toggle",
-    help: "Apply Use Layout even when the game shows its own GMCP+ screens.",
+    help: "Apply the layout even when the game shows its own GMCP+ screens.",
   });
 
   const connects = {};
   function onConnected(world) {
     focus(world);
     refresh();
-    const want = wpmu.worlds.getField(world, "layout");
-    if (!want) return;
+    // the player's layout for this world, then the one for this game; the game types come later (TODO:
+    // a third layer once wpmu.widgets exists: "Game types" tab, docs favlayouts-game-layouts plan), then
+    // the client's normal placement
+    const own = field(world);
+    const game = own ? null : gameLayout(world);
+    if (!own && !game) return;
     const anyway = wpmu.worlds.getField(world, "anyway") === true;
     const go = () => {
       let gp = null;
       try { gp = wpmu.world.gplus(world); } catch (e) { /* no GMCP+ in this client */ }
-      if (yields(gp, anyway)) { wpmu.log.info(world + " shows its own screens; layout " + displayName(want) + " not applied"); return; }
-      runApply(world, want);
+      const name = own || game.name;
+      if (yields(gp, anyway)) { wpmu.log.info(world + " shows its own screens; layout " + displayName(name) + " not applied"); return; }
+      try {
+        if (own) return void apply(world, own, { assign: false });
+        // the game's layout is not assigned to the world: the world keeps following the game
+        const want = game.preset ? presetProfile(game.preset, game.preset === "Default" ? {} : wpmu.ui.arrangement.get({ world })) : game.fronts.gui;
+        if (!want) throw new Error("it has no arrangement");
+        put(world, game.preset ? presetLayout(game.preset) : game.name, want, { assign: false });
+      } catch (e) {
+        wpmu.log.error("layout " + displayName(name) + ": " + e);
+      }
     };
     if (connects[world]) wpmu.timer.cancel(connects[world]);
     if (anyway) return go();

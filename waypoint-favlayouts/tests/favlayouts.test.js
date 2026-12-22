@@ -53,7 +53,7 @@ test("section: checkmark, hint, footer", () => {
   const calls = [];
   const s = f.sectionSpec({ world: "mush", names: ["RP", "Combat", "Compact (preset)"], usage: {}, applied: "RP",
     apply: (...a) => calls.push(a), open: (m) => calls.push(m) });
-  assert.equal(s.title, "Recent");
+  assert.equal(s.title, "Layouts");
   assert.deepEqual(s.items.map((i) => [i.label, i.checked, i.hint]), [["Combat", false, "mush"], ["Compact", false, "mush"], ["RP", true, "mush"]]);
   s.items[2].run();
   s.footer.forEach((i) => i.run());
@@ -63,12 +63,12 @@ test("section: checkmark, hint, footer", () => {
 });
 
 // start() against a fake client: what a connection does.
-function client({ gplus, fields, legacy = {}, kv = {} }) {
-  const events = {}, loaded = [], timers = [], handlers = {}, posted = [];
+function client({ gplus, fields, legacy = {}, kv = {}, worlds = [{ name: "w" }], perms = () => true, arr = { floats: [{ key: "now" }] } }) {
+  const events = {}, loaded = [], timers = [], handlers = {}, posted = [], fieldSpecs = {}, sections = [];
   const night = { gui: { floats: [{ key: "night" }] } };
   if (!kv.layouts) kv.layouts = { worlds: { w: { Night: night, Old: night } }, imported: { w: true } };
   globalThis.wpmu = {
-    perm: { request: async () => true },
+    perm: { request: async (c) => perms(c) },
     log: { info() {}, warn() {}, error() {} },
     store: { kv: { get: async (k) => (kv[k] ? JSON.parse(JSON.stringify(kv[k])) : null), set: async (k, v) => void (kv[k] = JSON.parse(JSON.stringify(v))) } },
     events: { on: (n, fn) => void (events[n] = fn) },
@@ -76,20 +76,20 @@ function client({ gplus, fields, legacy = {}, kv = {} }) {
     screen: { available: () => true, register: (s) => Object.assign(handlers, s), show: async () => {}, post: (id, m) => posted.push(m) },
     world: { gplus: () => gplus },
     worlds: {
-      list: () => [{ name: "w" }], getField: (w, id) => fields[id] ?? null,
+      list: () => worlds, getField: (w, id) => fields[w + ":" + id] ?? fields[id] ?? null,
       setField: (w, id, v) => void (fields[id] = v),
-      fields: { register() {} },
+      fields: { register: (f) => void (fieldSpecs[f.id] = f) },
     },
     ui: {
-      menu: { section: { set() {} } },
+      menu: { section: { set: (x) => void sections.push(x) } },
       arrangement: {
-        get: () => ({ floats: [{ key: "now" }] }),
+        get: () => arr,
         set: (a, o) => loaded.push(o.world + ":" + ((a.floats || [])[0] || {}).key),
         legacy: () => legacy,
       },
     },
   };
-  return { events, loaded, timers, handlers, fields, kv, posted };
+  return { events, loaded, timers, handlers, fields, kv, posted, fieldSpecs, sections };
 }
 
 test("connect: no field, nothing happens", async () => {
@@ -232,4 +232,131 @@ test("the view is remembered", async () => {
   await f.start();
   c.handlers.message({ op: "ready" }, "w");
   assert.equal(c.posted.at(-1).view, "list");
+});
+
+// ---- general layouts, per-world assignment, games, Custom
+const bar = (x) => ({ gui: { edges: { left: { depth: { frac: x }, slots: [{ tabs: ["map"], shown: "map" }] } } } });
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+test("custom: moves within the tolerance do not count, real ones do; what is on top does not", () => {
+  const a = { edges: { left: { depth: { frac: 0.3 }, slots: [{ tabs: ["map", "chat"], shown: "map" }] } }, floats: [{ key: "bag", x: 0.1, y: 0.1, w: 0.3, h: 0.3 }] };
+  const b = JSON.parse(JSON.stringify(a));
+  b.edges.left.depth.frac = 0.31;
+  b.edges.left.slots[0].shown = "chat";
+  b.floats[0].x = 0.12;
+  assert.equal(f.deviates(a, b), false);
+  b.edges.left.depth.frac = 0.4;
+  assert.equal(f.deviates(a, b), true);
+  const c = JSON.parse(JSON.stringify(a));
+  c.panels = { map: { hidden: true } };
+  assert.equal(f.deviates(a, c), true, "hidden");
+  assert.equal(f.deviates({}, { edges: { left: { slots: [] } } }), false, "an empty edge is no placement");
+  const w = (sizes, tabs) => ({ widgets: JSON.stringify({ root: { kind: "split", dir: "row", sizes, kids: [{ kind: "text" }, { kind: "region", tabs }] }, closed: [], floats: {} }) });
+  assert.equal(f.deviates(w([0.7, 0.3], ["win:chat"]), w([7, 3], ["win:chat"])), false, "sizes are shares");
+  assert.equal(f.deviates(w([0.7, 0.3], ["win:chat"]), w([0.5, 0.5], ["win:chat"])), true);
+  assert.equal(f.deviates(w([0.7, 0.3], ["win:chat"]), w([0.7, 0.3], ["win:chat", "win:map"])), true);
+});
+
+test("loading a layout on a world makes it that world's layout", async () => {
+  const c = client({ gplus: null, fields: {} });
+  await f.start();
+  c.handlers.message({ op: "load", name: "Night" }, "w");
+  assert.equal(c.fields.layout, "Night");
+});
+
+test("saving asks where: this world or the general layouts", async () => {
+  const kv = {};
+  const c = client({ gplus: null, fields: {}, kv });
+  await f.start();
+  c.handlers.message({ op: "save", name: "Mine" }, "w");
+  c.handlers.message({ op: "save", name: "Shared", scope: "general" }, "w");
+  await tick();
+  assert.deepEqual(Object.keys(kv.layouts.worlds.w), ["Night", "Old", "Mine"].filter((n) => kv.layouts.worlds.w[n]));
+  assert.ok(kv.layouts.worlds.w.Mine && !kv.layouts.general.Mine);
+  assert.ok(kv.layouts.general.Shared && !kv.layouts.worlds.w.Shared);
+  assert.equal(c.fields.layout, "Shared", "the layout just saved is the world's");
+  assert.deepEqual(c.posted.at(-1).layouts.map((l) => [l.name, l.scope]), [["Mine", "world"], ["Night", "world"], ["Old", "world"], ["Shared", "general"]]);
+  c.handlers.message({ op: "save", name: "Shared" }, "w");
+  assert.match(c.posted.at(-1).error, /general layout is already called/);
+  c.handlers.message({ op: "save", name: "Night", scope: "general" }, "w");
+  assert.match(c.posted.at(-1).error, /already has a layout/);
+});
+
+test("the World Manager offers the general layouts only (and the world's own choice)", async () => {
+  const kv = { layouts: { worlds: { a: { Priv: bar(0.2) }, b: { Other: bar(0.2) } }, general: { Gen: bar(0.3) }, imported: { a: true, b: true } } };
+  const c = client({ gplus: null, fields: { layout: "Priv" }, kv, worlds: [{ name: "a", id: "a" }, { name: "b", id: "b" }], arr: bar(0.2).gui });
+  await f.start();
+  const labels = (w) => c.fieldSpecs.layout.options(w).map((o) => o.label);
+  assert.equal(c.fieldSpecs.layout.label, "Layout");
+  assert.deepEqual(labels(""), ["Keep the last one", "Gen", "Default (preset)", "Compact (preset)", "Minimal (preset)"]);
+  assert.deepEqual(labels("b"), labels(""), "another world's private layouts are not offered");
+  assert.ok(labels("a").includes("Priv (this world)"));
+  assert.ok(!labels("a").some((l) => /Custom/.test(l)), "on screen as saved");
+  c.fieldSpecs.layout.options("a"); // no throw
+});
+
+test("the chosen layout says (Custom) once the arrangement has moved", async () => {
+  const kv = { layouts: { worlds: {}, general: { Gen: bar(0.3) }, imported: {} } };
+  const c = client({ gplus: null, fields: { layout: "Gen" }, kv, worlds: [{ name: "a", id: "a" }], arr: bar(0.5).gui });
+  await f.start();
+  assert.ok(c.fieldSpecs.layout.options("a").some((o) => o.value === "Gen" && o.label === "Gen (Custom)"));
+});
+
+test("editing or deleting a general layout leaves worlds that use it a private copy", async () => {
+  const kv = { layouts: { worlds: {}, general: { Gen: bar(0.3) }, imported: {} } };
+  const c = client({ gplus: null, fields: { layout: "Gen" }, kv, worlds: [{ name: "a", id: "a" }, { name: "b", id: "b" }] });
+  await f.start();
+  c.handlers.message({ op: "remove", name: "Gen" }, "b");
+  await tick();
+  assert.equal(kv.layouts.general.Gen, undefined);
+  assert.deepEqual(kv.layouts.worlds.a.Gen, bar(0.3), "a keeps it");
+  assert.equal(kv.layouts.worlds.b.Gen, undefined, "the world it was deleted from does not");
+});
+
+test("a game's layout follows the exact game under any world name; the world's own wins", async () => {
+  const worlds = [{ name: "x", id: "1", game: "mud.example:4201" }, { name: "my x", id: "2", game: "mud.example:4201" }, { name: "y", id: "3", game: "other:1" }];
+  const kv = { layouts: { worlds: { 1: { Night: { gui: { floats: [{ key: "night" }] } } } }, general: { Day: { gui: { floats: [{ key: "day" }] } } }, imported: { 1: true, 2: true, 3: true } } };
+  const c = client({ gplus: null, fields: {}, kv, worlds });
+  await f.start();
+  c.handlers.message({ op: "game", name: "Day" }, "x");
+  await tick();
+  assert.equal(kv.layouts.games["mud.example:4201"].name, "Day");
+  c.handlers.message({ op: "game", name: "Nope" }, "x");
+  assert.match(c.posted.at(-1).error, /no saved layout/);
+  c.events["world.connected"]({ name: "my x" });
+  c.timers.at(-1)();
+  assert.deepEqual(c.loaded, ["my x:day"]);
+  assert.equal(c.fields.layout, undefined, "the world does not take the game's layout as its own");
+  c.events["world.connected"]({ name: "y" });
+  assert.equal(c.timers.length, 1, "another game: nothing");
+  // the world's own layout beats the game's
+  c.fields.layout = "Night";
+  c.events["world.connected"]({ name: "x" });
+  c.timers.at(-1)();
+  assert.equal(c.loaded.at(-1), "x:night");
+  assert.equal(c.posted.at(-1).gameLayout, "Day");
+});
+
+test("a refused ui:client leaves layouts working without the menu; a refused ui:worlds stops it", async () => {
+  let c = client({ gplus: null, fields: {}, perms: (cap) => cap !== "ui:client" });
+  await f.start();
+  assert.equal(c.sections.length, 0);
+  assert.ok(c.fieldSpecs.layout);
+  c = client({ gplus: null, fields: {}, perms: (cap) => cap !== "ui:worlds" });
+  await f.start();
+  assert.equal(c.fieldSpecs.layout, undefined);
+});
+
+test("the section is set again after it was refused, and a throwing set is survived", async () => {
+  const c = client({ gplus: null, fields: {} });
+  let n = 0;
+  globalThis.wpmu.ui.menu.section.set = () => { if (n++ === 0) throw new Error("permission denied"); };
+  await f.start();
+  c.events["world.opened"]({ name: "w" });
+  assert.equal(n, 2);
+});
+
+test("command: -g keeps a layout general", () => {
+  assert.deepEqual(f.parseCommand("save -g Big fight"), { verb: "save", name: "Big fight", general: true });
+  assert.deepEqual(f.parseCommand("save --general X"), { verb: "save", name: "X", general: true });
 });

@@ -171,6 +171,10 @@
   .sheet textarea:focus { border-color:var(--ui-accent); }
 
   .drop { position:fixed; inset:10px; z-index:40; pointer-events:none; display:grid; place-items:center; border-radius:var(--card-r); border:2px dashed var(--ui-accent); background:color-mix(in srgb, var(--ui-panel) 82%, transparent); font-size:17px; font-weight:600; animation:fade var(--t); }
+  .gamebar { padding:0 calc(22px * var(--sp)) 6px; color:var(--ui-text-dim); font-size:13px; }
+  .gamebar select { background:var(--ui-panel-alt); border:1px solid var(--ui-border); border-radius:var(--r); padding:4px 8px; }
+  .scope { display:flex; gap:14px; flex-basis:100%; font-size:13px; }
+  .scope label { display:flex; gap:6px; align-items:center; }
   #status { position:fixed; z-index:25; left:50%; bottom:16px; transform:translate(-50%, 8px); max-width:calc(100% - 32px); padding:11px 18px; border-radius:999px; background:var(--ui-text); color:var(--ui-panel); font-size:13px; font-weight:500; box-shadow:var(--lift-hi); opacity:0; pointer-events:none; transition:opacity var(--t), transform var(--t); }
   #status.on { opacity:1; transform:translate(-50%, 0); }
   #status.bad { background:var(--ui-danger); color:var(--ui-danger-text); }
@@ -219,6 +223,7 @@
   </div>
   <button type="button" class="text-btn" id="import">Import...</button>
 </header>
+<div id="gamebar" class="gamebar" hidden><label>This game (<span id="game-id"></span>): <select id="game-layout" aria-label="Layout for every world of this game"></select></label></div>
 <main id="main"></main>
 <div id="status" role="status"></div>
 <div class="drop" id="drop" hidden>Drop a layouts file to import it</div>
@@ -227,7 +232,7 @@
   const $ = (id) => document.getElementById(id);
   const host = (m) => parent.postMessage({ wpmu: 1, ...m }, '*');
   let via = '', world = '', state = null, mode = '', view = 'grid';
-  let renaming = '', draft = '', adding = false, name = '', addError = '', menu = null, sheet = null, pending = null;
+  let scope = 'world', renaming = '', draft = '', adding = false, name = '', addError = '', menu = null, sheet = null, pending = null;
 
   const icon = (d) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
   const I = {
@@ -257,7 +262,7 @@
     for (const [k, v] of Object.entries(props || {})) {
       if (v === undefined || v === null || v === false) continue;
       if (k === 'html') e.innerHTML = v;
-      else if (k.startsWith('on') || ['value', 'className', 'textContent', 'type', 'maxLength', 'placeholder', 'readOnly'].includes(k)) e[k] = v;
+      else if (k.startsWith('on') || ['value', 'className', 'textContent', 'type', 'maxLength', 'placeholder', 'readOnly', 'checked'].includes(k)) e[k] = v;
       else e.setAttribute(k, v === true ? '' : v);
     }
     e.append(...kids.filter((k) => k !== null && k !== undefined && k !== false));
@@ -346,7 +351,7 @@
       view === 'list' && el('button', { type: 'button', className: 'round', 'aria-label': 'Cancel', html: I.x, onclick: stop }));
   }
 
-  const badge = () => el('span', { className: 'badge' }, el('i', { html: I.check, style: 'display:contents' }), el('span', { textContent: 'In use' }));
+  const badge = () => el('span', { className: 'badge' }, el('i', { html: I.check, style: 'display:contents' }), el('span', { textContent: state.custom ? 'In use (Custom)' : 'In use' }));
   function item(l, preset) {
     const on = l.name === state.applied, list = view === 'list', edit = renaming === l.name;
     const open = menu && menu.name === l.name;
@@ -367,9 +372,10 @@
       el('button', { type: 'button', className: 'invite', 'data-focus': 'add', onclick: startAdd },
         el('span', { className: 'plus', html: I.plus }), el('span', { textContent: 'Save current' })));
     const input = el('input', { className: 'field', value: name, maxLength: 64, placeholder: 'Name, e.g. Combat', 'aria-label': 'Layout name', 'data-focus': 'add-name', oninput: () => { name = input.value; } });
-    const form = el('form', { className: 'form' }, input, addError && el('div', { className: 'err', role: 'alert', textContent: addError }),
+    const radio = (v, text) => el('label', {}, el('input', { type: 'radio', name: 'scope', value: v, checked: scope === v, onchange: () => { scope = v; } }), text);
+    const form = el('form', { className: 'form' }, input, el('div', { className: 'scope', role: 'radiogroup', 'aria-label': 'Where to keep it' }, radio('world', 'This world only'), radio('general', 'The general layouts (every world)')), addError && el('div', { className: 'err', role: 'alert', textContent: addError }),
       el('div', { className: 'btns' }, el('button', { type: 'button', className: 'btn', textContent: 'Cancel', onclick: stopAdd }), el('button', { className: 'btn primary', textContent: 'Save' })));
-    form.onsubmit = (e) => { e.preventDefault(); addError = ''; pending = { op: 'save' }; send({ op: 'save', name: name.trim() }); };
+    form.onsubmit = (e) => { e.preventDefault(); addError = ''; pending = { op: 'save' }; send({ op: 'save', name: name.trim(), scope }); };
     form.onkeydown = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); stopAdd(); } };
     return el('div', { className: base + ' editing' }, mini(state.current), form);
   }
@@ -454,6 +460,14 @@
     $('world-name').textContent = state.world || 'No world';
     const names = [...new Set([...state.worlds, state.world].filter(Boolean))];
     $('world').replaceChildren(...names.map((w) => { const o = el('option', { textContent: w }); o.value = w; o.selected = w === state.world; return o; }));
+    const gb = $('gamebar');
+    gb.hidden = !state.game;
+    if (state.game) {
+      $('game-id').textContent = state.game;
+      const g = $('game-layout');
+      const opts = [['', 'None (each world uses its own)'], ...state.layouts.map((l) => [l.name, l.label]), ...state.presets.map((l) => [l.name, l.label + ' (preset)'])];
+      g.replaceChildren(...opts.map(([v, t]) => { const o = el('option', { textContent: t }); o.value = v; o.selected = v === state.gameLayout; return o; }));
+    }
     const main = $('main'), top = main.scrollTop;
     const had = focus || (document.activeElement && document.activeElement.dataset.focus);
     const empty = !state.layouts.length && el('div', { className: 'empty' },
@@ -521,6 +535,7 @@
   $('world-caret').innerHTML = I.caret;
   $('world-caret').style.display = 'contents';
   $('import').onclick = () => { sheet = { kind: 'import', doc: '' }; menu = null; render('sheet'); };
+  $('game-layout').onchange = () => send({ op: 'game', name: $('game-layout').value });
   $('world').onchange = () => { world = $('world').value; menu = null; renaming = ''; adding = false; send({ op: 'ready' }); };
   $('main').addEventListener('scroll', () => { if (menu) closeMenu(); });
   addEventListener('pointerdown', (e) => {

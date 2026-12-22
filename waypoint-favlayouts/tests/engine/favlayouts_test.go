@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Runs waypoint-favlayouts through the real desktop engine. It belongs to package engine of
-// waypointmu-client and is compiled into it with `go test -overlay` (run.sh); nothing is written
+// waypointmu (app/engine) and is compiled into it with `go test -overlay` (run.sh); nothing is written
 // into that repository.
 
 package engine
