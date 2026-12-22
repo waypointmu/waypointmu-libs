@@ -70,3 +70,15 @@ test("bindings: what the layout file reads", () => {
   assert.deepEqual(gauges(v), { hp: 8, mp: 8, target: 35 });
   assert.equal(bindings(null).who.show, false);
 });
+
+import { readFileSync } from "node:fs";
+import { test as t2 } from "node:test";
+import assert2 from "node:assert/strict";
+t2("the vitals and mapper layouts use only shared style roles", () => {
+  const ROLES = new Set(["widget", "card", "section", "identity", "meters", "danger", "title", "dim", "strong", "badge", "avatar", "members", "health", "mana", "moves", "xp", "foe", "percent", "low", "chat", "tabs", "tab", "on", "muted", "actions", "quiet", "say", "messages", "mapper", "tools", "where", "map", "hue0", "hue1", "hue2", "hue3", "hue4", "hue5"]);
+  for (const f of ["../widgets/vitals.layout.xml", "../../waypoint-mapper/widgets/map.layout.xml"]) {
+    let xml = "";
+    try { xml = readFileSync(new URL(f, import.meta.url), "utf8"); } catch (e) { continue; }
+    for (const m of xml.matchAll(/\sstyle="([^"{]*)"/g)) for (const w of m[1].split(/\s+/)) assert2.ok(ROLES.has(w), f + ": unknown style role " + w);
+  }
+});
