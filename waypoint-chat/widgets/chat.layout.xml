@@ -35,6 +35,11 @@
       </hbox>
       <input id="pat" style="say" placeholder="{@Chat:pages.hint}" show-if="{@Chat:pages.show}"/>
       <label id="why" style="dim" text="{@Chat:say.why}" show-if="{@Chat:say.note}"/>
+      <hbox id="sayrow" style="actions" show-if="{@Chat:sayon.show}">
+        <label id="saylabel" style="dim" text="Say on:"/>
+        <button id="sayon" text="{@Chat:sayon.text}" tip="Pick the channel you talk on from the All view"/>
+      </hbox>
+      <hbox id="saychoices" style="actions" show-if="{@Chat:sayon.open}"/>
       <hbox id="torow" style="actions" show-if="{@Chat:to.show}">
         <label id="tolabel" style="dim" text="To:"/>
         <hbox id="tochips" style="actions"/>

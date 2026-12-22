@@ -19,6 +19,27 @@ function speakerHue(s) {
   return h % HUES;
 }
 
+/**
+ * The badge already names the channel: the raw "<Name>", "[Name]" or "(Name)" in front of the message is left out of the
+ * row (the stored message keeps it). Plural and singular match ("Directors" for "Director").
+ */
+export function dropPrefix(out, it, names) {
+  const re = /^(\s*)[<\[(]([^<>\[\]()]{1,40})[>\])]\s*/;
+  const same = (inner) => names.some((n) => {
+    const a = String(n).toLowerCase(), b = inner.trim().toLowerCase();
+    return a && b && (a === b || a + "s" === b || b + "s" === a);
+  });
+  const m = re.exec(out.before || "") ;
+  if (m && same(m[2])) { out.before = out.before.slice(m[0].length); return; }
+  if (!out.who) {
+    const t = re.exec(out.text);
+    if (t && same(t[2])) {
+      out.text = out.text.slice(t[0].length);
+      if (out.runs) { const r = runsFrom(out.runs, t[0].length); if (r) out.runs = r; else delete out.runs; }
+    }
+  }
+}
+
 export function row(chat, tab, it) {
   const [before, who, after] = parts(it);
   const out = { time: clock(it.t), before, who, text: after };
@@ -30,7 +51,10 @@ export function row(chat, tab, it) {
     if (runs) out.runs = runs;
   }
   if (who) out.whoHue = speakerHue(it.f);
-  if (tab === ALL) { out.tag = chat.caption(it.c); out.tagHue = hueOf(chat, it.c); }
+  if (tab === ALL) {
+    out.tag = chat.caption(it.c); out.tagHue = hueOf(chat, it.c);
+    dropPrefix(out, it, [out.tag, it.c]);
+  }
   return out;
 }
 
@@ -57,9 +81,9 @@ function rowsOf(chat, tab, command, only) {
 }
 
 /** The document the layout binds to, for the tab (or the channel's own window) `tab`. */
-export function bindings(chat, tab, { tabbed = false, popped = false, problem = "", editing = false, pages = null, to = "", menu = false, picker = false, strip = null, thread = "", threadTo = "", recipients = null, canReply = false, sugShow = false, threadsShow = false, matchOpen = true, only = null } = {}) {
+export function bindings(chat, tab, { tabbed = false, popped = false, problem = "", editing = false, pages = null, to = "", menu = false, picker = false, sayOn = "", sayOpen = false, sayChoices = 0, strip = null, thread = "", threadTo = "", recipients = null, canReply = false, sugShow = false, threadsShow = false, matchOpen = true, only = null } = {}) {
   const command = tab === ALL ? "" : chat.command(tab);
-  const why = tab === ALL ? "Pick a channel to talk"
+  const why = tab === ALL ? (sayOn ? problem : "Pick a channel to talk")
     : !command || editing ? "How do you talk on " + chat.caption(tab) + "?"
     : problem;
   const one = tabbed && tab !== ALL;
@@ -68,6 +92,7 @@ export function bindings(chat, tab, { tabbed = false, popped = false, problem = 
     tabbed, one,
     head: { show: tabbed && tab !== ALL, name: tab === ALL ? "All channels" : chat.caption(tab) + (thread && threadTo ? " · " + threadTo : "") },
     to: { show: tabbed && tab === "tell", hint: recipients && recipients.length ? "Add another name" : "To: name(s), comma separated", canreply: canReply, sugshow: sugShow },
+    sayon: { show: tabbed && tab === ALL && !!sayOn, open: tabbed && tab === ALL && sayOpen, text: sayOn ? chat.caption(sayOn) + (sayChoices > 1 ? " ▾" : "") : "" },
     threads: { show: tabbed && tab === "tell" && threadsShow },
     matching: pages && pages.mode ? "Text matching: " + pages.mode() + " (change)" : "",
     menu: { open: one && menu },
@@ -78,7 +103,7 @@ export function bindings(chat, tab, { tabbed = false, popped = false, problem = 
     mute: one && chat.muted(tab) ? "Unmute" : "Mute",
     popout: one && popped ? "Close its window" : "Own window",
     hide: one && chat.hidden(tab) ? "Show in main text" : "Hide from main text",
-    say: { show: tab !== ALL, hint: tab === ALL ? "" : dm ? (recipients ? recipientHint(recipients, chat.page()) : (chat.page() ? "Page " : "Tell ") + (who || "someone (type a name in To:)")) : "Say on " + chat.caption(tab), why, note: !!why },
+    say: { show: tab !== ALL || (tabbed && !!sayOn), hint: tab === ALL ? (sayOn ? "Say on " + chat.caption(sayOn) : "") : dm ? (recipients ? recipientHint(recipients, chat.page()) : (chat.page() ? "Page " : "Tell ") + (who || "someone (type a name in To:)")) : "Say on " + chat.caption(tab), why, note: !!why },
     pages: pageBindings(chat, tab, tabbed && !matchOpen ? null : pages, to),
     how: { show: tab !== ALL && (!command || editing), hint: command ? "Now: " + command : "The command, like +public" },
   };

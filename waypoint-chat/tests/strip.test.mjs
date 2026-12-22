@@ -163,3 +163,32 @@ test("the log says the day when it changes", () => {
   assert.equal(rows.length, 4);
   assert.match(rows[2].text, /^—— Tue 22 Dec ——$/);
 });
+
+test("All view: the badge names the channel, so the raw prefix is left out of the row (the stored line keeps it)", () => {
+  const chat = createChat();
+  chat.channel("WpmuTest", "WpmuTest"); chat.channel("Director", "Director");
+  chat.add({ t: 1, c: "WpmuTest", f: "Bram", x: '<WpmuTest> Bram says, "hi"', s: "t" });
+  chat.add({ t: 2, c: "Director", f: "Ann", x: "(Directors) Ann waves." });
+  chat.add({ t: 3, c: "Director", f: "", x: "<Other> keep this" });
+  const rows = bindings(chat, ALL, { tabbed: true }).rows;
+  assert.equal(rows[0].before, ""); assert.equal(rows[0].tag, "WpmuTest"); assert.equal(rows[0].who, "Bram");
+  assert.equal(rows[1].before, ""); assert.equal(rows[1].tag, "Director");
+  assert.equal(rows[2].text, "<Other> keep this");               // a different name stays
+  assert.equal(chat.all()[0].x, '<WpmuTest> Bram says, "hi"');
+  const own = bindings(chat, "WpmuTest", { tabbed: true }).rows[0];
+  assert.equal(own.before, '<WpmuTest> ');                          // in the channel's own tab nothing is dropped
+});
+
+test("All view: a channel selector for the composer, not a plain hint", () => {
+  const chat = createChat();
+  chat.channel("Public", "Public");
+  const none = bindings(chat, ALL, { tabbed: true });
+  assert.equal(none.say.show, false);
+  assert.equal(none.say.why, "Pick a channel to talk");
+  const b = bindings(chat, ALL, { tabbed: true, sayOn: "Public", sayChoices: 3, sayOpen: true });
+  assert.equal(b.say.show, true);
+  assert.equal(b.say.hint, "Say on Public");
+  assert.equal(b.say.why, "");
+  assert.equal(b.sayon.show, true); assert.equal(b.sayon.open, true); assert.equal(b.sayon.text, "Public ▾");
+  assert.equal(bindings(chat, "Public", { tabbed: true, sayOn: "Public" }).sayon.show, false);
+});

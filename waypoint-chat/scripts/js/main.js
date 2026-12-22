@@ -23,7 +23,7 @@ export function start(api) {
   const gate = createGate();
   const th = createThreads();                        // the Pages tab by person
   const tstrip = createStrip({ favs: [], keep: null }); // which threads are tabs under the Pages tab
-  let toList = [], toSug = [], toBad = new Set(), lastSent = [], thThread = ALL, pickerKind = "channels", matchOpen = false;
+  let sayOn = "", sayOpen = false, toList = [], toSug = [], toBad = new Set(), lastSent = [], thThread = ALL, pickerKind = "channels", matchOpen = false;
   let family = "", oobChat = false;                 // the game's family ("mush", "mud" or ""), and whether the game sends chat as OOB
   let table = { families: {} };
   try { table = JSON.parse(api.read("data/chat-families.json")); } catch (e) { api.log("warn", "chat families not read: " + e); }
@@ -56,10 +56,26 @@ export function start(api) {
   }
 
   const tOnly = () => (thThread !== ALL ? (it) => it.c !== "tell" || th.itemKey(it) === thThread : null);
-  const opts = (name) => ({ problem: problems.get(name), editing: editing.has(name), pages: know, to: pageTo, matchOpen,
+  const opts = (name) => ({ problem: problems.get(name === ALL ? sayChannel() : name), editing: editing.has(name), pages: know, to: pageTo, matchOpen,
     thread: name === DM ? thThread : "", threadTo: name === DM ? th.to(thThread) : "", only: name === DM ? tOnly() : null,
     recipients: name === DM ? toList : null, canReply: name === DM && !!lastPager(chat.all()), sugShow: name === DM && toSug.length > 0 });
   const ctx = () => ({ selected: chat.selected, unreadOf: (n) => chat.unread(n) });
+
+  // The channel the All view talks on: the last one spoken on, else the first tab that is a channel.
+  const sayList = () => strip.tabs().slice();
+  function sayChannel() {
+    if (sayOn && chat.channels().some((c) => c.name === sayOn)) return sayOn;
+    return sayList()[0] || "";
+  }
+  function paintSay() {
+    if (!ui || !ui.saychoices) return;
+    ui.saychoices.clear();
+    sayList().forEach((n, i) => {
+      const b = cairn.Button({ id: "saych:" + i, text: chat.caption(n), role: "quiet", tip: "Talk on " + chat.caption(n) });
+      b.on("click", () => { sayOn = n; sayOpen = false; paintSay(); fill(); });
+      ui.saychoices.add(b);
+    });
+  }
 
   function saveStrip() {
     if (stripSaver !== null) return;
@@ -205,7 +221,7 @@ export function start(api) {
 
   function fill() {
     if (ui) {
-      const b = bindings(chat, chat.selected, { tabbed: true, popped: pops.has(chat.selected), menu: menuOpen, picker: pickerOpen, strip, threadsShow: true, ...opts(chat.selected) });
+      const b = bindings(chat, chat.selected, { tabbed: true, popped: pops.has(chat.selected), menu: menuOpen, picker: pickerOpen, strip, threadsShow: true, sayOn: sayChannel(), sayOpen, sayChoices: sayList().length, ...opts(chat.selected) });
       if (pickerOpen) b.picker.none = !!ui.pickNone;
       cairn.layout.publish("Chat", b);
       ui.layout.refresh();
@@ -233,7 +249,7 @@ export function start(api) {
     cairn.layout.publish(pkg, bindings(chat, channel(), { tabbed: pkg === "Chat", pages: know, to: pageTo }));
     const layout = cairn.layout.loadSource({ xml });
     // cairn reads a button's own style as its fill, so the role is set here
-    for (const b of ["menu", "mute", "popout", "hide", "talk", "fav", "matching", "tabsize", "capture", "reset"]) layout.root.find(id + ":" + b).set({ role: "quiet" });
+    for (const b of ["sayon", "menu", "mute", "popout", "hide", "talk", "fav", "matching", "tabsize", "capture", "reset"]) layout.root.find(id + ":" + b).set({ role: "quiet" });
     const how = layout.root.find(id + ":how");
     how.on("submit", (e) => {
       const name = channel();
@@ -249,14 +265,15 @@ export function start(api) {
     say.on("submit", (e) => {
       const text = String(e && e.value !== undefined && typeof e.value !== "object" ? e.value : "").trim();
       if (!text) return;
-      const name = channel(), command = name === ALL ? "" : chat.command(name);
+      const name = channel() === ALL ? sayChannel() : channel(), command = name === ALL || !name ? "" : chat.command(name);
       if (name === "tell" && command) return sendPage(name, command, text, say);
       // what was typed stays in the box unless it went to the game; the line above the box says why
-      if (!command) { say.set({ value: text }); fill(); return; }
+      if (!command) { if (channel() === ALL && name) problems.set(name, "How do you talk on " + chat.caption(name) + "? Open its tab, menu, Talk here with…"); say.set({ value: text }); fill(); return; }
       try {
         api.send(speak(command, text));
         say.set({ value: "" });
         problems.delete(name);
+        sayOn = name;   // the next line from All goes to the channel last spoken on
       } catch (err) {
         api.log("warn", "not sent: " + err);
         problems.set(name, "Not sent: " + (err && err.message ? err.message : err));
@@ -477,7 +494,8 @@ export function start(api) {
     const finder = at("find");
     finder.on("change", (e) => { query = String(e && e.value !== undefined && typeof e.value !== "object" ? e.value : ""); paintPicker(); fill(); });
     finder.on("submit", () => { const first = pick(chat, strip, query, Date.now())[0]; if (first) select(first.name); });
-    ui = { layout, tabs: at("tabs"), threads: at("threads"), thKey: "", thPills: new Map(), plist: at("plist"), tabKey: "", pills: new Map(), pickKey: "", pickNone: false };
+    at("sayon").on("click", () => { sayOpen = !sayOpen; paintSay(); fill(); });
+    ui = { layout, saychoices: at("saychoices"), tabs: at("tabs"), threads: at("threads"), thKey: "", thPills: new Map(), plist: at("plist"), tabKey: "", pills: new Map(), pickKey: "", pickNone: false };
     paintTabs();
     const win = cairn.wm.window({ id: "waypoint-chat", title: "Chat", role: "chat", surface: "dock", dock: "right", size: { w: "30%", h: "55%" } }, layout.root);
     ui.win = win;
