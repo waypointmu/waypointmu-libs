@@ -3,6 +3,7 @@ title: /charset
 topics: /charset
 section: Commands
 order: 100
+only: gui
 ---
 # /charset
 
@@ -11,11 +12,12 @@ Show the charset the world in front uses and how it was found, or change it for 
 ## Usage
 
 ```
-/charset                 show the charset and how it was found
-/charset name            use this charset for this connection
-/charset auto            find it out again (negotiation, then the text)
-/charset -w name         also save it as the world's Encoding setting (-w auto: back to Auto)
-/charset -l              list the charset names
+/charset              show the charset and how it was found
+/charset name         use this charset for this connection
+/charset auto         find it out again (negotiation, then the text)
+/charset -w name      also save it as the world's Encoding setting
+                      (-w auto: back to Auto)
+/charset -l           list the charset names
 ```
 
 ## Details

@@ -40,7 +40,7 @@ Every connection has its own output window. Esc `{` and Esc `}` (or Esc Left and
 
 ## Leaving
 
-`/quit` leaves wpmu and closes your connections. To get your shell back and keep everything running, use `/detach`, and `wpmu -r` to return ([[/detach and wpmu -r]]). If you want to replace wpmu with a newer copy and keep the connections open, see [[Restarting without dropping connections]]. Closing the terminal window does the same as `/detach`. To reach your connections from other devices, see [[Squatter]].
+`/quit` leaves wpmu and closes your connections. To get your shell back and keep everything running, use `/detach`, and `wpmu -r` to return ([[/detach and wpmu -r]]). If you want to replace wpmu with a newer copy and keep the connections open, see [[Restarting without dropping connections]]. Closing the terminal window does the same as `/detach`. To reach your connections from other devices, see [[Remote relay]].
 
 ## Getting help
 

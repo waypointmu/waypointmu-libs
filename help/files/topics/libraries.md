@@ -50,8 +50,9 @@ never downloaded by a headless run: the feature that wanted one falls back as be
 that installs it. A Mudlet package installed there is set to Mudlet's library, the recommendation, without downloading it.
 
 Every library is signed. Before one is installed, its signature is checked against the WaypointMU registry and its SHA-256 checksum
-against the one the registry lists; a library that fails either check is not installed. Libraries go into `libs/` in the data folder
-(`~/.wpmu/libs`; on Windows `%APPDATA%\WaypointMU\libs`), and the file `libs.lock` next to it records what is installed. Both clients
+against the one the registry lists; a library that fails either check is not installed. Libraries go into `pkgs/<name>/<version>/` in the data folder
+(`~/.wpmu/pkgs`; on Windows `%APPDATA%\WaypointMU\pkgs`), and the file `packages.json` next to it records what is installed (older
+versions used `libs/` and `libs.lock`; they are moved the first time). Both clients
 use the same folder, so a library downloaded by one serves the other.
 
 If you say no, the answer is remembered (in `state.json` in the data folder, shared by both clients) and neither client asks again
@@ -104,7 +105,7 @@ You do not need any of these in normal use; they are for a library you keep in a
 There is no `tf_lib_dir` variable: for TinyFugue's library use `-L` or `TFLIBDIR`.
 
 wpmu looks for tf-lib in this order: `-L`, `TFLIBDIR`, the library folder its installer put next to the program, a copy bundled by a
-package manager (`share/waypointmu/libs` next to the program), then the downloaded copy in the data folder. Release archives and
+package manager (`share/waypointmu/libs` next to the program, or the machine's shared `share/waypointmu/pkgs` folder), then the downloaded copy in the data folder. Release archives and
 some packages bundle the libraries this way, so the first run works without a network.
 
 Inside the client, the variable `TFLIBDIR` names the tf-lib folder in use: `/echo %TFLIBDIR`.

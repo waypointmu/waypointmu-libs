@@ -28,9 +28,9 @@ Nexus                a relay: the worlds defined on it, live
 
 ## Pairing a relay
 
-A relay is a wpmu that keeps your worlds connected while this window is closed: `wpmu --headless` on a server, or a wpmu with `squatter=on`. Choose **New group...**, then **Relay**:
+A relay is a wpmu that keeps your worlds connected while this window is closed: `wpmu --headless` on a server, or a wpmu with its relay on (`/relay on`). Choose **New group...**, then **Relay**:
 
-1. On the relay's machine make a pairing code: `/pair` in a wpmu terminal, or `wpmu --pair` beside a headless one. It prints the code and the TLS fingerprint.
+1. On the relay's machine make a pairing code: `/relay pair` in a wpmu terminal, or `wpmu --pair` beside a headless one. It prints the code and the TLS fingerprint.
 2. Here choose the type (**wpmu**), give a name, the host and the port (10328 unless `squatter_port` was changed) and the code, and choose **Pair**.
 3. Compare the fingerprint shown with the one the relay printed. Only if they are identical choose **Trust and pair**.
 
@@ -44,8 +44,8 @@ Choose the relay's name to see its settings:
 * this device's **role** there: an **admin** device may change the relay's worlds; an **operator** connects and uses them; a **viewer** only watches;
 * **Open new worlds on** the relay: a plain `/connect` and Quick connect then open worlds there instead of on this computer (`/connect -r` and `-L` still choose for one connection; see [[/connect]]);
 * **Pair again...**: a new code, address or name; the relay keeps its place, its worlds and your shortcuts to them;
-* **Reconnect** when the link is down, and **Forget this relay** (the relay keeps running its sessions; unpair this device there with `/squatter unpair`);
-* the settings every relay shares: reconnecting by itself after sleep or a network drop, and how TinyFugue relays show gagged lines.
+* **Reconnect** when the link is down, and **Forget this relay** (the relay keeps running its sessions; unpair this device there with `/relay unpair`);
+* the settings every relay shares: reconnecting by itself after sleep or a network drop, and how TinyFugue relays show gagged lines. Keeping relay text on this computer and asking relays to compress the link are in [[Relay history and link compression]].
 
 ## A relay's worlds
 

@@ -28,11 +28,13 @@ These two never depend on any library or setting.
 | Ctrl-X 1 to Ctrl-X 9 | go straight to panel 1 to 9 (1 is the world) |
 | Ctrl-X m | the menu bar: the panel's own menu (the Developer Tools' tabs and actions), then Panel, Arrange, Layout and View for any panel; letters pick a menu or an item, arrows move, Enter runs, Esc closes |
 | Ctrl-X w | window mode: change the panel's size and place |
-| Ctrl-X - and Ctrl-X + | make the panel narrower or wider |
+| Ctrl-X - and Ctrl-X + (or =) | make the panel narrower or wider |
 | Ctrl-X t and Ctrl-X T | the next or previous tab, when panels share a place |
 | Ctrl-X a | go to the panel that asked for attention (marked with • or ◆) |
 | Ctrl-X f | focus mode on or off |
 | Ctrl-X z | let the panel with focus fill the screen, and back |
+| Ctrl-X e | open the emoji picker ([[/emoji]]) |
+| Ctrl-X g | edit snap regions (`/snapregions edit`) |
 
 Clicking a panel also gives it the focus, and clicking the game's text gives it back. With the mouse you can also click tabs, buttons and rows, and scroll what is under the pointer; wpmu then does its own text selection (see [[/copy]]). `/set mouse=auto|on|off` decides when wpmu takes the mouse.
 

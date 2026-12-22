@@ -34,6 +34,11 @@ Where wpmu reads and writes things. `~` is your home folder. On Windows the data
 | `state.json` | decisions both clients remember: what you answered about each library, update settings, and when wpmu last looked for a new version ([[How the clients start]]). Written by the clients under a lock; `/wpstate` reads and changes it |
 | `update-state.json` | from earlier versions: when wpmu last looked for an update; read once, then `state.json` takes over |
 | `layouts/` | layouts saved with `/layout save` |
+| `diagnostics/` | the diagnostics log, one file per day and client — [[/diaglog]] |
+| `mudlet/<world>/` | the home folder of a Mudlet-mode world (its `/profile`), with its packages — [[Mudlet compatibility]] |
+| `packages/<world>/` | WaypointMU packages installed in a world — [[Packages]] |
+| `db/<world>/` | the SQLite databases a world's Lua scripts keep with `wpmu.db` — [[Lua API: more calls]] |
+| `js-storage/<world>/` | what JavaScript scripts keep with `wpmu.store` and `wpmu.fs` — [[Storing data]] |
 | `tls-pins.json` | the TLS certificates you pinned for worlds (`/worldset world tls=pin`; shared with the WaypointMU Client) |
 | `squatter/` | the squatter's certificate, paired devices and pairing codes (`squatter_dir`; see [[Squatter security]]) |
 | `restart-<pid>.state` | exists only for a moment during `/restart`, readable by you alone |

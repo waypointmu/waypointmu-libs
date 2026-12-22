@@ -48,7 +48,7 @@ The full list of options is in [[Command line and environment]].
 
 ## The libraries
 
-The first time you start wpmu on a machine without its script libraries (tf-lib, the help and the others), it lists them with their version, size, licence and source and asks before downloading them into `~/.wpmu/libs`. Answer yes and they are fetched and checked; answer no and wpmu starts with limited TinyFugue compatibility until you run `wpmu --fetch-libs`. `wpmu --libs` shows where each library is found. A release archive or a package may already include them. See [[Libraries]].
+The first time you start wpmu on a machine without its script libraries (tf-lib, the help and the others), it lists them with their version, size, licence and source and asks before downloading them into `~/.wpmu/pkgs`. Answer yes and they are fetched and checked; answer no and wpmu starts with limited TinyFugue compatibility until you run `wpmu --fetch-libs`. `wpmu --libs` shows where each library is found. A release archive or a package may already include them. See [[Libraries]].
 
 ## Where to read more
 

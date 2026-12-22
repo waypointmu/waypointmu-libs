@@ -82,11 +82,10 @@ The last line shows how the world was stored:
 
 ## Compatibility
 
-TinyFugue-compatible, except typed with no arguments, where TinyFugue only prints the usage and
 <!-- tui -->
-wpmu opens its own form.
+TinyFugue-compatible, except typed with no arguments, where TinyFugue only prints the usage and wpmu opens its own form.
 <!-- gui -->
-the WaypointMU Client opens its World manager.
+TinyFugue-compatible, except typed with no arguments, where TinyFugue only prints the usage and the WaypointMU Client opens its World manager.
 <!-- end -->
 The world's macro file, `-e` and `-s` are kept but not used, and proxies are not supported ([[Connecting through a proxy]]).
 

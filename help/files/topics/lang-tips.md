@@ -21,6 +21,10 @@ it saves time later.
 /def -i ms_hello = /echo hello from mystuff
 ```
 
+* **Or load it with `/load -o`.** `/load -o file` skips a file that was already loaded and returns 1, so the file needs no `/loaded`
+  line. `/require -o file` does the same. This is an addition to TinyFugue, which has no `-o`; keep the `/loaded` line in a file that
+  must also work there.
+
 * **Comments** are lines starting with `;` or `#`. Long definitions can be split over lines that end with `\`.
 * **One startup file for both clients.** wpmu and the WaypointMU Client share `~/.wpmurc`. The variable `wpmu_front` is `tui` in wpmu and
   `gui` in the WaypointMU Client (and unset in TinyFugue), so a block can be kept to one of them:

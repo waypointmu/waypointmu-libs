@@ -10,12 +10,15 @@ The latest changes to the clients and to this help. [[client]] describes the cli
 
 ## The help
 
+<!-- tui -->
 * The help is now a package of its own, `help`, installed and updated like the other libraries (see [[Libraries]]). A client without
   it says so and tells you to run `/lib install help`.
-<!-- tui -->
 * `/help` is a short contents page. Long topics are split into pages (`/help def`, `/help def2`...), each fitting one screen, and
   `/help commands`, `/help topics` and `/help entries` are indexes. When a help page is taller than the window, wpmu pauses with
   "(press space to continue or esc to cancel)".
+<!-- gui -->
+* The help is now a package of its own, `help`, installed and updated like the other libraries (see [[Libraries]]). A client without
+  it says so and tells you to run `/lib install help`.
 <!-- end -->
 
 <!-- tui -->

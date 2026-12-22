@@ -126,7 +126,7 @@ These describe TinyFugue's split screen. **wpmu** reads them, as described on [[
 | `status_int_clock`, `status_int_more`, `status_int_world` | | Expressions that, when set, replace what the built-in status fields of those names show. |
 | `warn_status` | on | Warn when the status fields are too wide for the screen. |
 | `more` | off | Pause output after each screenful, with a `--More--` prompt. |
-| `scroll` | off | How output moves when the window is full: `on` scrolls, `off` wraps back to the top. |
+| `scroll` | on | How output moves when the window is full: `on` scrolls, `off` wraps back to the top. |
 | `wrap` | on | Break long lines at the screen edge. |
 | `wrapsize` | 0 | The column lines break at; wpmu sets it to the width of your terminal. The WaypointMU Client wraps at 80 columns by default (the Preferences setting "Wrap long lines at" sets it at start; 0 is the window's width). |
 | `wrapspace` | 4 | Indent for the second and later parts of a broken line. |

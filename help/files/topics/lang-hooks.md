@@ -103,6 +103,8 @@ behaves the same in every client; "both clients" means wpmu and the WaypointMU C
 | SQUAT_PAIR | device, role | a new remote client was paired | none | wpmu only |
 | WPMU_BOOT_DONE | (none) | the start has finished: libraries, startup files, extensions ([[How the clients start]]) | none | both clients |
 | WORLD_READY | world | a world has connected and its scripts are ready | none | both clients |
+| WORLD_RENAMED | old, new | a world was renamed, also while it is connected (`/renameworld`, or a world editor); its connection and history now go by the new name | none | both clients |
+| VARCHANGE | name, value | a variable was set or unset, at the moment of the `/set` or `/unset`; `value` is empty after `/unset`. A pattern is matched against `name value`, so `hp*` covers a family of names. A set to the value the variable already has fires nothing | none | the WaypointMU Client |
 | PANEL_FOCUS | panel, previous | the keyboard focus moved to a panel; `world` stands for the world's own input line | none | wpmu |
 | PANEL_OPEN | panel, by | a panel opened, or a hidden one came back; `by` is `user` or `script` | none | wpmu |
 | PANEL_CLOSE | panel, by | a panel closed or was hidden; `by` is `user` or `script` | none | wpmu |

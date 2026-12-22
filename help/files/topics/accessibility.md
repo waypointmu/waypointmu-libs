@@ -7,14 +7,18 @@ only: gui
 ---
 # Accessibility mode
 
-Accessibility mode makes the WaypointMU Client easy to use with a screen reader. It gives you one simple layout, reads new game text as it arrives, and lets you read back through earlier text. It is off until you turn it on.
+Accessibility mode makes the client easy to use with a screen reader. It gives you one simple layout, reads new game text as it arrives, and lets you read back through earlier text. It is off until you turn it on.
 
 Nothing about it changes how the game itself works.
+
+The WaypointMU Client and the web client have this mode, with the same keys and commands. The terminal client, wpmu, has a screen-reader mode of its own, which works differently.
 
 ## Turning it on and off
 
 * Press Alt+Shift+A, anywhere, even with a dialog open. The client says the new state.
+<!-- gui -->
 * Open Preferences, then Accessibility, and use the check box "Accessibility mode".
+<!-- end -->
 * Type `/accessibility on` or `/accessibility off` in the input line. `/accessibility toggle` switches it. These commands are never sent to the game.
 
 ## The /accessibility command
@@ -30,6 +34,9 @@ Type `/accessibility` followed by one word.
 * last reads the last few lines again. newest reads the newest line. time says the time.
 * stop stops speech that is waiting.
 * worlds opens Quick Access to switch world. history opens your command history. prefs opens the Accessibility preferences. quick opens Quick Access.
+* manager opens the Accessibility manager (filters, verbosity and sounds). menu opens the menu. reconnect reconnects a world that has disconnected. dismiss dismisses the newest message. link opens the last link in the text. table opens the newest table the game sent.
+* raw reads the line you are on exactly as the game sent it, why says why the line was changed, and view switches the review pane between clean text and raw lines.
+* log turns the accessibility log on and off (`log on`, `log off`, `log show`, `log save`, `log copy`, `log clear`, `log mark`).
 
 ## Keys
 
@@ -48,6 +55,14 @@ Every key is Alt, Shift and a letter pressed together. They avoid the keys your 
 * Q: stop speech that is waiting.
 * W: say how many new lines wait in each world, for example "Trek 12 new lines; Home none".
 * U: open the announcement rules.
+* G: read the newest room description again, all of it.
+* C: switch the review pane between the clean text and the raw lines. E: read the line you are on as the game sent it. Y: say why that line was changed.
+* F: open the Accessibility manager.
+* K: reconnect this world when it has disconnected.
+* V: open Switch world. H: open the menu.
+* D: open the newest table the game sent as a real table.
+* X: dismiss the newest message.
+* J: put a marker in the accessibility log, when the log is on.
 * Backspace, in the input line: clear the line. Escape does not clear it in this mode.
 
 ## What is spoken
@@ -58,7 +73,9 @@ Your own commands are not read back, unless you ask for that in Preferences. Lin
 
 Other worlds say little. By default you hear once that a world has new text, and then nothing more until you visit it. Pages, whispers, your character's name and your own important words are always spoken at once, with the world's name first. Preferences, Accessibility, has the choices.
 
+<!-- gui -->
 Triggers can say, mute or play a sound for particular lines. See [[/a11y]].
+<!-- end -->
 
 ## The review pane
 
@@ -91,6 +108,7 @@ The mode takes away what only works by sight or needs a programmer:
 
 The menu entries for these stay, marked "(not available in accessibility mode)". Choosing one says so. Turn the mode off in Preferences to use them again.
 
+<!-- gui -->
 ## When a screen reader is running
 
 At start, the client asks the system whether a screen reader is running. This is only a hint: some screen readers do not report themselves, and on Linux it depends on the desktop's settings. The manual switches always work.
@@ -100,6 +118,7 @@ The preference "When a screen reader is detected" has three choices.
 * Off: never ask.
 * Ask me (once): the default. A dialog asks whether to turn the mode on. The answer is remembered and you are not asked again.
 * Turn Accessibility mode on automatically: the mode is on at every start, and the client says so.
+<!-- end -->
 
 ## Telling the game
 
@@ -113,4 +132,6 @@ The choice applies to new connections. A game that supports it is also told when
 
 ## See also
 
+<!-- gui -->
 [[/a11y]], [[Connecting]]
+<!-- end -->

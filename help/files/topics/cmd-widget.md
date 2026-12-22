@@ -16,7 +16,8 @@ Arrange the widgets a game offers (a game that speaks GMCP+): which ones show, w
 ```
 /widget                        the picker
 /widget list
-/widget add NAME [ZONE]        ZONE: left right top bottom float
+/widget add NAME [ZONE]        ZONE: left right top bottom float,
+                               or a region of yours (/snapregion)
 /widget move NAME ZONE [N]     N: position along the edge
 /widget float NAME [COL ROW]
 /widget size NAME COLS [ROWS]  0: wpmu chooses
@@ -27,7 +28,7 @@ Arrange the widgets a game offers (a game that speaks GMCP+): which ones show, w
 /widget fold|unfold NAME
 /widget lock|unlock NAME
 /widget title NAME on|off
-/widget tab NAME [GROUP]
+/widget tab NAME [WIDGET|off]  share a place with another widget
 /widget never|offer NAME       whether to suggest it
 /widget view immersive|widgets|text
 /widget show VIEW

@@ -63,9 +63,26 @@ Other forms:
 * **TLS.** The server's certificate is checked (TinyFugue does not check it). A certificate that does not verify, such as a game's self-signed one, is refused with its SHA-256 fingerprint and the commands that accept it: `/worldset world tls=pin` pins it, `tls=insecure` turns checking off. See [[Connecting to a game]], "Certificates".
 * In the WaypointMU Client each connection is a tab; in wpmu each world has its own output window.
 
+<!-- tui -->
+## Several connections to one world
+
+In wpmu, `-a` opens another connection to a world that already has one: a second character, or a second look, on the same game.
+
+```
+/connect -a Cave
+/connect -a mud.example.org 4000
+```
+
+* The world is still one record: the same address, scripts, packages and history. Each connection has its own window, its own pager and its own prompt, and its own state when the game turns echo off for a password.
+* The first connection keeps the world's name. The next are named `Cave#2`, `Cave#3` and so on; [[/listsockets]] shows them as `Cave (2)`. Use the name with the `#` in [[/fg and /bg]] and [[/dc]]: `/fg Cave#2`, `/dc Cave#2`. A plain `Cave` always means the first.
+* With no live connection to the world, `-a` is a plain connect. With `host port` it uses the world already saved for that address, if there is one.
+* GMCP+ screens and widgets, the Lua and JavaScript scripts, MXP and the game's GMCP values follow the world, so a second connection shares them with the first.
+* The relay holds each connection as its own session, so `/assume` and `/release` take the name too ([[/assume and /release]]).
+<!-- end -->
+
 ## Relays
 
-A relay is another WaypointMU engine this client is attached to: a `wpmu --headless` on a server, or any wpmu with its squatter on, paired in the WaypointMU Client's World manager (where it is a group showing its worlds) or attached with `/attach` in wpmu. A world opened on a relay keeps running there when this computer sleeps or quits, and shows here as a tab (in wpmu, a `world@relay` world).
+A relay is another WaypointMU engine this client is attached to: a `wpmu --headless` on a server, or any wpmu with its remote relay on (`/relay on`), paired in the WaypointMU Client's World manager (where it is a group showing its worlds) or attached with `/attach` in wpmu. A world opened on a relay keeps running there when this computer sleeps or quits, and shows here as a tab (in wpmu, a `world@relay` world).
 
 ```
 /connect -r Nexus mud.example.org 4000   on the relay named Nexus
@@ -88,4 +105,7 @@ TinyFugue-compatible. Connections through `%proxy_host` and connectionless world
 
 ## See also
 
+<!-- tui -->
+[[squatter]],
+<!-- end -->
 [[/addworld]], [[/world]], [[/reconnect]], [[/dc]], [[/fg and /bg]], [[/listsockets]], [[/reply and /retry]], [[Connecting to a game]]

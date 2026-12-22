@@ -12,11 +12,12 @@ Looks for a newer release of the WaypointMU Client, and installs it. The same th
 ## Usage
 
 ```
-/update                       look for an update
-/update install               download the newest release, check it and put it in place
-/update status                the version, the channel, and what was found last
+/update                  look for an update (also /update check)
+/update install          download the newest release, check it, put it
+                         in place
+/update status           the version, the channel, what was found last
 /update channel stable|prerelease
-/update auto on|off           look for an update once a day by itself
+/update auto on|off      look for an update once a day by itself
 ```
 
 ## Details
@@ -29,4 +30,4 @@ Looks for a newer release of the WaypointMU Client, and installs it. The same th
 
 ## See also
 
-[/restart](/restart), [/version](/version)
+[[/restart]], [[/version and /ver]]

@@ -30,7 +30,8 @@ only: tui
 * dead sockets, with their windows;
 * your `/worldset` settings, and `/scripts off`;
 * when you started wpmu so that it can detach, its process number and name for `wpmu -r` ([[/detach and wpmu -r]]);
-* the [[Squatter]]: its listening socket, its sessions with their scrollback, and the devices that are connected stay connected, with no new pairing and the same fingerprint.
+* the [[Remote relay]]: its listening socket, its sessions with their scrollback, and the devices that are connected stay connected, with no new pairing and the same fingerprint. Who controls each session ([[/assume and /release]]) is kept too, without a notice, and the relay's own state, such as the control of a public relay's players, carries on;
+* what you declared with [[/relaymap]]: the declarations, as you typed them, are made again by the new program. A secret in a `-k` variable is not copied a second time; the variable comes back with your other variables.
 
 Scripts start afresh: the packages of the carried worlds run again, and so do the files you loaded with `/loadlua` or `/loadjs`, but what their Lua and JavaScript held in memory is gone.
 
@@ -38,8 +39,9 @@ Scripts start afresh: the packages of the carried worlds run again, and so do th
 ## What is not kept
 
 * Connections that are still being set up, and a few TLS connections that cannot be carried over (TLS 1.2 with a non-AEAD cipher, or a connection that renegotiated). `/restart` refuses and tells you which, and `/restart -f` closes them and connects the world again by itself, printing "Reconnecting ... after /restart" in its window. The game sees a normal disconnect and a new login.
+* What a relay map had kept or fetched (`/relaymap`): the maps are declared again but start empty, and fill with the first lookups.
 * The pixels of canvases: the canvas exists again, empty, until a script draws on it.
-* A device of the [[Squatter]] whose connection cannot be carried (TLS 1.2 with a non-AEAD cipher, or one that renegotiated): it reconnects by itself and carries on from the last line it had. `/restart` does not refuse for it.
+* A device of the [[Remote relay]] whose connection cannot be carried (TLS 1.2 with a non-AEAD cipher, or one that renegotiated): it reconnects by itself and carries on from the last line it had. `/restart` does not refuse for it.
 * Open pipes and the stack of macros being run.
 * Remote control you turned on with [[/remote]]. What wpmu was started with comes back, less what you had turned off.
 * **Library files are not run again.** The new program's copy of the standard library does not replace macros the old process already loaded. If the new version changed the library, `/load` the file or quit and start wpmu again.

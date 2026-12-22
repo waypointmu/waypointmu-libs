@@ -6,6 +6,7 @@ order: 100
 only: gui
 ---
 # /restart
+<!-- gui -->
 
 Starts the WaypointMU Client again, running the newest installed version (after **/update install**, that is the new one).
 
@@ -22,9 +23,11 @@ Starts the WaypointMU Client again, running the newest installed version (after 
 
 * The client does not carry a connection over to the new copy: **every game this client holds itself is disconnected** and
   you connect again afterwards. That is why a plain `/restart` refuses while one is open and names it.
-* A world held by a relay or squatter stays connected throughout: the window reattaches when the client is back.
+* A world held by a relay stays connected throughout: the window reattaches when the client is back.
 * Unlike wpmu's `/restart`, this is a real restart of the program: the window closes and opens again.
+* `/reboot` takes the same words as `/restart` and does the same.
 
 ## See also
 
-[/update](/update)
+[[/update]]
+<!-- end -->

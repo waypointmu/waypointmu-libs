@@ -21,12 +21,12 @@ and signs it (`make release`).
   library update check updates it. A client without it says one line: `Help is not installed: /lib install help`.
 - **One package for every client version.** Versions are per topic, not per package. A topic may carry `since: wpmu 0.2.0` (the first
   version that has what it describes) and `until: wpmu 0.5.0` (the version that removed it); a client shows a topic when
-  since <= its version < until, for its own name only. Most topics carry neither. A topic for one front end only says so with `only:`.
+  since <= its version < until, for its own name only. Most topics carry neither. A topic for some front ends only says so with `only:`; the client names are `wpmu` (terminal, `tui`), `waypointmu-client` (desktop, `gui`), `waypointmu-web` (`web`) and `waypointmu-mobile` (`mobile`).
 - **A floor, never a ceiling.** Each client requires a minimum help version: the first that documents all its commands (`>=` that
   version, in its library needs). Any newer help is accepted. Its every-command-has-a-page test runs against that minimum version, so a
   client cannot ship with help that lacks its commands; it raises the minimum when it adds a command.
 - **Version bumps.** The minor version goes up whenever a topic for a new or changed command or setting is added; the patch version for
-  corrections.
+  corrections. Adding a front end name (a new `only:` value, block marker or client name) raises the minor version, because older loaders reject names they do not know.
 
 ## A topic file
 
@@ -36,8 +36,8 @@ title: /def                      # the page title, the wiki page name and a /hel
 topics: /def, define             # more names /help answers to; the file name and the title always work
 section: Commands                # the group in /help topics, the wiki sidebar and the client's help window
 order: 100                       # position in the section (then by title)
-only: tui                        # optional: one front end only: tui (wpmu) or gui (the WaypointMU Client)
-since: wpmu 0.2.0                # optional: the first client version with this (wpmu, waypointmu-client; comma-separated)
+only: tui                        # optional: front ends: tui (wpmu), gui (desktop), web, mobile; a list works: only: gui, web
+since: wpmu 0.2.0                # optional: the first client version with this (wpmu, waypointmu-client, waypointmu-web, waypointmu-mobile; comma-separated)
 until: wpmu 0.5.0                # optional: the client version that removed it
 help: no                         # optional: wiki only (not shown by /help)
 wiki: no                         # optional: /help only (not published to the wiki)
@@ -66,12 +66,18 @@ wpmu (`tui`) shows a topic as terminal pages of at most 20 lines, split where it
 "(continued in /help def2)". The WaypointMU Client (`gui`) shows the same topic as one scrolling page. So write topics whole, with
 headings between their parts (a page breaks before a heading when it can), and never split a topic into files by hand.
 
-- **A whole topic for one front end**: `only: tui` or `only: gui` in the front matter. wpmu's contents page (`help-main`) and its
-  `newbie` page are `tui` topics, and so is everything only wpmu has (installing it, its screen and keys, `/restart`, `/attach`,
-  the squatter, panels and canvases, its world form): wpmu compiles in no topics of its own and reads only this package. A page
-  about the desktop client's dialogs or menus would be `gui`.
-- **Part of a topic for one front end**: an HTML comment on a line of its own starts a block, and `<!-- end -->` ends it. A plain Markdown
-  viewer hides the markers (and shows both versions); each client keeps only its own.
+- **Four front ends**: `tui` (wpmu, the terminal), `gui` (the WaypointMU Client, the desktop app), `web` (the web client) and `mobile`
+  (the mobile client, coming). The web client does not borrow the desktop's pages: what is for `gui` is not shown on the web, and the
+  other way round.
+- **A whole topic for some front ends**: `only: tui`, `only: gui`, `only: web`, `only: mobile`, or a comma list such as `only: gui, web`
+  in the front matter. wpmu's contents page (`help-main`) and its `newbie` page are `tui` topics, and so is everything only wpmu has
+  (installing it, its screen and keys, `/restart`, `/attach`, the squatter, panels and canvases, its world form): wpmu compiles in no
+  topics of its own and reads only this package. A page about the desktop client's native dialogs, menus, window layouts or local files
+  is `gui`; a page about the web client's account, sign-in or cloud features is `web`. A page that applies to both the desktop and the
+  web is left without `only:`, or says `only: gui, web`, or uses a block for each.
+- **Part of a topic for some front ends**: an HTML comment on a line of its own starts a block (`<!-- tui -->`, `<!-- gui -->`,
+  `<!-- web -->` or `<!-- mobile -->`), and `<!-- end -->` ends it. A block runs to the next marker; blocks do not nest. A plain Markdown
+  viewer hides the markers (and shows every version); each client keeps only its own. A `<!-- gui -->` block is not shown on the web.
 
 ```
 To open the world list,
@@ -79,6 +85,10 @@ To open the world list,
 press Ctrl-O.
 <!-- gui -->
 choose World > Open in the menu.
+<!-- web -->
+use the World menu at the top of the page.
+<!-- mobile -->
+tap the menu button.
 <!-- end -->
 ```
 
@@ -89,8 +99,8 @@ choose World > Open in the menu.
   plainly where it differs. Never copy or paraphrase TinyFugue's manual; write from what the program does. Do not credit TinyFugue's
   authors here: the TinyFugue copyright notice ships with the tf-lib library and `/help copyright` shows it.
 - Examples are real: run them and show the output you got.
-- When the two clients differ, use a front-end block, or say which client: "wpmu" (the terminal client) and "the WaypointMU Client" (the
-  desktop app).
+- When the clients differ, use a front-end block, or say which client: "wpmu" (the terminal client), "the WaypointMU Client" (the
+  desktop app), "the web client" and "the mobile client".
 
 ## Command pages
 
@@ -120,6 +130,6 @@ The checks are the help module's tests, run against this folder:
 cd waypointmu/help && WAYPOINTMU_HELP_DIR=/path/to/waypointmu-libs/help/files GOWORK=off go test ./...
 ```
 
-They check, for every client (both front ends, all versions): links, names, the content guards, that nothing for one front end reaches the
+They check, for every client (all four front ends, all versions): links, names, the content guards, that nothing for one front end reaches the
 other, that every TinyFugue manual name finds a topic, and that every terminal page fits 20 lines of 78 columns. Each client's own tests
 check that every command it has opens a page.

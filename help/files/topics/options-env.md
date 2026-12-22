@@ -24,6 +24,7 @@ wpmu -r [-d] [pid|name]
 | `--no-buffer` | keep no scrollback on disk — [[Kept scrollback]] |
 | `-l` | no automatic login |
 | `-r` | come back to a wpmu in the background; `-d` takes it over from the terminal that has it — [[/detach and wpmu -r]] |
+| `-s`, `--reader[=on\|off\|auto]` | screen-reader mode, on, off or by the environment — [[Screen-reader mode]] |
 | `--single` | run as one process, which cannot detach |
 | `--detachable` | allow `/detach` although `-c` was given |
 | `--remote-inspect`, `--remote-act` | start with remote control on — [[/remote]] |
@@ -49,6 +50,9 @@ wpmu -c'/set more=on' mymud      set one thing, then connect
 | `TERM` | your terminal type; wpmu tells games about it (it is also the variable `%TERM` inside wpmu) |
 | `WPMU_LIBDIR` | the first place wpmu looks for an installed library — [[Installing wpmu]] |
 | `WPMU_NO_UPDATE_CHECK` | set to `1` to switch off the daily update check for that run |
+| `WPMU_HELP` | another folder to read the help topics from, instead of the installed help library |
+| `WPMU_DIAGLOG` | the diagnostics log level a run starts with, so it logs from its first moment (the levels are in [[/diaglog]]) |
+| `WPMU_SCREENREADER` | `on`, `off` or `auto`: screen-reader mode when nothing else says — [[Screen-reader mode]] |
 | `WPMU_SINGLE` | set to `1` to run as one process, as `--single` does |
 | `WPMU_RESTART_TIMEOUT` | how long `/restart` waits for the new copy, for example `20s` — [[Restarting without dropping connections]] |
 

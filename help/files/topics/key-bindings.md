@@ -64,6 +64,8 @@ If a key does nothing or types odd characters, your terminal probably sends a se
 
 ## Keys that belong to other features
 
-* A remote client attached to the [[Squatter]] does not use these keys at all.
+* Ctrl-X with another key moves between panels, and Ctrl-O goes to the next panel: [[Moving between panels]]. Esc Esc always returns you to the input line.
+* The hint bar above the status line shows the keys for what you are doing: [[/hints]].
+* A display attached to the [[Remote relay]] does not use these keys at all; it has its own.
 
 See also: [[Getting around]].

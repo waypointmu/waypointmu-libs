@@ -10,8 +10,7 @@ WaypointMU's scripting language is **TinyFugue-compatible**: it aims to run Tiny
 loads TinyFugue's own standard library unchanged. This page is for people who know TinyFugue: what is the same, what differs on
 purpose, and what is not there.
 
-WaypointMU is a separate program, written independently. It is not TinyFugue, it is not made or endorsed by TinyFugue's authors, and
-they do not support it. If a script behaves differently here, that is a WaypointMU problem: see [[Reporting a problem]].
+WaypointMU is a fully compatible TinyFugue-style client: its interface and its scripting feel like TinyFugue's, so players who know TinyFugue feel at home, with modern features added. It is written independently and is not made or endorsed by TinyFugue's authors. If a script behaves differently here, that is a WaypointMU problem: see [[Reporting a problem]].
 
 ## What is the same
 
