@@ -2,13 +2,13 @@
 // Waypoint Vitals. What it looks like is widgets/vitals.layout.xml; this file only loads that layout,
 // feeds its bindings (the local data package "Vitals") from layout-core and eases the bars.
 import * as cairn from "cairn";
-import { createStore, shouldYield, onYieldChange, supportsFor } from "layout-core";
+import { cairnHost, createStore, shouldYield, onYieldChange, supportsFor } from "layout-core";
 import { view, bindings, gauges, ease } from "./view.js";
 
 const FRAME_MS = 40;
 
 export function start(api) {
-  const store = createStore();
+  const store = createStore({ host: cairnHost(cairn) });
   let win = null;          // the open window, null while hidden
   let dismissed = false;
   let timer = null;
@@ -28,7 +28,7 @@ export function start(api) {
   }
 
   function stop() {
-    if (timer !== null) { wpmu.timer.cancel(timer); timer = null; }
+    if (timer !== null) { cairn.timer.cancel(timer); timer = null; }
   }
 
   function hide() {
@@ -60,7 +60,7 @@ export function start(api) {
       else if (shown.get(key) !== goal) moving = true;
     }
     if (!win) open(); else publish();
-    if (moving && timer === null) timer = wpmu.timer.every(FRAME_MS, frame);
+    if (moving && timer === null) timer = cairn.timer.every(FRAME_MS, frame);
   }
 
   for (const role of ["vitals", "status", "group"]) store.on(role, render);
@@ -68,7 +68,7 @@ export function start(api) {
   api.on("connect", () => {
     dismissed = false;
     for (const entry of supportsFor()) {
-      try { wpmu.gmcp.supports.add(entry); } catch (e) { break; } // without the permission the game decides
+      try { cairn.gmcp.supports.add(entry); } catch (e) { break; } // without the permission the game decides
     }
   });
   store.start();

@@ -2,7 +2,7 @@
   "format": 1,
   "id": "waypointmu/waypoint-vitals",
   "kind": "world",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "title": "Waypoint Vitals",
   "description": "Health, mana and moves, character status, your target and your group, drawn from the GMCP an ordinary game sends.",
   "scope": "world",
@@ -17,11 +17,11 @@
     { "platform": "waypointmu-engine", "versions": "*", "sandbox": "enforced" }
   ],
   "requires": [
-    { "id": "waypointmu/layout-core", "version": "^0.1.0" },
+    { "id": "waypointmu/layout-core", "version": "^0.1.4" },
     { "id": "waypointmu/waypoint-art-kit", "version": "^0.1.0" }
   ],
   "entries": [
     { "lang": "js", "file": "scripts/js/main.js", "priority": 1,
-      "libraries": [ { "id": "cairn", "version": "^0.9" }, { "id": "layout-core", "version": "^0.1" } ] }
+      "libraries": [ { "id": "cairn", "version": "^0.9.9" }, { "id": "layout-core", "version": "^0.1.4" } ] }
   ]
 }
