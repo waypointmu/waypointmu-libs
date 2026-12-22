@@ -416,8 +416,8 @@ const chatCells = `╭─ Chat ────────────────�
 │                                      │
 │                                      │
 │                                      │
-│                                      │
-│ Pick a channel to talk               │
+│ Say on:  Newbie ▾                    │
+│ › Say on Newbie                      │
 ╰──────────────────────────────────────╯
 `
 
@@ -468,7 +468,7 @@ func TestWaypointChatSaysToTheGame(t *testing.T) {
 func TestWaypointChatSpeaksAfterReload(t *testing.T) {
 	g := wpLoad(t)
 	g.gmcp("Comm.Channel.List", `[{"name":"Two Words","caption":"Two Words","command":"@chat Two Words="}]`)
-	g.wait(`text="Two Words"`, "Pick a channel to talk")
+	g.wait(`text="Two Words"`, "Say on Two Words")
 	time.Sleep(1200 * time.Millisecond)
 	if _, err := g.h.Load(wpSpec()); err != nil {
 		t.Fatal(err)
