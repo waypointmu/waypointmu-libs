@@ -11,7 +11,7 @@ const ITEMS = ["Char.Items.List", { items: [{ id: "5981", name: "A bar of gold p
 
 test("exits: directions first in compass order, then names alphabetically", () => {
   const m = feed(["Room.Info", { name: "X", exits: { out: 1, "Zed Lane": 2, west: 3, North: 4, down: 5, "Alpha Gate": 6, e: 7 } }]);
-  assert.deepEqual(exits(m.room).map((x) => x.id), ["n", "e", "w", "d", "out", "Alpha Gate", "Zed Lane"]);
+  assert.deepEqual(exits(m.room).map((x) => x.id), ["n", "e", "w", "d", "out", "Alpha-Gate", "Zed-Lane"]);
 });
 test("exits: a direction is labelled with its word and sends the short form, even with a prefix", () => {
   const x = exits(feed(["Room.Info", { exits: { n: 1, se: 2 } }]).room, { ...DEFAULTS, prefix: "go " });
@@ -172,4 +172,11 @@ test("bar: another error is logged and the bar may be tried again later", () => 
   bar.sync(list(), true);
   assert.equal(bar.dead(), false);
   assert.match(logs[0], /boom/);
+});
+
+test("exits: ids are valid button ids even for names with quotes and spaces, and stay distinct", () => {
+  const m = feed(["Room.Info", { exits: { "Admin's Nexus": 1, "Admin s Nexus": 2, "!!!": 3 } }]);
+  const ids = exits(m.room).map((x) => x.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const id of ids) assert.match(id, /^[A-Za-z0-9._-]{1,64}$/);
 });

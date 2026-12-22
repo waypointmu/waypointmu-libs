@@ -28,6 +28,15 @@ export function splitAliases(name) {
   return { label: parts[0], command: short };
 }
 
+/** A button id the shell accepts (letters, digits . _ -, up to 64, distinct): an exit name like "Admin's Nexus" becomes "Admin-s-Nexus". */
+function safeId(key, used) {
+  const base = String(key).replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "exit";
+  let id = base, n = 2;
+  while (used.has(id)) id = base + "-" + n++;
+  used.add(id);
+  return id;
+}
+
 /**
  * One entry per exit of the room, in the order n ne e se s sw w nw u d in out and then the rest by name:
  * { id, label, command, hint, disabled, dir }. `dir` is true for a standard direction.
@@ -35,13 +44,14 @@ export function splitAliases(name) {
 export function exits(room, settings = DEFAULTS) {
   if (!room || !room.exits) return [];
   const out = [];
+  const used = new Set();
   for (const [key, e] of Object.entries(room.exits)) {
     if (!key || !e) continue;
     const dir = Object.prototype.hasOwnProperty.call(WORD, key);
     const named = dir ? { label: WORD[key], command: key } : splitAliases(key);
     const hint = e.locked ? "locked" : e.closed ? "closed" : e.door ? "door" : "";
     out.push({
-      id: key, label: clip(named.label), command: dir ? key : (settings.prefix || "") + named.command,
+      id: dir ? key : safeId(key, used), label: clip(named.label), command: dir ? key : (settings.prefix || "") + named.command,
       hint, disabled: !!e.locked, dir,
     });
   }
