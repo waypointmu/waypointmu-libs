@@ -32,8 +32,10 @@ export function start(api) {
 
   // the Quick Actions Bar (when it is installed) draws the exits: this package supplies them as a section and draws
   // its own simple bar only while nothing else does
-  const contrib = provide(POINT, "exits", exitSection([]), { provider: PROVIDER, onConsumer: () => { syncBar(); if (win) paint(); } });
-  const publish = () => cairn.layout.publish("Room", bindings(v, tab, settings, note, contrib.consumer()));
+  let contrib = null; // set below: a consumer that is already there answers before provide() has returned
+  const owned = () => !!contrib && contrib.consumer();
+  contrib = provide(POINT, "exits", exitSection([]), { provider: PROVIDER, onConsumer: () => { syncBar(); if (win) paint(); } });
+  const publish = () => cairn.layout.publish("Room", bindings(v, tab, settings, note, owned()));
 
   // a row of buttons that is rebuilt only when its words change
   function fillButtons(slot, rows, key, make) {
@@ -46,7 +48,7 @@ export function start(api) {
 
   function paint() {
     if (!win) return;
-    const t = bindings(v, tab, settings, note, contrib.consumer()).tab;
+    const t = bindings(v, tab, settings, note, owned()).tab;
     publish();
     fillButtons("ex", v ? v.exits : [], JSON.stringify(v ? v.exits.map((x) => [x.id, x.label, x.hint, x.disabled]) : []), (x) => {
       const b = cairn.Button({ id: "exit:" + x.id, text: x.hint ? x.label + " (" + x.hint + ")" : x.label, role: "quiet", enabled: !x.disabled, tip: x.disabled ? x.label + " is " + (x.hint || "locked") : "Go " + x.label });
@@ -73,7 +75,7 @@ export function start(api) {
   }
 
   function open() {
-    cairn.layout.publish("Room", bindings(v, tab, settings, note, contrib.consumer()));
+    cairn.layout.publish("Room", bindings(v, tab, settings, note, owned()));
     const layout = cairn.layout.loadSource({ xml: api.read("widgets/room.layout.xml") });
     const at = (id) => layout.root.find("room:" + id);
     win = { layout, ex: at("exits"), things: at("things"), inv: at("inv"), keys: {} };
@@ -99,9 +101,9 @@ export function start(api) {
   }
 
   function syncBar() {
-    contrib.update(exitSection(v ? v.exits : []));
-    bar.sync(v ? v.exits : [], settings.bar && !contrib.consumer());
-    if (contrib.consumer()) bar.clear();
+    if (contrib) contrib.update(exitSection(v ? v.exits : []));
+    bar.sync(v ? v.exits : [], settings.bar && !owned());
+    if (owned()) bar.clear();
   }
 
   function render() {

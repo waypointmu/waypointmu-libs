@@ -92,22 +92,33 @@ test("provide refuses a bad point or id", () => {
   assert.throws(() => provide(P, "a", { items: "x" }, { host: h }));
 });
 
-test("a provider learns whether a consumer exists, whichever started first", () => {
+test("a provider learns whether a consumer exists, whichever started first", async () => {
   const h = bus(); const told = [];
   const p1 = provide(P, "a", { title: "A", items: [] }, { host: h, provider: "p/one", onConsumer: () => told.push("one") });
   assert.equal(p1.consumer(), false);
   watch(P, () => {}, { host: h });
   assert.equal(p1.consumer(), true);
+  await Promise.resolve();
   assert.deepEqual(told, ["one"]);
   const p2 = provide(P, "b", { title: "B", items: [] }, { host: h, provider: "p/two" });
   assert.equal(p2.consumer(), true); // the consumer answered the probe
 });
 
-test("a consumer that stops says so; a provider falls back", () => {
+test("onConsumer can use the handle provide() returned, even when a consumer was already there", async () => {
+  const h = bus(); watch(P, () => {}, { host: h });
+  let seen = "unset";
+  const p = provide(P, "a", { title: "A", items: [] }, { host: h, provider: "p/one", onConsumer: () => { seen = typeof p.consumer; } });
+  await Promise.resolve();
+  assert.equal(seen, "function"); // before the fix: ReferenceError (cannot access p before initialization), logged and lost
+});
+
+test("a consumer that stops says so; a provider falls back", async () => {
   const h = bus(); const told = [];
   const p = provide(P, "a", { title: "A", items: [] }, { host: h, provider: "p/one", onConsumer: (v) => told.push(v) });
   const w = watch(P, () => {}, { host: h });
+  await Promise.resolve();
   w.stop();
   assert.equal(p.consumer(), false);
+  await Promise.resolve();
   assert.deepEqual(told, [true, false]);
 });

@@ -20,14 +20,14 @@ export const clipLabel = (s) => { const t = String(s == null ? "" : s).replace(/
 /** MUSH family (PennMUSH, CobraMUSH, TinyMUX ...): WHO is upper case there, inventory has the alias i. Other games: lower case. */
 export const FAMILY_COMMANDS = {
   mush: [
-    { id: "look", label: "Look", icon: "\u{1F441}", command: "look", hint: "look" },
-    { id: "inventory", label: "Inventory", icon: "\u{1F392}", command: "inventory", hint: "inventory (i)" },
-    { id: "who", label: "Who", icon: "\u{1F465}", command: "WHO", hint: "WHO" },
+    { id: "look", label: "Look", icon: "look", command: "look", hint: "look" },
+    { id: "inventory", label: "Inventory", icon: "inventory", command: "inventory", hint: "inventory (i)" },
+    { id: "who", label: "Who", icon: "who", command: "WHO", hint: "WHO" },
   ],
   mud: [
-    { id: "look", label: "Look", icon: "\u{1F441}", command: "look", hint: "look" },
-    { id: "inventory", label: "Inventory", icon: "\u{1F392}", command: "inventory", hint: "inventory" },
-    { id: "who", label: "Who", icon: "\u{1F465}", command: "who", hint: "who" },
+    { id: "look", label: "Look", icon: "look", command: "look", hint: "look" },
+    { id: "inventory", label: "Inventory", icon: "inventory", command: "inventory", hint: "inventory" },
+    { id: "who", label: "Who", icon: "who", command: "who", hint: "who" },
   ],
 };
 
@@ -39,7 +39,6 @@ export const DEFAULTS = {
   compass: { show: true },
   exits: { show: true, layout: "scroll" },             // scroll | wrap
   style: "",                                           // "" the theme's, blocks, pills
-  caption: true,
   prefix: "",                                          // typed before a named exit's command ("go ")
 };
 
@@ -73,9 +72,40 @@ export function settingsFrom(saved) {
     compass: { show: flag(o.compass && o.compass.show, true) },
     exits: { show: flag(o.exits && o.exits.show, true), layout: oneOf(o.exits && o.exits.layout, ["scroll", "wrap"], "scroll") },
     style: oneOf(o.style, ["", "blocks", "pills"], ""),
-    caption: flag(o.caption, true),
     prefix: typeof o.prefix === "string" ? o.prefix.replace(/[\r\n]/g, "") : "",
   };
+}
+
+export const COMMAND_SLOTS = 10;
+/** The keys of the manifest's settings (the standard package settings; tests/model.test.mjs holds the manifest to this list). */
+export const SETTING_KEYS = ["style", "exitsLayout", "showCommands", "showCompass", "showExits", "exitPrefix", "hiddenCommands",
+  ...Array.from({ length: COMMAND_SLOTS }, (_, i) => "command" + (i + 1))];
+
+/** "Look | look | look" or "Score = score": label, command and optional icon (a name from the icon set, or a letter or emoji). */
+export function parseCommandLine(line) {
+  const t = String(line == null ? "" : line).trim();
+  if (!t) return null;
+  const parts = t.includes("|") ? t.split("|") : t.split("=");
+  const [label, ...rest] = parts;
+  return t.includes("|") ? { label, command: rest[0], icon: rest[1] } : { label, command: rest.join("=") };
+}
+
+/** The player's package settings ({key: value}, as wpmu.pkg.settings gives them) as the settings the bar works with. */
+export function settingsFromFlat(f) {
+  const o = f && typeof f === "object" ? f : {};
+  const used = new Set();
+  const list = [];
+  for (let i = 1; i <= COMMAND_SLOTS; i++) {
+    const c = cleanCommand(parseCommandLine(o["command" + i]), used);
+    if (c) list.push(c);
+  }
+  return settingsFrom({
+    commands: { show: o.showCommands, items: list.length ? list : null, hidden: String(o.hiddenCommands || "").split(/[,;\n]+/).map((x) => x.trim().toLowerCase()).filter(Boolean) },
+    compass: { show: o.showCompass },
+    exits: { show: o.showExits, layout: o.exitsLayout },
+    style: o.style === "blocks" || o.style === "pills" ? o.style : "",
+    prefix: o.exitPrefix,
+  });
 }
 
 /** The commands of the bar now: the player's list, or the family's. */
@@ -104,18 +134,18 @@ export function safeId(key, used = new Set(), max = 40) {
 // ---- compass ----------------------------------------------------------------------------------------------------
 
 export const COMPASS = [
-  { dir: "n", arrow: "\u2191", word: "north", label: "N" },
-  { dir: "ne", arrow: "\u2197", word: "northeast", label: "NE" },
-  { dir: "e", arrow: "\u2192", word: "east", label: "E" },
-  { dir: "se", arrow: "\u2198", word: "southeast", label: "SE" },
-  { dir: "s", arrow: "\u2193", word: "south", label: "S" },
-  { dir: "sw", arrow: "\u2199", word: "southwest", label: "SW" },
-  { dir: "w", arrow: "\u2190", word: "west", label: "W" },
-  { dir: "nw", arrow: "\u2196", word: "northwest", label: "NW" },
-  { dir: "u", arrow: "\u21E7", word: "up", label: "Up" },
-  { dir: "d", arrow: "\u21E9", word: "down", label: "Down" },
-  { dir: "in", arrow: "\u21E5", word: "in", label: "In" },
-  { dir: "out", arrow: "\u21E4", word: "out", label: "Out" },
+  { dir: "n", arrow: "arrow-n", word: "north", label: "N" },
+  { dir: "ne", arrow: "arrow-ne", word: "northeast", label: "NE" },
+  { dir: "e", arrow: "arrow-e", word: "east", label: "E" },
+  { dir: "se", arrow: "arrow-se", word: "southeast", label: "SE" },
+  { dir: "s", arrow: "arrow-s", word: "south", label: "S" },
+  { dir: "sw", arrow: "arrow-sw", word: "southwest", label: "SW" },
+  { dir: "w", arrow: "arrow-w", word: "west", label: "W" },
+  { dir: "nw", arrow: "arrow-nw", word: "northwest", label: "NW" },
+  { dir: "u", arrow: "arrow-up", word: "up", label: "Up" },
+  { dir: "d", arrow: "arrow-down", word: "down", label: "Down" },
+  { dir: "in", arrow: "arrow-in", word: "in", label: "In" },
+  { dir: "out", arrow: "arrow-out", word: "out", label: "Out" },
 ];
 const BY_DIR = new Map(COMPASS.map((c, i) => [c.dir, { ...c, rank: i }]));
 
@@ -180,9 +210,9 @@ export const ORDER = { commands: 0, compass: 10, exits: 20 };
 export function sectionsOf({ settings, family, contributed = [], fallbackExits = [] }) {
   const out = [];
   if (settings.commands.show) {
-    const hidden = new Set(settings.commands.hidden);
+    const hidden = new Set(settings.commands.hidden.map((x) => String(x).toLowerCase()));
     out.push({ id: "commands", title: "Commands", order: ORDER.commands, group: "commands", hue: "accent", own: true,
-      items: commandList(settings, family).map((c) => ({ ...c, menu: hidden.has(c.id) })) });
+      items: commandList(settings, family).map((c) => ({ ...c, menu: hidden.has(c.id.toLowerCase()) || hidden.has(c.label.toLowerCase()) })) });
   }
   let exitItems = [];
   const rest = [];
@@ -204,7 +234,7 @@ export function sectionsOf({ settings, family, contributed = [], fallbackExits =
  * ... menu (hidden commands and the settings entry). `act` maps an item id of the spec back to what a click does:
  * { command } to send, { contributed: {section, item} } for a provider's own action, { settings: true }.
  */
-export function buildBar({ sections, settings, caption = "" }) {
+export function buildBar({ sections, settings }) {
   const items = [], act = new Map(), used = new Set();
   const add = (it, what) => {
     if (items.length >= MAX_ITEMS - 2) return null;
@@ -235,14 +265,11 @@ export function buildBar({ sections, settings, caption = "" }) {
     for (const i of menu) add({ id: s.id + "." + i.id, label: clipLabel(i.label), ...(i.icon ? { icon: i.icon } : {}), hint: clipHint(i.hint || i.command || i.label), group: "menu", menu: true }, i.command ? { command: i.command } : null);
   }
   add({ id: "gap", kind: "spacer" });
-  add({ id: "settings", label: "Settings", icon: "\u2699", hint: "Quick Actions Bar settings", group: "menu", menu: true }, { settings: true });
+  add({ id: "settings", label: "Settings", icon: "settings", hint: "Quick Actions Bar settings", group: "menu", menu: true }, { settings: true });
   const spec = {
     title: "Quick actions", order: 0, items, fill: true, wrap: settings.exits.layout === "wrap",
     ...(settings.style ? { variant: settings.style } : {}),
-    ...(settings.caption && caption ? { caption: caption.length > 120 ? caption.slice(0, 119) + "\u2026" : caption } : {}),
   };
   return { spec, act };
 }
 
-/** The line under the bar: the room's name and what a hover would send is the shell's job, so only the room. */
-export const captionFor = (room) => (room && room.name ? room.name + (room.area ? " \u00b7 " + room.area : "") : "");

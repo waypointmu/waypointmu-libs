@@ -2,9 +2,9 @@
   "format": 1,
   "id": "waypointmu/waypoint-quickbar",
   "kind": "world",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "title": "Quick Actions Bar",
-  "description": "One bar above the input line: common commands (Look, Inventory, Who for the game's family), a compass with arrows for the room's directions, its named exits, and sections other packages contribute. Dividers, rounded blocks or pills, an overflow menu and settings.",
+  "description": "One bar above the input line: common commands (Look, Inventory, Who for the game's family), a compass with arrows for the room's directions, its named exits, and sections other packages contribute. Dividers, rounded blocks or pills, an overflow menu; its settings are the package's standard settings.",
   "scope": "world",
   "publisher": {
     "name": "waypointmu"
@@ -19,7 +19,10 @@
       "activeByDefault": true,
       "contributes": {
         "accepts": [
-          { "point": "waypointmu/waypoint-quickbar/section", "what": "sections of buttons: {title, order, items: [{id, label, command, dir?, hue?, active?}]}" }
+          {
+            "point": "waypointmu/waypoint-quickbar/section",
+            "what": "sections of buttons: {title, order, items: [{id, label, command, dir?, hue?, active?}]}"
+          }
         ]
       }
     }
@@ -79,6 +82,135 @@
           "version": "^0.1"
         }
       ]
+    }
+  ],
+  "settings": [
+    {
+      "key": "style",
+      "type": "choice",
+      "label": "Look of the bar",
+      "default": "theme",
+      "help": "theme: the theme's own; blocks: big rounded buttons; pills: fully rounded, outlined",
+      "choices": [
+        "theme",
+        "blocks",
+        "pills"
+      ]
+    },
+    {
+      "key": "exitsLayout",
+      "type": "choice",
+      "label": "Many exits",
+      "default": "scroll",
+      "help": "scroll sideways (with fading edges) or wrap to a second line",
+      "choices": [
+        "scroll",
+        "wrap"
+      ]
+    },
+    {
+      "key": "showCommands",
+      "type": "bool",
+      "label": "Common commands",
+      "default": true,
+      "help": "Look, Inventory, Who, or your own list below"
+    },
+    {
+      "key": "showCompass",
+      "type": "bool",
+      "label": "Compass arrows",
+      "default": true,
+      "help": "arrows for the directions the room has"
+    },
+    {
+      "key": "showExits",
+      "type": "bool",
+      "label": "Named exits",
+      "default": true
+    },
+    {
+      "key": "exitPrefix",
+      "type": "string",
+      "label": "Exit command prefix",
+      "default": "",
+      "help": "typed before a named exit's name when the bar reads the exits itself, e.g. \"go \""
+    },
+    {
+      "key": "hiddenCommands",
+      "type": "string",
+      "label": "Commands moved to the ... menu",
+      "default": "",
+      "help": "names separated by commas, e.g. who, score"
+    },
+    {
+      "key": "command1",
+      "type": "string",
+      "label": "Command 1",
+      "default": "",
+      "help": "Label | command | icon, e.g. Score | score | score. Leave every command empty for the game's standard Look, Inventory, Who. Icons: look, inventory, who, score, help, say, map, settings, or a letter or emoji."
+    },
+    {
+      "key": "command2",
+      "type": "string",
+      "label": "Command 2",
+      "default": "",
+      "help": "Label | command | icon, e.g. Score | score | score. Leave every command empty for the game's standard Look, Inventory, Who. Icons: look, inventory, who, score, help, say, map, settings, or a letter or emoji."
+    },
+    {
+      "key": "command3",
+      "type": "string",
+      "label": "Command 3",
+      "default": "",
+      "help": "Label | command | icon, e.g. Score | score | score. Leave every command empty for the game's standard Look, Inventory, Who. Icons: look, inventory, who, score, help, say, map, settings, or a letter or emoji."
+    },
+    {
+      "key": "command4",
+      "type": "string",
+      "label": "Command 4",
+      "default": "",
+      "help": "Label | command | icon, e.g. Score | score | score. Leave every command empty for the game's standard Look, Inventory, Who. Icons: look, inventory, who, score, help, say, map, settings, or a letter or emoji."
+    },
+    {
+      "key": "command5",
+      "type": "string",
+      "label": "Command 5",
+      "default": "",
+      "help": "Label | command | icon, e.g. Score | score | score. Leave every command empty for the game's standard Look, Inventory, Who. Icons: look, inventory, who, score, help, say, map, settings, or a letter or emoji."
+    },
+    {
+      "key": "command6",
+      "type": "string",
+      "label": "Command 6",
+      "default": "",
+      "help": "Label | command | icon, e.g. Score | score | score. Leave every command empty for the game's standard Look, Inventory, Who. Icons: look, inventory, who, score, help, say, map, settings, or a letter or emoji."
+    },
+    {
+      "key": "command7",
+      "type": "string",
+      "label": "Command 7",
+      "default": "",
+      "help": "Label | command | icon, e.g. Score | score | score. Leave every command empty for the game's standard Look, Inventory, Who. Icons: look, inventory, who, score, help, say, map, settings, or a letter or emoji."
+    },
+    {
+      "key": "command8",
+      "type": "string",
+      "label": "Command 8",
+      "default": "",
+      "help": "Label | command | icon, e.g. Score | score | score. Leave every command empty for the game's standard Look, Inventory, Who. Icons: look, inventory, who, score, help, say, map, settings, or a letter or emoji."
+    },
+    {
+      "key": "command9",
+      "type": "string",
+      "label": "Command 9",
+      "default": "",
+      "help": "Label | command | icon, e.g. Score | score | score. Leave every command empty for the game's standard Look, Inventory, Who. Icons: look, inventory, who, score, help, say, map, settings, or a letter or emoji."
+    },
+    {
+      "key": "command10",
+      "type": "string",
+      "label": "Command 10",
+      "default": "",
+      "help": "Label | command | icon, e.g. Score | score | score. Leave every command empty for the game's standard Look, Inventory, Who. Icons: look, inventory, who, score, help, say, map, settings, or a letter or emoji."
     }
   ]
 }

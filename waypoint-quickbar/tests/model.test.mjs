@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FAMILY_COMMANDS, familyOf, settingsFrom, cleanCommand, moveCommand, safeId, splitExits, exitsFromRoom, sectionsOf, buildBar, commandList, captionFor, COMPASS, MAX_ITEMS } from "../scripts/js/model.js";
+import { readFileSync } from "node:fs";
+import { FAMILY_COMMANDS, familyOf, settingsFrom, cleanCommand, moveCommand, safeId, splitExits, exitsFromRoom, sectionsOf, buildBar, commandList, COMPASS, MAX_ITEMS, settingsFromFlat, parseCommandLine, SETTING_KEYS, COMMAND_SLOTS } from "../scripts/js/model.js";
 
 const S = settingsFrom(null);
 const ID_OK = /^[A-Za-z0-9._-]{1,64}$/;
@@ -44,7 +45,7 @@ test("compass: the directions that exist, in the order N NE E SE S SW W NW Up Do
   const ex = ["out", "w", "nw", "d", "n", "se", "in", "u"].map((d) => ({ id: d, label: d, command: d, dir: d }));
   const { compass, named } = splitExits(ex);
   assert.deepEqual(compass.map((c) => c.id), ["n", "se", "w", "nw", "u", "d", "in", "out"]);
-  assert.deepEqual(compass.slice(0, 2).map((c) => c.icon), ["\u2191", "\u2198"]);
+  assert.deepEqual(compass.slice(0, 2).map((c) => c.icon), ["arrow-n", "arrow-se"]);
   assert.equal(named.length, 0);
   assert.equal(COMPASS.length, 12);
   assert.match(compass[0].hint, /north.*n$/);
@@ -82,15 +83,16 @@ test("sections: commands, compass, exits, then other contributions, sorted; noth
 
 test("bar: groups with dividers between, valid distinct ids, the settings entry in the menu, hidden commands moved to the menu", () => {
   const s = settingsFrom({ commands: { hidden: ["who"] }, style: "pills", exits: { layout: "wrap" } });
-  const { spec, act } = buildBar({ sections: sectionsOf({ settings: s, family: "mush", contributed }), settings: s, caption: captionFor({ name: "Cobranet", area: "OOC Nexus" }) });
+  const { spec, act } = buildBar({ sections: sectionsOf({ settings: s, family: "mush", contributed }), settings: s });
   const ids = spec.items.map((i) => i.id);
   assert.equal(new Set(ids).size, ids.length);
   assert.ok(ids.every((i) => ID_OK.test(i)), ids.join());
   assert.deepEqual(spec.items.filter((i) => i.kind === "divider").length, 2);
   assert.equal(spec.items.find((i) => i.id === "commands.who").menu, true);
   assert.equal(spec.items.find((i) => i.id === "settings").menu, true);
-  assert.deepEqual([spec.variant, spec.wrap, spec.fill, spec.caption], ["pills", true, true, "Cobranet \u00b7 OOC Nexus"]);
-  assert.equal(spec.items.find((i) => i.id === "compass.n").icon, "\u2191");
+  assert.deepEqual([spec.variant, spec.wrap, spec.fill, spec.caption], ["pills", true, true, undefined]);
+  assert.equal(spec.items.find((i) => i.id === "compass.n").icon, "arrow-n");
+  assert.equal(spec.items.find((i) => i.id === "commands.look").icon, "look");
   assert.equal(spec.items.find((i) => i.id === "exits.Cobranet").fold, true);
   assert.deepEqual(act.get("commands.look"), { command: "look" });
   assert.deepEqual(act.get("settings"), { settings: true });
@@ -108,10 +110,6 @@ test("bar: never more items than the shell takes, and a contributed item without
   assert.equal(routed.contributed.section.provider, "p/x");
 });
 
-test("caption: the room and its area, nothing without a room", () => {
-  assert.equal(captionFor(null), "");
-  assert.equal(captionFor({ name: "Hall" }), "Hall");
-});
 
 // what the shell's validator takes (lang/slotspec Parse): label 1-24, hint <= 120, icon <= 32, caption <= 120, ids [A-Za-z0-9._-]{1,64} distinct,
 // kind button|divider|spacer, group id, role and hue from the lists, up to 64 items
@@ -137,7 +135,7 @@ test("the owner's CobraMUSH room: the bar spec passes the shell's checks (labels
   const room = { name: "OOC Nexus", area: "A very long area name that goes on and on and on and on and on and on and on and on and on and on and on and on and on", exits: { "Admin's Nexus": { id: 1 }, Cobranet: { id: 2 }, "Defunct DSS": { id: 3 }, "KickAss Turbolift": { id: 4 }, Misc: { id: 5 }, "An exit with a very long name indeed;aex": { id: 6 }, n: { id: 7 } } };
   for (const family of ["mush", "mud"]) {
     const fb = exitsFromRoom(room);
-    const { spec } = buildBar({ sections: sectionsOf({ settings: S, family, fallbackExits: fb }), settings: S, caption: captionFor(room) });
+    const { spec } = buildBar({ sections: sectionsOf({ settings: S, family, fallbackExits: fb }), settings: S });
     assert.deepEqual(validatorTakes(spec), [], family);
     assert.ok(spec.items.some((i) => i.label === "Defunct DSS"));
     assert.ok(spec.items.some((i) => i.label === "KickAss Turbolift"));
@@ -155,6 +153,60 @@ test("every setting combination keeps the spec valid", () => {
   const room = { name: "R", exits: { n: 1, Cobranet: 2 } };
   for (const style of ["", "blocks", "pills"]) for (const layout of ["scroll", "wrap"]) for (const hide of [[], ["look", "who"]]) {
     const s = settingsFrom({ style, exits: { layout }, commands: { hidden: hide } });
-    assert.deepEqual(validatorTakes(buildBar({ sections: sectionsOf({ settings: s, family: "mush", fallbackExits: exitsFromRoom(room) }), settings: s, caption: "R" }).spec), []);
+    assert.deepEqual(validatorTakes(buildBar({ sections: sectionsOf({ settings: s, family: "mush", fallbackExits: exitsFromRoom(room) }), settings: s }).spec), []);
   }
+});
+
+test("settings: the manifest's standard settings are the keys the bar reads, with valid types and defaults", () => {
+  const m = JSON.parse(readFileSync(new URL("../mudpackage.json", import.meta.url), "utf8"));
+  assert.deepEqual(m.settings.map((x) => x.key), SETTING_KEYS);
+  assert.equal(m.settings.filter((x) => x.key.startsWith("command")).length, COMMAND_SLOTS);
+  for (const x of m.settings) assert.ok(["bool", "int", "number", "string", "choice", "colour"].includes(x.type), x.key);
+  assert.equal(m.attributes["waypointmu-client"].activeByDefault, true);
+  // the defaults of the manifest give the default settings
+  const flat = Object.fromEntries(m.settings.map((x) => [x.key, x.default]));
+  assert.deepEqual(settingsFromFlat(flat), settingsFrom(null));
+});
+
+test("settings: flat values become the bar's settings; command lines, hidden names, choices", () => {
+  assert.deepEqual(parseCommandLine("Score | score | score"), { label: "Score ", command: " score ", icon: " score" });
+  assert.equal(parseCommandLine("  "), null);
+  const s = settingsFromFlat({ style: "pills", exitsLayout: "wrap", showCompass: false, exitPrefix: "go ", hiddenCommands: "Who, score", command1: "Look | look | look", command2: "Score = score", command3: "", command4: "bad line without command |" });
+  assert.equal(s.style, "pills");
+  assert.equal(s.exits.layout, "wrap");
+  assert.equal(s.compass.show, false);
+  assert.equal(s.prefix, "go ");
+  assert.deepEqual(s.commands.items.map((c) => [c.label, c.command, c.icon]), [["Look", "look", "look"], ["Score", "score", undefined]]);
+  assert.deepEqual(s.commands.hidden, ["who", "score"]);
+  const sec = sectionsOf({ settings: s, family: "mush" });
+  assert.deepEqual(sec[0].items.map((i) => [i.label, i.menu]), [["Look", false], ["Score", true]]);
+  assert.equal(settingsFromFlat({ style: "theme" }).style, "");
+  assert.deepEqual(settingsFromFlat(null), settingsFrom(null));
+  // hiding a standard command by its name
+  assert.equal(sectionsOf({ settings: settingsFromFlat({ hiddenCommands: "WHO" }), family: "mush" })[0].items.find((i) => i.id === "who").menu, true);
+});
+
+test("room and bar together over one bus: the room's exits become the compass and the exits, the bar steps in for the room's own", async () => {
+  const { provide, watch } = await import("../../waypoint-contrib/files/lib/contrib.js");
+  const { exits } = await import("../../waypoint-room/scripts/js/view.js");
+  const { exitSection } = await import("../../waypoint-room/scripts/js/contribute.js");
+  const { createModel, reduce } = await import("../../layout-core/files/lib/layout-core.js");
+  const subs = new Map(); let n = 0;
+  const h = { log: { warn() {} }, events: { on(name, fn) { subs.set(++n, { name, fn }); return n; }, off(i) { subs.delete(i); }, raise(name, ...a) { for (const x of [...subs.values()]) if (x.name === name) x.fn(...a); } } };
+  const told = [];
+  let handle = null;
+  // the room starts first, the bar later (and the other way round below)
+  handle = provide("waypointmu/waypoint-quickbar/section", "exits", exitSection([]), { host: h, provider: "waypointmu/waypoint-room", onConsumer: (v) => told.push([v, typeof handle.consumer]) });
+  let got = [];
+  watch("waypointmu/waypoint-quickbar/section", (l) => { got = l; }, { host: h });
+  await Promise.resolve();
+  assert.deepEqual(told, [[true, "function"]]);
+  assert.equal(handle.consumer(), true);
+  const room = reduce(createModel(), "Room.Info", { name: "Nexus", exits: { "Admin's Nexus": 1, Cobranet: 2, "Defunct DSS": 3, "KickAss Turbolift": 4, Misc: 5, ne: 6, n: 7 } }).model.room;
+  handle.update(exitSection(exits(room)));
+  const sec = sectionsOf({ settings: S, family: "mush", contributed: got });
+  assert.deepEqual(sec.map((x) => x.id), ["commands", "compass", "exits"]);
+  assert.deepEqual(sec[1].items.map((i) => i.id), ["n", "ne"]);
+  assert.deepEqual(sec[2].items.map((i) => i.label), ["Admin's Nexus", "Cobranet", "Defunct DSS", "KickAss Turbolift", "Misc"]);
+  assert.deepEqual(validatorTakes(buildBar({ sections: sec, settings: S }).spec), []);
 });

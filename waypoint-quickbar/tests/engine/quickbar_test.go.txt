@@ -132,12 +132,15 @@ func TestWaypointQuickbarWithRealExitsInEngine(t *testing.T) {
 			t.Errorf("label %q is over 24", it.Label)
 		}
 	}
+	if got := bars[0].Items[0].Icon; got != "look" {
+		t.Errorf("first icon %q, want the named icon look", got)
+	}
 	for _, want := range []string{"Look", "Inventory", "Who", "Admin's Nexus", "Defunct DSS", "KickAss Turbolift", "Misc", "Settings", "N", "Out"} {
 		if !slices.Contains(labels, want) {
 			t.Errorf("no %q on the bar: %v", want, labels)
 		}
 	}
-	if !bars[0].Fill || bars[0].Caption == "" {
+	if !bars[0].Fill || bars[0].Caption != "" {
 		t.Errorf("entry look %+v", bars[0])
 	}
 }

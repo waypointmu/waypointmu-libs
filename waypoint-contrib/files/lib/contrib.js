@@ -114,17 +114,20 @@ export function provide(point, id, section, opts = {}) {
   take(section);
 
   let consumer = false;
+  // onConsumer runs after provide() has returned: a consumer that answers the probe does so while provide() is still running, and a
+  // callback that reaches the handle (const h = provide(...)) would otherwise meet it before it exists
+  const tell = (there) => { if (typeof opts.onConsumer === "function") Promise.resolve().then(() => safe(h, "onConsumer", opts.onConsumer, there)); };
   const subHere = h.events.on(ev(point, "here"), () => {
     if (gone) return;
     const first = !consumer;
     consumer = true;
     send();
-    if (first && typeof opts.onConsumer === "function") safe(h, "onConsumer", opts.onConsumer, true);
+    if (first) tell(true);
   });
   const subGone = h.events.on(ev(point, "gone"), () => {
     if (gone || !consumer) return;
     consumer = false;
-    if (typeof opts.onConsumer === "function") safe(h, "onConsumer", opts.onConsumer, false);
+    tell(false);
   });
   const subHello = h.events.on(ev(point, "hello"), () => send());
   const subAct = h.events.on(ev(point, "act"), (m) => {

@@ -3,20 +3,17 @@
 One bar above the input line. It replaces the plain `Exits [..] [..]` row of Waypoint Room.
 
 ```
- QUICK ACTIONS  [ eye Look ][ pack Inventory ][ who Who ] | [ up N ][ NE ][ right E ]... | [ Admin's Nexus ][ Cobranet ][ Vault ] ...
-                Cobranet · OOC Nexus
+ [ (eye) Look ][ (bag) Inventory ][ (people) Who ] | [ ^ N ][ NE ][ > E ] ... | [ Admin's Nexus ][ Cobranet ][ Vault ] ...  [ ... ]
 ```
 
 Layout, left to right: **common commands** (Look, Inventory, Who; the commands follow the game's family: a MUSH-family
 game gets `look`, `inventory` (alias `i`), `WHO`; any other game `look`, `inventory`, `who`), a divider, the **compass**
 (arrows for the directions the room has, in the order N NE E SE S SW W NW Up Down In Out), a divider, the **named exits**
 (name only; door, closed and locked hints; a locked exit is disabled with a dashed outline), and at the right end the
-**... menu** (hidden commands, the settings). Under the bar a quiet line names the room.
+**... menu** (commands you moved there, and a Settings entry that says where the settings are). The row has no title text and no line under it: just the buttons. The icons are the shell's own monochrome set (look, inventory, who, score, arrows), drawn in the button's theme colour.
 
 It is on by default in every world (`attributes["waypointmu-client"].activeByDefault`; a copy installed before 0.1.1 keeps the player's choice: switch it on in the Package Manager). It is a bar, not a widget: it does not appear in the Widget Manager; switch it on or off per world in the Package Manager.
-Settings: ... menu, Quick Actions Bar settings (look: theme, rounded blocks or pills; exits scroll sideways or wrap;
-the room line; which groups; the exit prefix; the common commands: add, hide to the menu, move, remove, back to the
-game's standard ones). Settings are stored per world.
+Settings are the package's standard settings (manifest `settings`): Package Manager, Quick Actions Bar, Settings, or `/package settings waypointmu/waypoint-quickbar`; per world, with Reset. They are the look (theme, blocks, pills), many exits (scroll or wrap), which groups show, the exit prefix, commands moved to the ... menu, and up to ten commands of your own as `Label | command | icon` lines (all empty: the game's standard Look, Inventory, Who). The standard settings have no list field type yet, so the command list is ten text settings; a `list` type (add, remove, move rows) needs a change to the standard (gmcpkg) and the Package Manager's form. There is no script call yet that opens a package's settings page, so the bar's Settings entry prints where they are.
 
 It works without Room.Info: the commands group always shows; compass and exits are hidden until the room's exits are
 known. Exits come from, in order: a section contributed by another package (Waypoint Room supplies one), else read from
@@ -43,7 +40,7 @@ the item spec). Everything visual is the shell's **generic button-row renderer**
   ones are skipped); the ... menu opens with Enter, arrows move, Escape closes and returns focus.
 * Colour is never the only signal: icons, labels, the active item's underline and glow, the dashed outline of a locked exit.
 
-Before: a flat row of identical text chips, the same colour as the text area, so it read as a gap. After: a defined
+Before (first build): a title and a room line; now neither. Before that: a flat row of identical text chips, the same colour as the text area, so it read as a gap. After: a defined
 surface with grouped, weighted, hued buttons.
 
 ## What the general API gained (nothing here is private to this package)
@@ -61,7 +58,7 @@ All of it is in the slot item spec, rendered by the shell for **any** package, v
 | row look | entry `variant` (blocks, pills), `fill` (span the width), `wrap`, `caption` |
 | more items | 64 per entry (was 32) |
 | theme | tokens `--ui-row-*` (surface, edge, per-hue ink, tint, edge, fill, on, glow) held to WCAG in every theme; optional theme keys `chrome.rowSurface`, `shape.buttonRow` |
-| icons | already there (`icon`), now drawn as a leading glyph and kept when labels collapse |
+| icons | item `icon` takes a name from the shell's icon set (`look`, `inventory`, `who`, `score`, `settings`, `help`, `say`, `map`, `more`, `arrow-n` ... `arrow-nw`, `arrow-up`, `arrow-down`, `arrow-in`, `arrow-out`), drawn as a monochrome SVG in the theme colour; any other icon text (a letter, an emoji) stays text; kept when labels collapse |
 
 cairn: `cairn.bar.set(id, spec)` passes the spec through, so JS and Lua packages use these fields as they are. Gap
 found: cairn has no `events.raise` (waypoint-contrib calls `wpmu.events.raise` directly).
