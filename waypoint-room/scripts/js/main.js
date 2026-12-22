@@ -48,14 +48,15 @@ export function start(api) {
       b.on("click", () => { if (!x.disabled) tryRun(x.command); });
       return b;
     });
-    const itemRow = (r, i) => {
-      const b = cairn.Button({ id: "item:" + i, text: rowText(r), role: "item" });
+    // the two lists need their own id prefixes: a window's node ids are unique across it
+    const itemRow = (pre) => (r, i) => {
+      const b = cairn.Button({ id: pre + ":" + i, text: rowText(r), role: "item" });
       b.on("click", () => tryRun(itemCommand(settings, r.name)));
       return b;
     };
     const rows = (list) => JSON.stringify(list.map((r) => [r.name, r.count])) + "|" + settings.itemCmd;
-    fillButtons("things", v ? v.things : [], rows(v ? v.things : []), itemRow);
-    fillButtons("inv", v ? v.inv : [], rows(v ? v.inv : []), itemRow);
+    fillButtons("things", v ? v.things : [], rows(v ? v.things : []), itemRow("thing"));
+    fillButtons("inv", v ? v.inv : [], rows(v ? v.inv : []), itemRow("inv"));
     for (const [id, name] of [["tabroom", "room"], ["tabinv", "inv"], ["settings", "settings"]]) {
       const b = win.layout.root.find("room:" + id);
       if (b) b.set({ state: t === name ? "down" : "up" });
