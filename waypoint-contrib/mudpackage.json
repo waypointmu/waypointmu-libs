@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "id": "waypointmu/waypoint-contrib",
+  "kind": "library",
+  "version": "0.1.0",
+  "title": "waypoint-contrib",
+  "description": "Packages contributing sections to another package's surface (a point): provide, update, remove, watch, list, over the world's event bus.",
+  "publisher": { "name": "waypointmu" },
+  "license": "GPL-3.0-or-later",
+  "attributes": { "categories": ["ui", "js"] },
+  "provides": [
+    { "id": "waypoint-contrib", "lang": "js", "version": "0.1.0", "module": "files/lib/contrib.js" }
+  ],
+  "targets": [
+    { "platform": "waypointmu-client", "versions": ">=0.0.0", "sandbox": "enforced" },
+    { "platform": "waypointmu-engine", "versions": ">=0.0.0", "sandbox": "enforced" }
+  ]
+}

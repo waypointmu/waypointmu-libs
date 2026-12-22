@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//go:build !wpmu_nojs
+
+package headless
+
+// Loads waypoint-quickbar from its folder in the engine's headless host (the one Studio's simulator
+// runs on) and feeds it GMCP. Added to package headless with go test -overlay by tests/engine/run.sh.
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"sort"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/waypointmu/gmcpkg"
+	"github.com/waypointmu/waypointmu/ui"
+)
+
+type wpRig struct {
+	t *testing.T
+	h *Host
+	r *rec
+}
+
+func wpLoad(t *testing.T) *wpRig {
+	t.Helper()
+	r := &rec{}
+	h, err := New(Options{Emit: r, Report: r.report, StorageDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(h.Close)
+	if _, err := h.Load(Spec{Dir: os.Getenv("WP_PKG_DIR"), Libraries: []gmcpkg.Library{{Name: "layout-core", Lang: "js",
+		Dir: filepath.Join(os.Getenv("WP_LAYOUT_CORE"), "files"), Module: "lib/layout-core.js"}, {Name: "waypoint-contrib", Lang: "js",
+		Dir: filepath.Join(os.Getenv("WP_CONTRIB"), "files"), Module: "lib/contrib.js"}}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.Handle(Message{Type: MsgConnect}); err != nil {
+		t.Fatal(err)
+	}
+	return &wpRig{t, h, r}
+}
+
+func (g *wpRig) gmcp(name, data string) {
+	g.t.Helper()
+	if err := g.h.Handle(Message{Type: MsgGMCP, Name: name, Data: json.RawMessage(data)}); err != nil {
+		g.t.Fatal(err)
+	}
+}
+
+// tree is what the package shows now, one node per line.
+func (g *wpRig) tree() string {
+	var b strings.Builder
+	if err := g.h.do(func() {
+		var walk func(n *ui.Node, d int)
+		walk = func(n *ui.Node, d int) {
+			fmt.Fprintf(&b, "%s%s", strings.Repeat("  ", d), n.Widget)
+			var keys []string
+			for k := range n.Props {
+				keys = append(keys, k)
+			}
+			sort.Strings(keys)
+			for _, k := range keys {
+				v, _ := json.Marshal(n.Props[k])
+				fmt.Fprintf(&b, " %s=%s", k, v)
+			}
+			b.WriteByte('\n')
+			for _, c := range n.Children {
+				walk(c, d+1)
+			}
+		}
+		for _, tr := range g.h.trees.Snapshot(g.h.world).Trees {
+			fmt.Fprintf(&b, "tree %s\n", tr.ID)
+			walk(tr.Root, 1)
+		}
+	}); err != nil {
+		g.t.Fatal(err)
+	}
+	return b.String()
+}
+
+func (g *wpRig) wait(parts ...string) string {
+	g.t.Helper()
+	var s string
+	for range 150 {
+		s = g.tree()
+		if !slices.ContainsFunc(parts, func(p string) bool { return !strings.Contains(s, p) }) {
+			return s
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	g.t.Fatalf("never showed %q; tree:\n%s\nreports: %v", parts, s, g.r.take())
+	return ""
+}
+
+// The bar needs wpmu.ui.bar, which only a front end with an action bar has; the headless host has none, so the package
+// must load, take Room.Info and a contribution, and run without errors.
+func TestWaypointQuickbarInEngine(t *testing.T) {
+	g := wpLoad(t)
+	g.gmcp("Room.Info", `{"name":"Gate","area":"OOC Nexus","exits":{"n":1,"ne":2,"Admin's Nexus":3,"out":4}}`)
+	g.gmcp("Room.Info", `{"name":"Square","exits":{}}`)
+	time.Sleep(200 * time.Millisecond)
+	for _, l := range g.r.take() {
+		if strings.HasPrefix(l, "log error") {
+			t.Errorf("%s", l)
+		}
+	}
+}
