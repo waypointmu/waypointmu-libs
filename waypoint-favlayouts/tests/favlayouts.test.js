@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as f from "../main.js";
-import { freshCairn } from "./cairn.js";
+import { freshCairn } from "./fresh-cairn.js";
 
 test("names", () => {
   assert.equal(f.nameProblem("Combat"), "");
