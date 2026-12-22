@@ -5,7 +5,9 @@ import * as cairn from "cairn";
 import { cairnHost, createStore, shouldYield, onYieldChange, stripAnsi, ansiRuns, supportsFor } from "layout-core";
 import { ALL, createChat, createGate, fitRuns, speak } from "./history.js";
 import { bindings, hueOf } from "./view.js";
-import { createStrip, pick, ago, DM } from "./strip.js";
+import { createStrip, pick, ago, DM, sayChoices, sayDefault } from "./strip.js";
+import { createDecor } from "./decor.js";
+import { parse as parseColours, styled, MODES as COLOUR_MODES } from "./colours.js";
 import { createThreads } from "./threads.js";
 import { createKnowledge, MODES } from "./knowledge.js";
 import { createDedupe, pageLine, lastPager } from "./pages.js";
@@ -15,6 +17,8 @@ const KEY = "chat";
 const STRIP_KEY = "chat.strip";
 const KNOW_KEY = "chat.know";
 const THREADS_KEY = "chat.threads";
+const DECOR_KEY = "chat.decor";
+const OPTS_KEY = "chat.opts";
 const CAP = 1000;
 
 export function start(api) {
@@ -23,6 +27,7 @@ export function start(api) {
   const gate = createGate();
   const th = createThreads();                        // the Pages tab by person
   const tstrip = createStrip({ favs: [], keep: null }); // which threads are tabs under the Pages tab
+  let decor = createDecor(null), colourMode = "keep", addMode = false;
   let sayOn = "", sayOpen = false, toList = [], toSug = [], toBad = new Set(), lastSent = [], thThread = ALL, pickerKind = "channels", matchOpen = false;
   let family = "", oobChat = false;                 // the game's family ("mush", "mud" or ""), and whether the game sends chat as OOB
   let table = { families: {} };
@@ -57,16 +62,13 @@ export function start(api) {
 
   const tOnly = () => (thThread !== ALL ? (it) => it.c !== "tell" || th.itemKey(it) === thThread : null);
   const opts = (name) => ({ problem: problems.get(name === ALL ? sayChannel() : name), editing: editing.has(name), pages: know, to: pageTo, matchOpen,
-    thread: name === DM ? thThread : "", threadTo: name === DM ? th.to(thThread) : "", only: name === DM ? tOnly() : null,
+    thread: name === DM ? thThread : "", addMode: name === DM && addMode, threadTo: name === DM ? th.to(thThread) : "", only: name === DM ? tOnly() : null,
     recipients: name === DM ? toList : null, canReply: name === DM && !!lastPager(chat.all()), sugShow: name === DM && toSug.length > 0 });
   const ctx = () => ({ selected: chat.selected, unreadOf: (n) => chat.unread(n) });
 
   // The channel the All view talks on: the last one spoken on, else the first tab that is a channel.
-  const sayList = () => strip.tabs().slice();
-  function sayChannel() {
-    if (sayOn && chat.channels().some((c) => c.name === sayOn)) return sayOn;
-    return sayList()[0] || "";
-  }
+  const sayList = () => sayChoices(strip.tabs());
+  function sayChannel() { return sayDefault(sayOn, chat.channels().map((c) => c.name), strip.tabs()); }
   function paintSay() {
     if (!ui || !ui.saychoices) return;
     ui.saychoices.clear();
@@ -75,13 +77,20 @@ export function start(api) {
       b.on("click", () => { sayOn = n; sayOpen = false; paintSay(); fill(); });
       ui.saychoices.add(b);
     });
+    // paging is not saying: this goes to the Pages view (All pages, To: block) and never turns the composer here into a page composer
+    const page = cairn.Button({ id: "saypage", text: "Page someone…", role: "quiet", tip: "Open Pages to choose who to page" });
+    page.on("click", () => { sayOpen = false; thThread = ALL; th.select(ALL); select(DM); });
+    ui.saychoices.add(page);
   }
+
+  function saveOpts() { Promise.resolve(cairn.store.set(OPTS_KEY, { colour: colourMode })).catch((e) => api.log("warn", "options not saved: " + e)); }
 
   function saveStrip() {
     if (stripSaver !== null) return;
     stripSaver = cairn.timer.after(800, () => {
       stripSaver = null;
       Promise.resolve(cairn.store.set(STRIP_KEY, strip.save())).catch((e) => api.log("warn", "tabs not saved: " + e));
+      Promise.resolve(cairn.store.set(DECOR_KEY, decor.save())).catch((e) => api.log("warn", "channel decorations not saved: " + e));
       Promise.resolve(cairn.store.set(THREADS_KEY, { ...th.save(), strip: tstrip.save() })).catch((e) => api.log("warn", "threads not saved: " + e));
     });
   }
@@ -181,7 +190,7 @@ export function start(api) {
   }
 
   function selectThread(k) {
-    th.select(k); thThread = k;
+    th.select(k); thThread = k; addMode = false;
     setTo(k);
     tstrip.choose(k, Date.now(), { selected: k, unreadOf: (x) => th.unread(x) });
     pickerOpen = false; menuOpen = false;
@@ -221,7 +230,7 @@ export function start(api) {
 
   function fill() {
     if (ui) {
-      const b = bindings(chat, chat.selected, { tabbed: true, popped: pops.has(chat.selected), menu: menuOpen, picker: pickerOpen, strip, threadsShow: true, sayOn: sayChannel(), sayOpen, sayChoices: sayList().length, ...opts(chat.selected) });
+      const b = bindings(chat, chat.selected, { tabbed: true, popped: pops.has(chat.selected), menu: menuOpen, picker: pickerOpen, strip, threadsShow: true, sayOn: sayChannel(), sayOpen, sayChoices: sayList().length + 1, addMode, colourMode, display: decor.override(chat.selected).mode, ...opts(chat.selected) });
       if (pickerOpen) b.picker.none = !!ui.pickNone;
       cairn.layout.publish("Chat", b);
       ui.layout.refresh();
@@ -249,7 +258,7 @@ export function start(api) {
     cairn.layout.publish(pkg, bindings(chat, channel(), { tabbed: pkg === "Chat", pages: know, to: pageTo }));
     const layout = cairn.layout.loadSource({ xml });
     // cairn reads a button's own style as its fill, so the role is set here
-    for (const b of ["sayon", "menu", "mute", "popout", "hide", "talk", "fav", "matching", "tabsize", "capture", "reset"]) layout.root.find(id + ":" + b).set({ role: "quiet" });
+    for (const b of ["addpeople", "colours", "display", "sayon", "menu", "mute", "popout", "hide", "talk", "fav", "matching", "tabsize", "capture", "reset"]) layout.root.find(id + ":" + b).set({ role: "quiet" });
     const how = layout.root.find(id + ":how");
     how.on("submit", (e) => {
       const name = channel();
@@ -273,7 +282,7 @@ export function start(api) {
         api.send(speak(command, text));
         say.set({ value: "" });
         problems.delete(name);
-        sayOn = name;   // the next line from All goes to the channel last spoken on
+        if (name !== DM) sayOn = name;   // the next line from All goes to the channel last spoken on
       } catch (err) {
         api.log("warn", "not sent: " + err);
         problems.set(name, "Not sent: " + (err && err.message ? err.message : err));
@@ -381,7 +390,7 @@ export function start(api) {
       if (!toList.length) toList = names;
       const people = names.map((n) => th.person(n));
       th.note({ n: people.join(", "), d: "out" });
-      th.select(th.keyOf(people)); thThread = th.keyOf(people);   // the people chosen are a thread, kept for quick replies
+      th.select(th.keyOf(people)); thThread = th.keyOf(people); addMode = false;   // the people chosen are a thread, opened and kept for quick replies
     } catch (err) {
       api.log("warn", "not sent: " + err);
       problems.set(name, "Not sent: " + (err && err.message ? err.message : err));
@@ -407,7 +416,13 @@ export function start(api) {
 
   function onTextLine() {
     const raw = String(cairn.line.text());
-    const now = Date.now(), got = know.classify(raw, { family, known: knownChannels(), oob: oobChat, now });
+    const now = Date.now();
+    let got = know.classify(raw, { family, known: knownChannels(), oob: oobChat, now });
+    if (!got && know.wants(oobChat)) {
+      // a channel whose decoration was learned from its OOB lines is recognised by it, whatever the table says
+      const seen = decor.match(raw);
+      if (seen) { const text0 = parseColours(raw).plain.replace(/[\r\n]+$/, ""); got = { kind: "channel", channel: seen.channel, sender: (/^(\S+)/.exec(seen.rest) || [])[1] || "", text: seen.rest, line: text0, by: "learned", source: "learned" }; }
+    }
     if (!got) return;
     const text = got.line;
     // OOB data is exact and wins: a line that is also delivered as OOB (before or after) is kept once
@@ -415,7 +430,7 @@ export function start(api) {
       if (got.kind === "channel" ? chat.hidden(got.channel) : chat.hidden("tell")) cairn.line.gag();
       return;
     }
-    const runs = fitRuns(ansiRuns(raw), text);
+    const pr = parseColours(raw, { mode: colourMode }), runs = styled(pr.runs) ? fitRuns(pr.runs, text) : undefined;
     let item;
     if (got.kind === "channel") item = { t: now, c: got.channel || "chat", f: got.sender || "", x: text };
     else {
@@ -428,6 +443,7 @@ export function start(api) {
       if (!item.n) item.n = got.sender || got.recipient || "";
     }
     if (runs) item.r = runs;
+    if (item.c !== DM) { const dec = decor.read(item.c, item.f, text, raw, now); item.dp = dec.dp; item.tl = dec.tl; if (dec.ti) item.ti = dec.ti; if (dec.un) item.un = true; }
     item.s = "t";   // recognised from plain text: an OOB copy that arrives later replaces it
     if (!chat.add(item, pops.has(item.c))) return;
     if (item.c === DM && item.d === "note") { for (const n of (got.recipient ? [got.recipient] : lastSent)) if (!/is (?:away|idle)/.test(text)) toBad.add(n.toLowerCase()); chipsRepaint(); }
@@ -494,6 +510,14 @@ export function start(api) {
     const finder = at("find");
     finder.on("change", (e) => { query = String(e && e.value !== undefined && typeof e.value !== "object" ? e.value : ""); paintPicker(); fill(); });
     finder.on("submit", () => { const first = pick(chat, strip, query, Date.now())[0]; if (first) select(first.name); });
+    at("colours").on("click", () => { menuOpen = false; colourMode = COLOUR_MODES[(COLOUR_MODES.indexOf(colourMode) + 1) % COLOUR_MODES.length]; saveOpts(); fill(); });
+    at("display").on("click", act((n) => {
+      const cur = decor.override(n).mode, next = cur === "auto" ? "all" : cur === "all" ? "custom" : "auto";
+      const learned = decor.learned(n);
+      decor.setOverride(n, next, next === "custom" ? (learned ? learned.text.replace(/#/g, "0") : "") : "");
+      saveStrip(); fill();
+    }));
+    at("addpeople").on("click", () => { addMode = true; menuOpen = false; fill(); });
     at("sayon").on("click", () => { sayOpen = !sayOpen; paintSay(); fill(); });
     ui = { layout, saychoices: at("saychoices"), tabs: at("tabs"), threads: at("threads"), thKey: "", thPills: new Map(), plist: at("plist"), tabKey: "", pills: new Map(), pickKey: "", pickNone: false };
     paintTabs();
@@ -530,11 +554,15 @@ export function start(api) {
 
   store.onMessage((m) => {
     const raw = String(m.text ?? "");
-    const text = stripAnsi(raw).replace(/[\r\n]+$/, "");
+    const parsed = parseColours(raw, { mode: colourMode });   // ANSI, xterm256, truecolor, HTML/MXP, mIRC: one parser
+    const text = parsed.plain.replace(/[\r\n]+$/, "");
     if (!text || !m.channel) return;
     const item = { t: Date.now(), c: m.channel, f: m.from || "", x: text };
-    const runs = fitRuns(ansiRuns(raw), text);   // the colours, kept only when there are any
+    const runs = styled(parsed.runs) ? fitRuns(parsed.runs, text) : undefined;   // the colours, kept only when there are any
     if (runs) item.r = runs;
+    // the decoration (hidden: it is the badge) and the speaker's title, learned from the lines themselves
+    const dec = m.channel === DM ? { dp: 0, tl: 0, ti: "", un: false } : decor.read(m.channel, m.from || "", text, raw, item.t);
+    if (m.channel !== DM) { item.dp = dec.dp; item.tl = dec.tl; if (dec.ti) item.ti = dec.ti; if (dec.un) item.un = true; saveStrip(); }
     if (m.channel === "tell" && !chat.page()) learnKind();   // the game's kind may settle after the first lines
     if (!oobChat) { oobChat = true; syncText(); }            // the game sends chat itself: standard text matching steps aside
     if (dedupe.double("gmcp", text, item.t)) {               // the same message came as a text line: the exact OOB copy replaces it
@@ -581,6 +609,8 @@ export function start(api) {
   Promise.resolve(cairn.store.get(KNOW_KEY)).then((saved) => { know = createKnowledge(table, saved); syncText(); fill(); },
     (e) => api.log("warn", "text matching not available: " + e));
 
+  Promise.resolve(cairn.store.get(DECOR_KEY)).then((saved) => { decor = createDecor(saved); fill(); }, () => {});
+  Promise.resolve(cairn.store.get(OPTS_KEY)).then((saved) => { if (saved && COLOUR_MODES.includes(saved.colour)) colourMode = saved.colour; fill(); }, () => {});
   Promise.resolve(cairn.store.get(STRIP_KEY)).then((saved) => { strip.restore(saved); if (ui) { ui.tabKey = ""; paintTabs(); fill(); } }, () => {});
   Promise.resolve(cairn.store.get(THREADS_KEY)).then((saved) => { th.restore(saved); if (saved && saved.strip) tstrip.restore(saved.strip); if (ui) { ui.thKey = ""; paintTabs(); fill(); } }, () => {});
 

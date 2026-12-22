@@ -98,3 +98,15 @@ once Text matching is open: `channel|in|out|note <template or regex>` (a templat
 `unsorted` list of lines that looked like chat and matched nothing), `list`, `remove|on|off|up|down <n>`, `export`,
 `import <json>`, `mode <m>`. Patterns are checked: length, no back references, no repeated group that repeats inside, and a
 timing probe. Saved per world (`chat.know`).
+
+### Decorations, titles and colours (0.2.10)
+
+A game may decorate channel lines any way it likes (`(Directors)`, `<Public>`, `«~Director~»`, `=== BOARD ===`). The decoration is
+not matched against the channel name: the line is read around the OOB `talker`. Everything before the speaker is the decoration plus the
+speaker's chantitle; the decoration repeats and is learned per channel (`chat.decor`, with its colours), the title varies per speaker and is
+kept and shown as its own part before the name. Lines with no speaker (emits, joins) use the learned decoration or the common prefix of the
+channel's recent lines; when nothing can be told the whole line is shown and marked. The channel menu has Prefix: auto, whole line (show
+everything) or custom, and Colours: keep, adapt, mono. Colours come from one parser (`scripts/js/colours.js`): ANSI 16/256/truecolor (both
+separators), HTML/Pueblo/MXP markup (decoded, never passed on as markup) and mIRC codes; indices go through the client's theme palette as for the
+main text. The All view hides the decoration (the badge says the channel). Pages: To appears only on All pages (or after "+" on a person's
+thread, to start a group); a person's thread is fixed to them. Say on lists real channels only; "Page someone…" switches to Pages.

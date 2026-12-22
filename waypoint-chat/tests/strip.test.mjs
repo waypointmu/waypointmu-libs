@@ -192,3 +192,28 @@ test("All view: a channel selector for the composer, not a plain hint", () => {
   assert.equal(b.sayon.show, true); assert.equal(b.sayon.open, true); assert.equal(b.sayon.text, "Public ▾");
   assert.equal(bindings(chat, "Public", { tabbed: true, sayOn: "Public" }).sayon.show, false);
 });
+
+import { sayChoices, sayDefault } from "../scripts/js/strip.js";
+test("Say on lists real channels only; the default is the last real one spoken on, else the first real tab", () => {
+  const tabs = ["tell", "Public", "Space", "Code"];
+  assert.deepEqual(sayChoices(tabs), ["Public", "Space", "Code"]);
+  assert.deepEqual(sayChoices([ALL, "tell"]), []);
+  assert.equal(sayDefault("", ["tell", "Public", "Space"], tabs), "Public");
+  assert.equal(sayDefault("Space", ["tell", "Public", "Space"], tabs), "Space");
+  assert.equal(sayDefault("tell", ["tell", "Public"], tabs), "Public");      // paging is not saying
+  assert.equal(sayDefault("Gone", ["Public"], tabs), "Public");
+  assert.equal(sayDefault("", ["tell"], ["tell"]), "");                       // no real channel yet: keep the hint
+});
+
+test("Pages: To appears only on All pages (or in add-people mode); a person's thread is fixed, with a + to start a group", () => {
+  const chat = createChat(); chat.setPage(true);
+  const to = (o) => bindings(chat, "tell", { tabbed: true, ...o }).to;
+  assert.equal(to({ thread: ALL }).show, true);
+  assert.equal(to({ thread: ALL }).addbtn, false);
+  assert.equal(to({ thread: "bob" }).show, false);
+  assert.equal(to({ thread: "bob" }).addbtn, true);
+  assert.equal(to({ thread: "bob", addMode: true }).show, true);
+  assert.equal(to({ thread: "bob", addMode: true }).addbtn, false);
+  assert.equal(bindings(chat, "tell", { tabbed: true, thread: "bob", recipients: ["Bob"] }).say.hint, "Page Bob");
+  assert.equal(bindings(chat, "Public", { tabbed: true }).to.show, false);
+});

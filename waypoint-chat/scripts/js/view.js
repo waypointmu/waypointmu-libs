@@ -43,6 +43,7 @@ export function dropPrefix(out, it, names) {
 export function row(chat, tab, it) {
   const [before, who, after] = parts(it);
   const out = { time: clock(it.t), before, who, text: after };
+  if (it.un) out.unparsed = true;
   if (it.r) {
     // the colours are of the message text; with no speaker split off, the whole text carries them
     const from = who ? before.length + (it.x.indexOf(it.f) >= 0 ? it.f.length : 0) : 0;
@@ -53,7 +54,14 @@ export function row(chat, tab, it) {
   if (who) out.whoHue = speakerHue(it.f);
   if (tab === ALL) {
     out.tag = chat.caption(it.c); out.tagHue = hueOf(chat, it.c);
-    dropPrefix(out, it, [out.tag, it.c]);
+    if (it.dp !== undefined && !it.un) {
+      // the learned decoration and the speaker's title were measured when the line came: the badge is the decoration, the title is its own part
+      const start = it.dp + (it.tl || 0), from = it.f && it.x.startsWith(it.f, start) ? start + it.f.length : start;
+      out.before = ""; out.who = it.f && from > start ? it.f : ""; out.text = it.x.slice(from);
+      if (it.ti) out.title = it.ti;
+      if (it.r) { const r = runsFrom(it.r, from); if (r) out.runs = r; else delete out.runs; } else delete out.runs;
+      if (!out.who) { out.text = it.x.slice(it.dp); if (it.r) { const r = runsFrom(it.r, it.dp); if (r) out.runs = r; } }
+    } else if (!it.un) dropPrefix(out, it, [out.tag, it.c]);
   }
   return out;
 }
@@ -81,7 +89,7 @@ function rowsOf(chat, tab, command, only) {
 }
 
 /** The document the layout binds to, for the tab (or the channel's own window) `tab`. */
-export function bindings(chat, tab, { tabbed = false, popped = false, problem = "", editing = false, pages = null, to = "", menu = false, picker = false, sayOn = "", sayOpen = false, sayChoices = 0, strip = null, thread = "", threadTo = "", recipients = null, canReply = false, sugShow = false, threadsShow = false, matchOpen = true, only = null } = {}) {
+export function bindings(chat, tab, { tabbed = false, popped = false, problem = "", editing = false, pages = null, to = "", menu = false, picker = false, sayOn = "", sayOpen = false, sayChoices = 0, addMode = false, colourMode = "keep", display = "auto", strip = null, thread = "", threadTo = "", recipients = null, canReply = false, sugShow = false, threadsShow = false, matchOpen = true, only = null } = {}) {
   const command = tab === ALL ? "" : chat.command(tab);
   const why = tab === ALL ? (sayOn ? problem : "Pick a channel to talk")
     : !command || editing ? "How do you talk on " + chat.caption(tab) + "?"
@@ -91,11 +99,13 @@ export function bindings(chat, tab, { tabbed = false, popped = false, problem = 
   return {
     tabbed, one,
     head: { show: tabbed && tab !== ALL, name: tab === ALL ? "All channels" : chat.caption(tab) + (thread && threadTo ? " · " + threadTo : "") },
-    to: { show: tabbed && tab === "tell", hint: recipients && recipients.length ? "Add another name" : "To: name(s), comma separated", canreply: canReply, sugshow: sugShow },
+    to: { show: tabbed && tab === "tell" && (!thread || thread === ALL || addMode), addbtn: tabbed && tab === "tell" && !!thread && thread !== ALL && !addMode, hint: recipients && recipients.length ? "Add another name" : "To: name(s), comma separated", canreply: canReply, sugshow: sugShow },
     sayon: { show: tabbed && tab === ALL && !!sayOn, open: tabbed && tab === ALL && sayOpen, text: sayOn ? chat.caption(sayOn) + (sayChoices > 1 ? " ▾" : "") : "" },
     threads: { show: tabbed && tab === "tell" && threadsShow },
     matching: pages && pages.mode ? "Text matching: " + pages.mode() + " (change)" : "",
     menu: { open: one && menu },
+    colours: "Colours: " + colourMode + " (change)",
+    display: tab === ALL ? "" : "Prefix: " + display + " (change)",
     picker: { open: tabbed && picker, closed: !(tabbed && picker), none: false },
     fav: strip && strip.isFav(tab) ? "Remove from favourites" : "Make a favourite",
     tabsize: strip ? "Tabs shown: " + strip.size + " (change)" : "",

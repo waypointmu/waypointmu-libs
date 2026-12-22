@@ -133,3 +133,12 @@ function lastTime(chat, name) {
   for (let i = all.length - 1; i >= 0; i--) if (all[i].c === name) return all[i].t;
   return 0;
 }
+
+/** The channels the All view's composer can talk on: real channels only (not All, not the direct-message tab). */
+export const sayChoices = (tabs) => tabs.filter((n) => n !== DM && n !== ALL);
+
+/** The channel it talks on: the last real channel spoken on, else the first real channel tab, else "". */
+export function sayDefault(last, known, tabs) {
+  if (last && last !== DM && last !== ALL && known.includes(last)) return last;
+  return sayChoices(tabs)[0] || "";
+}

@@ -11,6 +11,7 @@
       <hbox id="tabs" style="tabs" show-if="{@Chat:tabbed}"/>
       <hbox id="chead" style="actions" show-if="{@Chat:head.show}">
         <label id="cname" style="strong" weight="1" text="{@Chat:head.name}"/>
+        <button id="addpeople" text="+" tip="Start a group page: add people to this conversation" show-if="{@Chat:to.addbtn}"/>
         <button id="menu" text="⋮" tip="Channel menu" show-if="{@Chat:one}"/>
       </hbox>
       <hbox id="threads" style="tabs" show-if="{@Chat:threads.show}"/>
@@ -21,6 +22,8 @@
         <button id="talk" text="Talk here with…"/>
         <button id="fav" text="{@Chat:fav}"/>
         <button id="matching" text="{@Chat:matching}" tip="How chat is recognised in plain text when the game sends none"/>
+        <button id="colours" text="{@Chat:colours}" tip="Keep the game's colours, adapt them to the theme, or none"/>
+        <button id="display" text="{@Chat:display}" tip="How this channel's decoration is shown: auto, the whole line, or a custom prefix"/>
         <button id="tabsize" text="{@Chat:tabsize}" tip="How many channel tabs are shown before More"/>
       </vbox>
       <vbox id="picker" weight="1" show-if="{@Chat:picker.open}">
