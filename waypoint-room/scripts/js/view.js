@@ -98,7 +98,7 @@ export function view(model, settings = DEFAULTS, self = "") {
 }
 
 /** The document the layout's `{@Room:...}` bindings read. Style roles only, no looks. */
-export function bindings(v, tab, settings, note = "") {
+export function bindings(v, tab, settings, note = "", barOwned = false) {
   const pane = !v ? "room" : tab === "settings" ? "settings" : tab === "inv" && v.hasInv ? "inv" : v.hasRoom ? "room" : "inv";
   return {
     tabbed: !!(v && v.hasRoom && v.hasInv),
@@ -113,7 +113,7 @@ export function bindings(v, tab, settings, note = "") {
       hasthings: !!(v && v.things.length),
     },
     inve: { empty: !(v && v.inv.length) },
-    set: { bar: "Exits bar: " + (settings.bar ? "on" : "off"), note, prefix: settings.prefix, itemcmd: settings.itemCmd },
+    set: { bar: "Exits bar: " + (settings.bar ? "on" : "off"), own: !barOwned, moved: barOwned, note, prefix: settings.prefix, itemcmd: settings.itemCmd },
     tab: pane,
   };
 }

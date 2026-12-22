@@ -14,6 +14,7 @@
 //   hello  consumer -> providers  {}                          "send me everything you have" (a consumer that starts late)
 //   here   consumer -> providers  {}                          "a consumer of this point exists" (also the answer to probe)
 //   probe  provider -> consumers  {}                          "is there a consumer?" (a provider that has a fallback of its own asks)
+//   gone   consumer -> providers  {}                          a consumer that stops cleanly says so (a disabled package cannot)
 //   act    consumer -> providers  { provider, id, item }      an item without `command` was clicked: its `run` runs here
 // A function (`run`) never leaves its package: only the item id travels, and the click comes back as `act`.
 // Isolation: every callback is called inside try/catch; a provider that throws loses nothing but its own section, a
@@ -120,6 +121,11 @@ export function provide(point, id, section, opts = {}) {
     send();
     if (first && typeof opts.onConsumer === "function") safe(h, "onConsumer", opts.onConsumer, true);
   });
+  const subGone = h.events.on(ev(point, "gone"), () => {
+    if (gone || !consumer) return;
+    consumer = false;
+    if (typeof opts.onConsumer === "function") safe(h, "onConsumer", opts.onConsumer, false);
+  });
   const subHello = h.events.on(ev(point, "hello"), () => send());
   const subAct = h.events.on(ev(point, "act"), (m) => {
     if (gone || !m || m.provider !== provider || m.id !== id) return;
@@ -137,7 +143,7 @@ export function provide(point, id, section, opts = {}) {
     remove() {
       if (gone) return;
       gone = true;
-      try { h.events.off(subHello); h.events.off(subAct); h.events.off(subHere); } catch (_) { /* nothing */ }
+      try { h.events.off(subHello); h.events.off(subAct); h.events.off(subHere); h.events.off(subGone); } catch (_) { /* nothing */ }
       safe(h, "remove", () => h.events.raise(ev(point, "remove"), { provider, id }));
     },
   };
@@ -173,7 +179,7 @@ export function watch(point, cb, opts = {}) {
 
   return {
     list,
-    stop() { try { h.events.off(subSet); h.events.off(subRemove); h.events.off(subProbe); } catch (_) { /* nothing */ } by.clear(); },
+    stop() { try { h.events.off(subSet); h.events.off(subRemove); h.events.off(subProbe); h.events.raise(ev(point, "gone"), {}); } catch (_) { /* nothing */ } by.clear(); },
     /** Runs an item of a listed section: its command goes through `send`, otherwise the provider is asked to run it. */
     click(section, itemId, send) {
       const it = section.items.find((i) => i.id === itemId);

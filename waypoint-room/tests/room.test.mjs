@@ -195,3 +195,18 @@ test("the room layout uses only shared style roles, and its exits wrap as a row 
   const main = readFileSync(new URL("../scripts/js/main.js", import.meta.url), "utf8");
   for (const m of main.matchAll(/role: "([^"]*)"/g)) for (const w of m[1].split(/\s+/)) if (w !== "room") assert.ok(ROLES.has(w), "unknown role " + w);
 });
+
+import { exitSection, POINT } from "../scripts/js/contribute.js";
+test("contribution: the exits as data for the Quick Actions Bar, directions carry their short form", () => {
+  const x = exits(feed(["Room.Info", { exits: { n: 1, "Admin's Nexus": 2, Vault: { id: 3, flags: ["locked"] } } }]).room);
+  const s = exitSection(x);
+  assert.equal(POINT, "waypointmu/waypoint-quickbar/section");
+  assert.deepEqual(s.items.map((i) => [i.id, i.dir]), [["n", "n"], ["Admin-s-Nexus", undefined], ["Vault", undefined]]);
+  assert.equal(s.items[2].disabled, true);
+  assert.equal(s.items[2].hint, "locked");
+  assert.deepEqual(exitSection(null).items, []);
+});
+test("settings pane: Quick Actions Bar owns the bar and the prefix when it is there", () => {
+  assert.deepEqual([bindings(null, "settings", DEFAULTS).set.own, bindings(null, "settings", DEFAULTS).set.moved], [true, false]);
+  assert.deepEqual([bindings(null, "settings", DEFAULTS, "", true).set.own, bindings(null, "settings", DEFAULTS, "", true).set.moved], [false, true]);
+});

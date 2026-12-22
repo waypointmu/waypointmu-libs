@@ -37,7 +37,8 @@ func wpLoad(t *testing.T) *wpRig {
 	}
 	t.Cleanup(h.Close)
 	if _, err := h.Load(Spec{Dir: os.Getenv("WP_PKG_DIR"), Libraries: []gmcpkg.Library{{Name: "layout-core", Lang: "js",
-		Dir: filepath.Join(os.Getenv("WP_LAYOUT_CORE"), "files"), Module: "lib/layout-core.js"}}}); err != nil {
+		Dir: filepath.Join(os.Getenv("WP_LAYOUT_CORE"), "files"), Module: "lib/layout-core.js"}, {Name: "waypoint-contrib", Lang: "js",
+		Dir: filepath.Join(os.Getenv("WP_CONTRIB"), "files"), Module: "lib/contrib.js"}}}); err != nil {
 		t.Fatal(err)
 	}
 	if err := h.Handle(Message{Type: MsgConnect}); err != nil {

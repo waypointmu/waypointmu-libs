@@ -2,7 +2,7 @@
   "format": 1,
   "id": "waypointmu/waypoint-room",
   "kind": "world",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "title": "Waypoint Room",
   "description": "An exits bar above the input line and a window with the room, who is here and your inventory, drawn from the GMCP an ordinary game sends (Room.Info, Room.Players, Char.Items.List).",
   "scope": "world",
@@ -15,7 +15,7 @@
       "ui",
       "js"
     ],
-    "waypointmu-client": { "widget": {"id":"room","name":"Room & Inventory","icon":"⌂","region":"right","when":{"op":"any","items":[{"kind":"oob","values":["Room.Info"]},{"kind":"oob","values":["Room.Players"]},{"kind":"oob","values":["Char.Items"]}]}} }
+    "waypointmu-client": { "contributes": { "provides": [ { "point": "waypointmu/waypoint-quickbar/section", "section": "exits", "what": "the room's exits (directions carry dir)" } ] }, "widget": {"id":"room","name":"Room & Inventory","icon":"⌂","region":"right","when":{"op":"any","items":[{"kind":"oob","values":["Room.Info"]},{"kind":"oob","values":["Room.Players"]},{"kind":"oob","values":["Char.Items"]}]}} }
   },
   "targets": [
     {
@@ -33,6 +33,10 @@
     {
       "id": "waypointmu/layout-core",
       "version": "^0.1.4"
+    },
+    {
+      "id": "waypointmu/waypoint-contrib",
+      "version": "^0.1.0"
     },
     {
       "id": "waypointmu/waypoint-art-kit",
@@ -62,6 +66,10 @@
         {
           "id": "layout-core",
           "version": "^0.1.4"
+        },
+        {
+          "id": "waypoint-contrib",
+          "version": "^0.1"
         }
       ]
     }

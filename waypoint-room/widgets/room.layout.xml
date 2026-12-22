@@ -27,8 +27,9 @@
         </vbox>
       </vbox>
       <vbox id="setpane" gap="6px" show-if="{@Room:pane.settings}">
-        <button id="bar" text="{@Room:set.bar}"/>
-        <input id="prefix" style="say" placeholder="Exit command prefix, e.g. go  (now: {@Room:set.prefix})"/>
+        <button id="bar" text="{@Room:set.bar}" show-if="{@Room:set.own}"/>
+        <input id="prefix" style="say" placeholder="Exit command prefix, e.g. go  (now: {@Room:set.prefix})" show-if="{@Room:set.own}"/>
+        <label id="moved" style="dim" text="The exits are shown by the Quick Actions Bar; its settings (menu at the right end of the bar) say how." show-if="{@Room:set.moved}"/>
         <input id="itemcmd" style="say" placeholder="Item click command (now: {@Room:set.itemcmd})"/>
         <label id="note" style="dim" text="{@Room:set.note}" show-if="{@Room:set.note}"/>
       </vbox>

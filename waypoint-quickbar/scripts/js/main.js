@@ -3,7 +3,7 @@
 // packages contribute (waypoint-contrib). It draws nothing itself: the shell's generic button row does, from the item spec
 // that model.js builds. What the bar looks like is the theme's (--ui-row-* tokens) and the player's settings.
 import * as cairn from "cairn";
-import { createStore } from "layout-core";
+import { cairnHost, createStore, supportsFor } from "layout-core";
 import { watch } from "waypoint-contrib";
 import { POINT, BAR_ID, DEFAULTS, settingsFrom, familyOf, sectionsOf, buildBar, exitsFromRoom, captionFor, cleanCommand, commandList, moveCommand } from "./model.js";
 import { createBar } from "./bar.js";
@@ -12,7 +12,7 @@ const KEY = "quickbar.settings";
 const STYLES = ["", "blocks", "pills"], STYLE_NAME = { "": "the theme's", blocks: "rounded blocks", pills: "pills" };
 
 export function start(api) {
-  const store = createStore();
+  const store = createStore({ host: cairnHost(cairn) });
   let settings = settingsFrom(null);
   let family = "mud";
   let contributed = [];
@@ -21,11 +21,11 @@ export function start(api) {
 
   const send = (line) => { try { api.send(line); } catch (e) { api.log("warn", "not sent: " + ((e && e.message) || e)); } };
   const bar = createBar({
-    bar: () => (cairn.bar || (typeof wpmu !== "undefined" && wpmu.ui ? wpmu.ui.bar : undefined)),
+    bar: () => (cairn.client.can("bar") ? cairn.bar : undefined),
     id: BAR_ID,
     log: (l, t) => api.log(l, t),
   });
-  const save = () => Promise.resolve(wpmu.store.kv.set(KEY, settings)).catch((e) => api.log("warn", "settings not saved: " + e));
+  const save = () => Promise.resolve(cairn.store.set(KEY, settings)).catch((e) => api.log("warn", "settings not saved: " + e));
   const change = (patch) => { settings = settingsFrom({ ...settings, ...patch }); save(); render(); };
 
   function run(id) {
@@ -120,14 +120,20 @@ export function start(api) {
   for (const role of ["room", "status"]) store.on(role, render);
   const learnKind = () => {
     try {
-      const got = wpmu.session.gameType();
+      const got = cairn.session.gameType();
       const set = (g) => { const f = familyOf(g); if (f !== family) { family = f; render(); } };
       if (got && typeof got.then === "function") got.then(set, () => {}); else set(got);
     } catch (e) { /* no gameType: the lower-case commands stay */ }
   };
-  api.on("connect", () => { learnKind(); render(); });
+  api.on("connect", () => {
+    learnKind();
+    for (const entry of supportsFor()) {
+      try { cairn.gmcp.supports.add(entry); } catch (e) { break; } // without the permission the game decides
+    }
+    render();
+  });
   try { api.on("disconnect", () => { store.reset(); bar.clear(); }); } catch (e) { /* no disconnect event */ }
-  Promise.resolve(wpmu.store.kv.get(KEY)).then((saved) => { settings = settingsFrom(saved); render(); }, () => {});
+  Promise.resolve(cairn.store.get(KEY)).then((saved) => { settings = settingsFrom(saved); render(); }, () => {});
   store.start();
   learnKind();
   render();

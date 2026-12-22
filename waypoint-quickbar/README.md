@@ -1,0 +1,104 @@
+# Quick Actions Bar (waypoint-quickbar)
+
+One bar above the input line. It replaces the plain `Exits [..] [..]` row of Waypoint Room.
+
+```
+ QUICK ACTIONS  [ eye Look ][ pack Inventory ][ who Who ] | [ up N ][ NE ][ right E ]... | [ Admin's Nexus ][ Cobranet ][ Vault ] ...
+                Cobranet · OOC Nexus
+```
+
+Layout, left to right: **common commands** (Look, Inventory, Who; the commands follow the game's family: a MUSH-family
+game gets `look`, `inventory` (alias `i`), `WHO`; any other game `look`, `inventory`, `who`), a divider, the **compass**
+(arrows for the directions the room has, in the order N NE E SE S SW W NW Up Down In Out), a divider, the **named exits**
+(name only; door, closed and locked hints; a locked exit is disabled with a dashed outline), and at the right end the
+**... menu** (hidden commands, the settings). Under the bar a quiet line names the room.
+
+It is a bar, not a widget: it does not appear in the Widget Manager; switch it on or off per world in the Package Manager.
+Settings: ... menu, Quick Actions Bar settings (look: theme, rounded blocks or pills; exits scroll sideways or wrap;
+the room line; which groups; the exit prefix; the common commands: add, hide to the menu, move, remove, back to the
+game's standard ones). Settings are stored per world.
+
+It works without Room.Info: the commands group always shows; compass and exits are hidden until the room's exits are
+known. Exits come from, in order: a section contributed by another package (Waypoint Room supplies one), else read from
+GMCP Room.Info through layout-core.
+
+## Design (as built)
+
+The package holds only data and logic (`scripts/js/model.js`: family command tables, compass order, ids, sections,
+the item spec). Everything visual is the shell's **generic button-row renderer** and the theme:
+
+* Two looks, chosen by the player or by the theme (`shape.buttonRow`): **rounded blocks** (big, equal-width, rounded
+  buttons that fill the row, calm raised fill, bold labels) and **pills** (fully rounded, hairline outline, wide
+  letter-spaced small caps, one glowing active pill).
+* **Layered surfaces**: the bar sits on its own surface (`--ui-row-surface`), told apart from the text area above and the
+  input below by its fill and two hairlines (`--ui-row-edge`), spanning the input box's width and taking no room when empty.
+* **Colour roles from the theme**: commands are neutral raised buttons with an accent icon; the compass is the
+  `tertiary` hue; named exits the `accent` hue; locked and closed exits `warn` with a dashed outline; dividers a hairline
+  with a soft glow; the ... button muted. The hot exit (last used) or `active` item gets the gradient fill and glow.
+* Targets are at least 38 px high (44 px on a touch pointer); hover lifts the outline, pressed moves 1 px, focus shows the
+  theme's focus ring, transitions are short and switched off under reduced motion; forced-colours has fallbacks.
+* **Responsive**: wide shows icon and label; narrower hides labels of buttons that have an icon (the label stays the
+  accessible name); narrower still folds the named exits into the ... menu; a long exit list scrolls with fading edges or wraps.
+* **Keyboard**: the bar is one toolbar: Tab enters and leaves, arrow keys, Home and End move between buttons (disabled
+  ones are skipped); the ... menu opens with Enter, arrows move, Escape closes and returns focus.
+* Colour is never the only signal: icons, labels, the active item's underline and glow, the dashed outline of a locked exit.
+
+Before: a flat row of identical text chips, the same colour as the text area, so it read as a gap. After: a defined
+surface with grouped, weighted, hued buttons.
+
+## What the general API gained (nothing here is private to this package)
+
+All of it is in the slot item spec, rendered by the shell for **any** package, validated for JS and Lua by one checker
+(`lang/slotspec`, parity test), with docs in `docs/guide/abi/ui-targets.md` (Button rows) and the ABI reference:
+
+| Capability | Spec |
+|---|---|
+| dividers, flexible gap | item `kind: "divider" \| "spacer"` |
+| groups | item `group` |
+| weight and colour family | item `role` (primary, secondary, ghost, danger), `hue` (accent, tertiary, quaternary, ok, warn, danger) |
+| hot or current item | item `active` (glow, `aria-pressed`, underline) |
+| overflow | item `menu` (only in the menu), `fold` (moves there when narrow); the shell draws the ... button |
+| row look | entry `variant` (blocks, pills), `fill` (span the width), `wrap`, `caption` |
+| more items | 64 per entry (was 32) |
+| theme | tokens `--ui-row-*` (surface, edge, per-hue ink, tint, edge, fill, on, glow) held to WCAG in every theme; optional theme keys `chrome.rowSurface`, `shape.buttonRow` |
+| icons | already there (`icon`), now drawn as a leading glyph and kept when labels collapse |
+
+cairn: `cairn.bar.set(id, spec)` passes the spec through, so JS and Lua packages use these fields as they are. Gap
+found: cairn has no `events.raise` (waypoint-contrib calls `wpmu.events.raise` directly).
+
+## Contributing a section (any package)
+
+Quick Actions Bar watches the point `waypointmu/waypoint-quickbar/section` (library `waypoint-contrib`). A package that
+wants something on the bar provides a section; the bar owns the layout, ordering and look.
+
+```js
+import { provide } from "waypoint-contrib";
+const POINT = "waypointmu/waypoint-quickbar/section";
+const mine = provide(POINT, "pages", { title: "Pages", order: 30, items: [
+  { id: "pages", label: "Pages (2)", icon: "mail", hint: "open pages", run: () => openPages(), hue: "tertiary", active: true } ] },
+  { provider: "waypointmu/waypoint-chat", onConsumer: (there) => /* draw your own fallback when !there */ });
+mine.update(newSection);  mine.remove();
+```
+
+Items have `id`, `label`, one of `command` (sent to the game) or `run` (runs in the provider's own package; only the id
+travels), and optionally `icon`, `hint`, `group`, `role`, `hue`, `active`, `disabled`, `dir` (a standard direction: the
+bar draws it as a compass arrow). Sections sort by `order` (commands 0, compass 10, exits 20); the owner's name is the
+tooltip source. A provider that throws loses only its own section. Declare it in the manifest:
+`attributes["waypointmu-client"].contributes.provides: [{point, section}]` (the consumer declares `accepts`).
+
+What is enforced: names, sizes and shapes are checked by the library on both sides (a malformed section is refused,
+at most 16 sections, 24 items each); a function never leaves its package. What is **not** yet enforced: that a provider
+declared the point in its manifest, and that the `provider` name in a message is true: the world's event bus does not
+say who raised an event. That needs the engine to read `contributes` (phase 1 and 2 of the package-contributions plan)
+and tag events with their package. Until then the contribution is a convention between first-party packages.
+
+Not built, to be done the same way: Vitals contributes a gauge strip section (it would sit directly above the bar:
+the shell lays rows out in the order of the entries in `input.above`, so a vitals entry with a lower `order` comes
+first), Chat an unread or Pages shortcut, Mapper a Map toggle.
+
+## Tests
+
+`node --test tests/*.test.mjs` (model: family tables, compass order, id sanitising, sections, overflow, settings);
+`tests/engine/run.sh` loads the package in the engine's headless host. Shell side: ui-common `tests/slots.rich.test.tsx`,
+`tests/rows.contrast.test.ts` (every shipped theme, text 4.5:1, edges 3:1), `tests/rows.preview.test.tsx`
+(`QUICKBAR_PREVIEW=<dir>` writes a page with the bar in every theme and both looks).

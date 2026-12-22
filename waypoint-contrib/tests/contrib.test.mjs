@@ -102,3 +102,12 @@ test("a provider learns whether a consumer exists, whichever started first", () 
   const p2 = provide(P, "b", { title: "B", items: [] }, { host: h, provider: "p/two" });
   assert.equal(p2.consumer(), true); // the consumer answered the probe
 });
+
+test("a consumer that stops says so; a provider falls back", () => {
+  const h = bus(); const told = [];
+  const p = provide(P, "a", { title: "A", items: [] }, { host: h, provider: "p/one", onConsumer: (v) => told.push(v) });
+  const w = watch(P, () => {}, { host: h });
+  w.stop();
+  assert.equal(p.consumer(), false);
+  assert.deepEqual(told, [true, false]);
+});
