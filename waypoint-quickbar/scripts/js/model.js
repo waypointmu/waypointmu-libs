@@ -8,6 +8,12 @@ export const BAR_ID = "quickbar";
 export const MAX_ITEMS = 64;
 export const MAX_EXITS = 24;
 export const MAX_COMMANDS = 12;
+export const MAX_LABEL = 24; // the shell's limit for a button label; the full text stays in the hint
+
+const clipHint = (s) => { const t = String(s == null ? "" : s); return t.length <= 120 ? t : t.slice(0, 119) + "\u2026"; };
+
+/** A label of at most 24 characters (an ellipsis marks a cut). */
+export const clipLabel = (s) => { const t = String(s == null ? "" : s).replace(/\s+/g, " ").trim() || "?"; return t.length <= MAX_LABEL ? t : t.slice(0, MAX_LABEL - 1) + "\u2026"; };
 
 // ---- the common commands, per game family -----------------------------------------------------------------------
 
@@ -216,8 +222,8 @@ export function buildBar({ sections, settings, caption = "" }) {
       first = false;
       for (const i of shown) {
         const it = {
-          id: s.id + "." + i.id, label: i.label, group: s.group,
-          ...(i.icon ? { icon: i.icon } : {}), hint: i.hint || i.command || i.label,
+          id: s.id + "." + i.id, label: clipLabel(i.label), group: s.group,
+          ...(i.icon ? { icon: i.icon } : {}), hint: clipHint(i.hint || (i.label.length > MAX_LABEL ? i.label : i.command) || i.label),
           role: i.role || "secondary", ...(i.hue || s.hue ? { hue: i.hue || s.hue } : {}),
           ...(i.active ? { active: true } : {}), ...(i.disabled ? { disabled: true } : {}),
           ...(s.fold ? { fold: true } : {}),
@@ -226,14 +232,14 @@ export function buildBar({ sections, settings, caption = "" }) {
         add(it, i.command ? { command: i.command } : s.source ? { contributed: { section: s.source, item: i.id } } : null);
       }
     }
-    for (const i of menu) add({ id: s.id + "." + i.id, label: i.label, ...(i.icon ? { icon: i.icon } : {}), hint: i.hint || i.command || i.label, group: "menu", menu: true }, i.command ? { command: i.command } : null);
+    for (const i of menu) add({ id: s.id + "." + i.id, label: clipLabel(i.label), ...(i.icon ? { icon: i.icon } : {}), hint: clipHint(i.hint || i.command || i.label), group: "menu", menu: true }, i.command ? { command: i.command } : null);
   }
   add({ id: "gap", kind: "spacer" });
-  add({ id: "settings", label: "Quick Actions Bar settings", icon: "\u2699", hint: "Settings of this bar", group: "menu", menu: true }, { settings: true });
+  add({ id: "settings", label: "Settings", icon: "\u2699", hint: "Quick Actions Bar settings", group: "menu", menu: true }, { settings: true });
   const spec = {
     title: "Quick actions", order: 0, items, fill: true, wrap: settings.exits.layout === "wrap",
     ...(settings.style ? { variant: settings.style } : {}),
-    ...(settings.caption && caption ? { caption } : {}),
+    ...(settings.caption && caption ? { caption: caption.length > 120 ? caption.slice(0, 119) + "\u2026" : caption } : {}),
   };
   return { spec, act };
 }

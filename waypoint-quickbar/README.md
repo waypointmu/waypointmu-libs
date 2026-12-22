@@ -13,7 +13,7 @@ game gets `look`, `inventory` (alias `i`), `WHO`; any other game `look`, `invent
 (name only; door, closed and locked hints; a locked exit is disabled with a dashed outline), and at the right end the
 **... menu** (hidden commands, the settings). Under the bar a quiet line names the room.
 
-It is a bar, not a widget: it does not appear in the Widget Manager; switch it on or off per world in the Package Manager.
+It is on by default in every world (`attributes["waypointmu-client"].activeByDefault`; a copy installed before 0.1.1 keeps the player's choice: switch it on in the Package Manager). It is a bar, not a widget: it does not appear in the Widget Manager; switch it on or off per world in the Package Manager.
 Settings: ... menu, Quick Actions Bar settings (look: theme, rounded blocks or pills; exits scroll sideways or wrap;
 the room line; which groups; the exit prefix; the common commands: add, hide to the menu, move, remove, back to the
 game's standard ones). Settings are stored per world.
@@ -102,3 +102,9 @@ first), Chat an unread or Pages shortcut, Mapper a Map toggle.
 `tests/engine/run.sh` loads the package in the engine's headless host. Shell side: ui-common `tests/slots.rich.test.tsx`,
 `tests/rows.contrast.test.ts` (every shipped theme, text 4.5:1, edges 3:1), `tests/rows.preview.test.tsx`
 (`QUICKBAR_PREVIEW=<dir>` writes a page with the bar in every theme and both looks).
+
+## Limits the shell checks (0.1.1)
+
+Button labels are 1 to 24 characters: the package clips longer names (an exit, a contributed item) with an ellipsis and keeps the
+full name in the tooltip. If the shell still refuses the bar, the package logs one warning and draws a plain version (labels
+only), so the row is never blank. `tests/engine/run.sh` feeds the real CobraMUSH exits to the engine's own validator.

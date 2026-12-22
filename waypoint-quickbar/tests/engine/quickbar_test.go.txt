@@ -19,8 +19,12 @@ import (
 	"time"
 
 	"github.com/waypointmu/gmcpkg"
+	"github.com/waypointmu/waypointmu/lang/js"
 	"github.com/waypointmu/waypointmu/ui"
 )
+
+// the headless host grants by the exact capability; the real client lets ui:bar stand for the input.above slot
+var wpAllow = []string{"send", "waypointmu-engine/ui:bar", "waypointmu-engine/ui:slot:input.above"}
 
 type wpRig struct {
 	t *testing.T
@@ -36,7 +40,7 @@ func wpLoad(t *testing.T) *wpRig {
 		t.Fatal(err)
 	}
 	t.Cleanup(h.Close)
-	if _, err := h.Load(Spec{Dir: os.Getenv("WP_PKG_DIR"), Libraries: []gmcpkg.Library{{Name: "layout-core", Lang: "js",
+	if _, err := h.Load(Spec{Dir: os.Getenv("WP_PKG_DIR"), Allow: wpAllow, Libraries: []gmcpkg.Library{{Name: "layout-core", Lang: "js",
 		Dir: filepath.Join(os.Getenv("WP_LAYOUT_CORE"), "files"), Module: "lib/layout-core.js"}, {Name: "waypoint-contrib", Lang: "js",
 		Dir: filepath.Join(os.Getenv("WP_CONTRIB"), "files"), Module: "lib/contrib.js"}}}); err != nil {
 		t.Fatal(err)
@@ -99,16 +103,41 @@ func (g *wpRig) wait(parts ...string) string {
 	return ""
 }
 
-// The bar needs wpmu.ui.bar, which only a front end with an action bar has; the headless host has none, so the package
-// must load, take Room.Info and a contribution, and run without errors.
-func TestWaypointQuickbarInEngine(t *testing.T) {
+// The quick bar fed the owner's CobraMUSH exits (Room.Info, read by the bar itself: the host holds one package): the bar the
+// shell is given passes the engine's own validator (a refused set is logged as "quick bar: ..."), the row is not blank, the
+// long exit names are clipped to 24 characters and the settings entry has a label.
+func TestWaypointQuickbarWithRealExitsInEngine(t *testing.T) {
 	g := wpLoad(t)
-	g.gmcp("Room.Info", `{"name":"Gate","area":"OOC Nexus","exits":{"n":1,"ne":2,"Admin's Nexus":3,"out":4}}`)
-	g.gmcp("Room.Info", `{"name":"Square","exits":{}}`)
-	time.Sleep(200 * time.Millisecond)
+	g.gmcp("Room.Info", `{"name":"OOC Nexus","area":"Cobranet","exits":{"Admin's Nexus":1876,"Cobranet":850,"Defunct DSS":85,"KickAss Turbolift":9,"Misc":10,"An exit with a very long name indeed":13,"n":11,"out":12}}`)
+	var bars []js.SlotEntry
+	for range 100 {
+		time.Sleep(20 * time.Millisecond)
+		bars = g.h.js.Slots(g.h.world)
+		if len(bars) > 0 && len(bars[0].Items) > 14 {
+			break
+		}
+	}
 	for _, l := range g.r.take() {
-		if strings.HasPrefix(l, "log error") {
+		if strings.Contains(l, "quick bar") || strings.HasPrefix(l, "log error") {
 			t.Errorf("%s", l)
 		}
+	}
+	if len(bars) != 1 || bars[0].ID != "quickbar" {
+		t.Fatalf("bars %+v", bars)
+	}
+	var labels []string
+	for _, it := range bars[0].Items {
+		labels = append(labels, it.Label)
+		if len([]rune(it.Label)) > 24 {
+			t.Errorf("label %q is over 24", it.Label)
+		}
+	}
+	for _, want := range []string{"Look", "Inventory", "Who", "Admin's Nexus", "Defunct DSS", "KickAss Turbolift", "Misc", "Settings", "N", "Out"} {
+		if !slices.Contains(labels, want) {
+			t.Errorf("no %q on the bar: %v", want, labels)
+		}
+	}
+	if !bars[0].Fill || bars[0].Caption == "" {
+		t.Errorf("entry look %+v", bars[0])
 	}
 }

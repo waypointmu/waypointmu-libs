@@ -37,6 +37,9 @@ export function start(api) {
   }
 
   function render() {
+    try { render0(); } catch (e) { api.log("warn", "quick bar: " + ((e && e.message) || e)); }
+  }
+  function render0() {
     const m = store.model();
     const sections = sectionsOf({ settings, family, contributed, fallbackExits: exitsFromRoom(m.room, settings.prefix) });
     const built = buildBar({ sections, settings, caption: captionFor(m.room) });

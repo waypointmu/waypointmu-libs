@@ -112,3 +112,49 @@ test("caption: the room and its area, nothing without a room", () => {
   assert.equal(captionFor(null), "");
   assert.equal(captionFor({ name: "Hall" }), "Hall");
 });
+
+// what the shell's validator takes (lang/slotspec Parse): label 1-24, hint <= 120, icon <= 32, caption <= 120, ids [A-Za-z0-9._-]{1,64} distinct,
+// kind button|divider|spacer, group id, role and hue from the lists, up to 64 items
+function validatorTakes(spec) {
+  const ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/, seen = new Set(), errs = [];
+  if (spec.items.length > 64) errs.push("too many");
+  if ((spec.caption || "").length > 120) errs.push("caption");
+  if ((spec.title || "").length > 40) errs.push("title");
+  for (const i of spec.items) {
+    if (!ID.test(i.id) || seen.has(i.id)) errs.push("id " + i.id);
+    seen.add(i.id);
+    if (i.kind === "divider" || i.kind === "spacer") continue;
+    if (!i.label || [...i.label].length > 24) errs.push("label " + i.label);
+    if ((i.hint || "").length > 120 || [...(i.icon || "")].length > 32) errs.push("hint/icon " + i.id);
+    if (i.group && !ID.test(i.group)) errs.push("group " + i.group);
+    if (i.role && !["primary", "secondary", "ghost", "danger"].includes(i.role)) errs.push("role");
+    if (i.hue && !["accent", "tertiary", "quaternary", "ok", "warn", "danger"].includes(i.hue)) errs.push("hue");
+  }
+  return errs;
+}
+
+test("the owner's CobraMUSH room: the bar spec passes the shell's checks (labels of 24, the settings entry too)", () => {
+  const room = { name: "OOC Nexus", area: "A very long area name that goes on and on and on and on and on and on and on and on and on and on and on and on and on", exits: { "Admin's Nexus": { id: 1 }, Cobranet: { id: 2 }, "Defunct DSS": { id: 3 }, "KickAss Turbolift": { id: 4 }, Misc: { id: 5 }, "An exit with a very long name indeed;aex": { id: 6 }, n: { id: 7 } } };
+  for (const family of ["mush", "mud"]) {
+    const fb = exitsFromRoom(room);
+    const { spec } = buildBar({ sections: sectionsOf({ settings: S, family, fallbackExits: fb }), settings: S, caption: captionFor(room) });
+    assert.deepEqual(validatorTakes(spec), [], family);
+    assert.ok(spec.items.some((i) => i.label === "Defunct DSS"));
+    assert.ok(spec.items.some((i) => i.label === "KickAss Turbolift"));
+    assert.equal(spec.items.find((i) => i.id === "settings").label, "Settings");
+    assert.equal(spec.items.find((i) => i.id === "commands.who").label, "Who");
+  }
+  const long = buildBar({ sections: sectionsOf({ settings: S, family: "mush", contributed: [{ provider: "waypointmu/waypoint-room", id: "exits", title: "Exits", order: 20, items: [{ id: "x", label: "An exit name that is much longer than twenty-four characters", command: "go" }] }] }), settings: S }).spec;
+  assert.deepEqual(validatorTakes(long), []);
+  const it = long.items.find((i) => i.id === "exits.x");
+  assert.equal([...it.label].length, 24);
+  assert.match(it.hint, /much longer than twenty-four/); // the full name stays in the tooltip
+});
+
+test("every setting combination keeps the spec valid", () => {
+  const room = { name: "R", exits: { n: 1, Cobranet: 2 } };
+  for (const style of ["", "blocks", "pills"]) for (const layout of ["scroll", "wrap"]) for (const hide of [[], ["look", "who"]]) {
+    const s = settingsFrom({ style, exits: { layout }, commands: { hidden: hide } });
+    assert.deepEqual(validatorTakes(buildBar({ sections: sectionsOf({ settings: s, family: "mush", fallbackExits: exitsFromRoom(room) }), settings: s, caption: "R" }).spec), []);
+  }
+});
