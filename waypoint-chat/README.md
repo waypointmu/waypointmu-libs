@@ -11,6 +11,13 @@ A world package in JavaScript: the game's channels in one window, from GMCP `Com
   channel in the last two seconds, once per message. Anything else is shown, including a line that arrives before its
   GMCP message or that the game words differently.
 - History (the newest 1,000 messages), mutes and hidden channels are kept per world in `wpmu.store.kv`.
+- Colour: the message text is stored and matched plain, and its colour codes (a real ESC, or the characters one can arrive as,
+  such as U+FFFD or U+241B) are kept as `runs` on the messages-log row: `{ text, fg?, bg?, bold?, ... }[]` that join to the
+  row's `text`. Only messages that have colour keep runs (at most 32 pieces, 600 characters). A client that does not
+  draw `runs` shows the plain text.
+- On a game the engine detects as a MUSH (`wpmu.session.gameType()` family `mush`: PennMUSH, CobraMUSH, TinyMUX, ...), the
+  `tell` channel is labelled **page**. Its id stays `tell`, so saved history and mutes carry over. Other games, and a
+  client without the call, keep **tell**. The call needs no permission.
 - Steps aside when a GMCP+ world shows its own chat (layout-core's `shouldYield("chat")`); hiding lines stops too.
 
 Permissions: `lines`, to hide those lines; `send`, for the line you speak on. It sends nothing else.
@@ -21,7 +28,7 @@ Permissions: `lines`, to hide those lines; `send`, for the line you speak on. It
 |---|---|
 | `widgets/chat.layout.xml` | What the widget looks like, in every client: parts, bindings and style roles |
 | `scripts/js/main.js` | Loads the layout and answers its buttons |
-| `scripts/js/view.js` | What the layout's bindings read (no host calls) |
+| `scripts/js/view.js` | What the layout's bindings read, with each row's `runs` (no host calls) |
 | `scripts/js/history.js` | History, unread, mutes and the line matcher (no host calls) |
 | `sim/channels.gmcp.json` | A timeline for Studio's simulator, with the matching game lines |
 
@@ -39,4 +46,3 @@ tools/studio-preview.sh          # a copy that Studio's Run panel can open (see 
 
 - A pop-out is a window inside the client; OS windows for packages are a platform hook still to come.
 - In wpmu the line to speak on is drawn, but typing into a package's input needs wpmu work. No text-pattern fallback for games without GMCP chat.
-- Colour in messages is not kept (ANSI is stripped).

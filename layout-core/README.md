@@ -49,7 +49,7 @@ numeric strings as numbers). Treat every value as read-only: an update replaces 
 | `items` | `{ inv: Item[], room: Item[], containers: { [containerId]: Item[] } }`, `Item = { id, name, icon: string\|null, attrib: string }` |
 | `players` | `{ name, fullname }[]`, the players in the room |
 | `group` | `{ name: string\|null, leader: string\|null, members: { name, hp, maxHp, mp, maxMp, mv, maxMv, level: number\|null, here: boolean\|null, extra }[] }` |
-| `chat` | `{ channels: { name, caption, command: string\|null }[], messages: { seq, channel, from: string\|null, text }[], seq }`; channels are those listed plus those heard; `messages` holds the newest `chatLimit`; `text` may contain ANSI (`stripAnsi` removes it); a `tell Someone` channel is `tell` |
+| `chat` | `{ channels: { name, caption, command: string\|null }[], messages: { seq, channel, from: string\|null, text }[], seq }`; channels are those listed plus those heard; `messages` holds the newest `chatLimit`; `text` may contain ANSI (`stripAnsi` removes it, `ansiRuns` turns it into styled pieces); a `tell Someone` channel is `tell` |
 
 Some `extra` keys with a fixed meaning: `room.extra.coordArea` (the game's numeric map or area
 index), `room.extra.continent` with `areaX`/`areaY` (Aardwolf: outside a continent the coordinates
@@ -119,10 +119,21 @@ defaultYielder(): Yielder         // .override(), .setOverride(on), .ready, .sto
 createYielder(host?): Yielder
 
 // Helpers
-stripAnsi(text): string
+stripAnsi(text): string           // colour codes and other terminal sequences out
+ansiRuns(text): Run[]            // SGR colour codes as styled pieces; [] when the text has no colour
 direction(exitName): string
 version: string
 ```
+
+`stripAnsi` and `ansiRuns` read a real ESC and also the characters a body can arrive with in its place:
+U+FFFD, U+FFFC, U+241B, the 8-bit CSI U+009B, and the literal text `\u001b`, `\x1b`, `\033`, `\e`
+and `^[`. A stand-in counts only in front of a colour sequence (`[1;34m`); a bare `[1;34m` is text.
+OSC (`ESC ] ... BEL`) and simple `ESC x` sequences are dropped too.
+
+`ansiRuns(text)` returns `{ text, fg?, bg?, bold?, dim?, italic?, underline?, inverse? }[]`. `fg` and
+`bg` are a palette index 0-255 or `"#rrggbb"`; an omitted one is the default colour. SGR handled: 0, 1,
+2, 3, 4, 7, 22, 23, 24, 27, 30-37, 90-97, 40-47, 100-107, 39, 49, 38/48 with `;5;n` and `;2;r;g;b`.
+The runs' text joined equals `stripAnsi(text)`. Plain text gives `[]`, so it costs nothing.
 
 `shouldYield(role)` is true when `wpmu.world.gplus()` reports `active` and either a `layout` is
 assigned or `views` contains that role, and the player has not set "use my layout anyway"

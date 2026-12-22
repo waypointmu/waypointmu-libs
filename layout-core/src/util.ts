@@ -53,10 +53,6 @@ export function pick(o: Obj, keys: readonly string[]): unknown {
   return undefined;
 }
 
-const ANSI = /\x1b\[[0-9;?]*[ -\/]*[@-~]/g;
-/** Removes ANSI CSI sequences (colour codes) from a string. */
-export const stripAnsi = (s: string): string => s.replace(ANSI, "");
-
 const DIRS: Record<string, string> = {
   north: "n", south: "s", east: "e", west: "w",
   northeast: "ne", northwest: "nw", southeast: "se", southwest: "sw",

@@ -68,8 +68,6 @@ function pick(o, keys) {
       return o[k];
   return;
 }
-var ANSI = /\x1b\[[0-9;?]*[ -\/]*[@-~]/g;
-var stripAnsi = (s) => s.replace(ANSI, "");
 var DIRS = {
   north: "n",
   south: "s",
@@ -727,6 +725,116 @@ function resetSession(model) {
     chat: model.chat
   };
 }
+// src/ansi.ts
+var TOKEN = new RegExp("(?:\\x1b\\[|\\u009b)([0-9;:?<=>]*)[ -\\/]*[@-~]" + "|(?:\\x1b\\]|\\u009d)[^\\x07\\x1b\\u009c]*(?:\\x07|\\x1b\\\\|\\u009c)" + "|(?:[\\u241b\\ufffd\\ufffc]|\\\\[uU]001[bB]|\\\\[xX]1[bB]|\\\\033|\\\\e|\\^\\[)\\[([0-9;:]*)([A-Za-z])" + "|\\x1b[ -\\/]*[0-~]", "g");
+function walk(s, onText, onSgr) {
+  let at = 0;
+  TOKEN.lastIndex = 0;
+  let m;
+  while ((m = TOKEN.exec(s)) !== null) {
+    const seq = m[0];
+    if (m[3] !== undefined && m[2] === "" && m[3] !== "m") {
+      TOKEN.lastIndex = m.index + 1;
+      continue;
+    }
+    if (m.index > at)
+      onText(s.slice(at, m.index));
+    at = m.index + seq.length;
+    if (m[3] !== undefined) {
+      if (m[3] === "m")
+        onSgr(m[2]);
+    } else if (m[1] !== undefined && seq.endsWith("m") && !/[?<=>]/.test(m[1]))
+      onSgr(m[1]);
+  }
+  if (at < s.length)
+    onText(s.slice(at));
+}
+function stripAnsi(s) {
+  if (s === "")
+    return s;
+  let out = "";
+  walk(s, (t) => {
+    out += t;
+  }, () => {});
+  return out;
+}
+var hex = (n) => (n < 16 ? "0" : "") + n.toString(16);
+var byte = (v) => v === undefined || !(v >= 0) ? -1 : v > 255 ? -1 : v;
+function applySgr(st, raw) {
+  const p = raw === "" ? [0] : raw.split(/[;:]/).map((x) => x === "" ? 0 : Number(x));
+  for (let i = 0;i < p.length; i++) {
+    const c = p[i];
+    if (!Number.isFinite(c))
+      continue;
+    if (c === 0) {
+      for (const k of Object.keys(st))
+        delete st[k];
+    } else if (c === 1)
+      st.bold = true;
+    else if (c === 2)
+      st.dim = true;
+    else if (c === 3)
+      st.italic = true;
+    else if (c === 4)
+      st.underline = true;
+    else if (c === 7)
+      st.inverse = true;
+    else if (c === 22) {
+      delete st.bold;
+      delete st.dim;
+    } else if (c === 23)
+      delete st.italic;
+    else if (c === 24)
+      delete st.underline;
+    else if (c === 27)
+      delete st.inverse;
+    else if (c >= 30 && c <= 37)
+      st.fg = c - 30;
+    else if (c >= 90 && c <= 97)
+      st.fg = c - 90 + 8;
+    else if (c >= 40 && c <= 47)
+      st.bg = c - 40;
+    else if (c >= 100 && c <= 107)
+      st.bg = c - 100 + 8;
+    else if (c === 39)
+      delete st.fg;
+    else if (c === 49)
+      delete st.bg;
+    else if (c === 38 || c === 48) {
+      const key = c === 38 ? "fg" : "bg";
+      if (p[i + 1] === 5) {
+        const n = byte(p[i + 2]);
+        if (n >= 0)
+          st[key] = n;
+        i += 2;
+      } else if (p[i + 1] === 2) {
+        const [r, g, b] = [byte(p[i + 2]), byte(p[i + 3]), byte(p[i + 4])];
+        if (r >= 0 && g >= 0 && b >= 0)
+          st[key] = "#" + hex(r) + hex(g) + hex(b);
+        i += 4;
+      } else
+        i += 1;
+    }
+  }
+}
+function ansiRuns(text) {
+  if (typeof text !== "string" || text === "")
+    return [];
+  const runs = [];
+  let st = {}, styled = false, lastKey = "";
+  walk(text, (t) => {
+    const key = JSON.stringify(st), last = runs[runs.length - 1];
+    if (last && key === lastKey) {
+      last.text += t;
+      return;
+    }
+    runs.push({ text: t, ...st });
+    lastKey = key;
+    if (key !== "{}")
+      styled = true;
+  }, (params) => applySgr(st, params));
+  return styled ? runs : [];
+}
 // src/host.ts
 function globalHost() {
   const w = globalThis.wpmu;
@@ -1006,6 +1114,7 @@ export {
   createYielder,
   createStore,
   createModel,
+  ansiRuns,
   ROLES,
   PROFILES,
   MESSAGES

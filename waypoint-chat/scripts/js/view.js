@@ -2,7 +2,7 @@
 // What the chat layout's `{@Chat:...}` bindings read, worked out from the chat state. No host calls.
 // Colours are not chosen here: a channel or a speaker gets a hue number, and the client's painter
 // draws that hue in the player's theme.
-import { ALL, clock, parts } from "./history.js";
+import { ALL, clock, parts, runsFrom } from "./history.js";
 
 const HUES = 6;
 
@@ -20,6 +20,13 @@ function speakerHue(s) {
 export function row(chat, tab, it) {
   const [before, who, after] = parts(it);
   const out = { time: clock(it.t), before, who, text: after };
+  if (it.r) {
+    // the colours are of the message text; with no speaker split off, the whole text carries them
+    const from = who ? before.length + (it.x.indexOf(it.f) >= 0 ? it.f.length : 0) : 0;
+    const runs = who ? runsFrom(it.r, from) : it.r;
+    if (!who) { out.before = ""; out.text = it.x; }
+    if (runs) out.runs = runs;
+  }
   if (who) out.whoHue = speakerHue(it.f);
   if (tab === ALL) { out.tag = chat.caption(it.c); out.tagHue = hueOf(chat, it.c); }
   return out;

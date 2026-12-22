@@ -2,8 +2,8 @@
 // Waypoint Chat: the game's channels in one window, from base GMCP Comm.Channel messages. What it looks
 // like is widgets/chat.layout.xml; this file loads that layout, feeds its bindings and answers its buttons.
 import * as cairn from "cairn";
-import { createStore, shouldYield, onYieldChange, stripAnsi, supportsFor } from "layout-core";
-import { ALL, createChat, createGate, speak } from "./history.js";
+import { createStore, shouldYield, onYieldChange, stripAnsi, ansiRuns, supportsFor } from "layout-core";
+import { ALL, createChat, createGate, fitRuns, speak } from "./history.js";
 import { bindings, hueOf } from "./view.js";
 
 const KEY = "chat";
@@ -184,9 +184,13 @@ export function start(api) {
   });
 
   store.onMessage((m) => {
-    const text = stripAnsi(String(m.text ?? "")).replace(/[\r\n]+$/, "");
+    const raw = String(m.text ?? "");
+    const text = stripAnsi(raw).replace(/[\r\n]+$/, "");
     if (!text || !m.channel) return;
     const item = { t: Date.now(), c: m.channel, f: m.from || "", x: text };
+    const runs = fitRuns(ansiRuns(raw), text);   // the colours, kept only when there are any
+    if (runs) item.r = runs;
+    if (m.channel === "tell" && !chat.page()) learnKind();   // the game's kind may settle after the first lines
     if (!chat.add(item, pops.has(m.channel))) return;
     if (chat.hidden(m.channel) && trigger !== null) gate.expect(text, item.t);
     live = true;
@@ -194,9 +198,20 @@ export function start(api) {
     save();
   });
 
+  // A "mush" game (PennMUSH, CobraMUSH, TinyMUX ...) pages; others tell. An older client without the
+  // call, or a session that cannot say, keeps "tell".
+  function learnKind() {
+    try {
+      const got = wpmu.session.gameType();
+      const set = (g) => { if (chat.setPage(!!g && g.family === "mush")) { paintTabs(); fill(); } };
+      if (got && typeof got.then === "function") got.then(set, () => {}); else set(got);
+    } catch (e) { /* no gameType: "tell" stays */ }
+  }
+
   onYieldChange("chat", render);
   api.on("connect", () => {
     dismissed = false;
+    learnKind();
     for (const entry of supportsFor()) {
       try { wpmu.gmcp.supports.add(entry); } catch (e) { break; } // without the permission the game decides
     }
@@ -210,6 +225,7 @@ export function start(api) {
     // after a reload the window comes back with what was said before (the channels and lines kept above),
     // without waiting for the game to say something new
     if (chat.channels().length) { live = true; render(); }
+    learnKind();
     paintTabs(); fill(); syncGag();
   }, (e) => api.log("warn", "history not available: " + e));
 

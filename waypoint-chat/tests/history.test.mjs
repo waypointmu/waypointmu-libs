@@ -1,7 +1,7 @@
 // node --test tests/*.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ALL, clock, createChat, createGate, parts, speak } from "../scripts/js/history.js";
+import { ALL, clock, createChat, createGate, fitRuns, parts, runsFrom, speak } from "../scripts/js/history.js";
 import { bindings } from "../scripts/js/view.js";
 
 const m = (c, x, t = 0) => ({ t, c, f: "Bram", x });
@@ -123,4 +123,86 @@ test("where a line can be spoken, and with what", () => {
   c.setCommand("Public", "+public");
   assert.equal(bindings(c, "Public", { editing: true }).how.show, true);
   assert.equal(bindings(c, "Public", { problem: "Not sent: offline" }).say.why, "Not sent: offline");
+});
+
+// the way main.js turns a raw message into an item: plain text for storing and matching, runs for drawing
+import { ansiRuns, stripAnsi } from "../../layout-core/files/lib/layout-core.js";
+const intake = (raw, t = 1, c = "Public", f = "") => {
+  const x = stripAnsi(raw).replace(/[\r\n]+$/, "");
+  const it = { t, c, f, x }, r = fitRuns(ansiRuns(raw), x);
+  if (r) it.r = r;
+  return it;
+};
+const join = (r) => r.map((p) => p.text).join("");
+
+test("colour: the text stays plain, the runs add up to it, whatever stands in for ESC", () => {
+  for (const e of ["\x1b", "\u241b", "\ufffd", "\ufffc", "\\u001b", "\\e", "^[", "\u009b"]) {
+    const raw = e === "\u009b" ? "\u009b1;34m(\u009b36mPublic\u009b34m)\u009b0m Casey has connected.\r\n"
+      : `${e}[1;34m(${e}[36mPublic${e}[34m)${e}[0m Casey has connected.\r\n`;
+    const it = intake(raw);
+    assert.equal(it.x, "(Public) Casey has connected.", JSON.stringify(e));
+    assert.equal(join(it.r), it.x);
+    assert.equal(it.r[0].fg, 4);
+  }
+});
+test("colour: plain messages store no runs; a gate still matches the plain text", () => {
+  assert.equal(intake("hello there").r, undefined);
+  const g = createGate(), it = intake("\x1b[31mCasey has connected.\x1b[0m");
+  g.expect(it.x, 0);
+  assert.equal(g.take("Casey has connected.", 1), true);
+});
+test("colour: runs are cut to the text, and refused when too many or not matching", () => {
+  assert.deepEqual(fitRuns([{ text: "ab\n", fg: 1 }], "ab"), [{ text: "ab", fg: 1 }]);
+  assert.equal(fitRuns([{ text: "ab", fg: 1 }], "xy"), undefined);
+  assert.equal(fitRuns(Array.from({ length: 40 }, () => ({ text: "a", fg: 1 })), "a".repeat(40)), undefined);
+  assert.equal(fitRuns([{ text: "a".repeat(700), fg: 1 }], "a".repeat(700)), undefined);
+  assert.equal(fitRuns([], "a"), undefined);
+});
+test("colour: rows carry runs that add up to the row's text", () => {
+  const c = createChat();
+  c.channel("Public", "Public");
+  let it = intake("\x1b[1;34m(\x1b[36mPublic\x1b[0m) Casey has connected.");
+  c.add(it);
+  let row = bindings(c, "Public", { tabbed: true }).rows[0];
+  assert.equal(row.text, it.x);
+  assert.equal(join(row.runs), row.text);
+  it = intake("\x1b[1mBram\x1b[0m says, \x1b[32m\"hi\"\x1b[0m", 2, "Public", "Bram");
+  c.add(it);
+  row = bindings(c, "Public", { tabbed: true }).rows[1];
+  assert.equal(row.who, "Bram");
+  assert.equal(join(row.runs), row.text);
+  assert.equal(row.text, " says, \"hi\"");
+  assert.equal(row.runs[row.runs.length - 1].fg, 2);
+  c.add({ t: 3, c: "Public", f: "", x: "plain line here" });
+  assert.equal("runs" in bindings(c, "Public").rows[2], false);
+  assert.deepEqual(runsFrom([{ text: "ab", fg: 1 }, { text: "cd" }], 3), [{ text: "d" }]);
+});
+test("colour: runs survive a save and reload, and bad ones are dropped", () => {
+  const c = createChat();
+  c.add(intake("\x1b[31mred\x1b[0m text"));
+  const saved = JSON.parse(JSON.stringify(c.save()));
+  saved.items.push({ t: 2, c: "Public", f: "", x: "bad runs", r: [{ text: "other" }] });
+  const d = createChat();
+  d.restore(saved);
+  const [a, b] = d.items(ALL);
+  assert.equal(join(a.r), a.x);
+  assert.equal(b.r, undefined);
+});
+test("page: a mush game's tell channel is shown as page, the id stays tell", () => {
+  const c = createChat();
+  c.channel("tell", "tell"); c.channel("Public", "Public");
+  assert.equal(c.caption("tell"), "tell");
+  assert.equal(c.setPage(true), true);
+  assert.equal(c.setPage(true), false);
+  assert.equal(c.caption("tell"), "page");
+  assert.equal(c.caption("Public"), "Public");
+  c.add({ t: 1, c: "tell", f: "Bram", x: "Bram pages: hi" });
+  assert.match(c.lines(ALL)[0], /\[page\]/);
+  assert.equal(bindings(c, "tell", { tabbed: true }).say.why, "How do you talk on page?");
+  assert.equal(bindings(c, "tell", { tabbed: true }).say.hint, "Say on page");
+  assert.equal(bindings(c, "tell", { tabbed: true }).rows.length, 1);
+  const d = createChat(); d.channel("tell");
+  assert.equal(d.command("tell"), "");   // never guessed: it still asks
+  c.setPage(false);
+  assert.equal(c.caption("tell"), "tell");
 });

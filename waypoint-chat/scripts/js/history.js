@@ -18,6 +18,7 @@ export function createChat(cap = 1000) {
   const muted = new Set();
   const hidden = new Set();     // hidden from the main output
   let selected = ALL;
+  let page = false;             // a "mush" game: its tell channel is shown as "page"
   // After a reload the host still holds each message type's last body, which arrives again as new.
   let replay = new Map(), replayUntil = 0;
 
@@ -50,7 +51,10 @@ export function createChat(cap = 1000) {
       return true;
     },
     channels: () => [...channels].map(([name, caption]) => ({ name, caption })),
-    caption: (name) => (name === ALL ? "All" : channels.get(name) || name),
+    caption: (name) => (name === ALL ? "All" : page && name === "tell" ? "page" : channels.get(name) || name),
+    /** Shows the "tell" channel as "page" (true) or as the game names it (false); the channel's id stays "tell". */
+    setPage(on) { const was = page; page = !!on; return was !== page; },
+    page: () => page,
     unread: (name) => unread.get(name) || 0,
     seen: (name) => unread.delete(name),
     muted: (name) => muted.has(name),
@@ -103,7 +107,8 @@ export function createChat(cap = 1000) {
     restore(saved, now = 0, window = 1500) {
       if (!saved || saved.v !== 1) return;
       const old = (Array.isArray(saved.items) ? saved.items : [])
-        .filter((it) => it && typeof it.x === "string" && typeof it.c === "string" && typeof it.t === "number");
+        .filter((it) => it && typeof it.x === "string" && typeof it.c === "string" && typeof it.t === "number")
+        .map((it) => { if (it.r !== undefined && !sameText(it.r, it.x)) { const { r, ...rest } = it; return rest; } return it; });
       replay = new Map(old.map((it) => [it.c, it.x]));
       replayUntil = now + window;
       items = old.concat(items.filter((it) => {
@@ -118,6 +123,41 @@ export function createChat(cap = 1000) {
       for (const n of saved.hidden || []) hidden.add(n);
     },
   };
+}
+
+const MAX_RUNS = 32, MAX_TEXT = 600;
+
+const sameText = (runs, text) => Array.isArray(runs) && runs.length > 0 && runs.length <= MAX_RUNS
+  && runs.every((r) => r && typeof r.text === "string") && runs.map((r) => r.text).join("") === text;
+
+/**
+ * The styled pieces of a message to keep with it: the runs cut to `text` (a trailing newline of the raw
+ * message is gone from it), or undefined when there are none, they are too many, or they do not add up.
+ */
+export function fitRuns(runs, text) {
+  if (!Array.isArray(runs) || !runs.length || text.length > MAX_TEXT) return undefined;
+  const out = [];
+  let left = text.length;
+  for (const r of runs) {
+    if (left <= 0) break;
+    if (!r || typeof r.text !== "string") return undefined;
+    out.push(r.text.length > left ? { ...r, text: r.text.slice(0, left) } : r);
+    left -= r.text.length;
+  }
+  return sameText(out, text) ? out : undefined;
+}
+
+/** The runs of a message's tail from `from` (a character offset into its text), for the row's own text. */
+export function runsFrom(runs, from) {
+  if (!runs) return undefined;
+  const out = [];
+  let at = 0;
+  for (const r of runs) {
+    const end = at + r.text.length;
+    if (end > from) out.push(at >= from ? r : { ...r, text: r.text.slice(from - at) });
+    at = end;
+  }
+  return out.length ? out : undefined;
 }
 
 /** A message as [before, speaker, after], so the speaker can be drawn in a colour of its own. */
