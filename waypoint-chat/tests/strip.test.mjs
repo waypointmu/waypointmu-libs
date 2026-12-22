@@ -154,3 +154,12 @@ test("the chat layout and script use only shared style roles", () => {
   const main = readFileSync(new URL("../scripts/js/main.js", import.meta.url), "utf8");
   for (const m of main.matchAll(/role: "([^"]*)"/g)) for (const w of m[1].split(/\s+/)) if (w) assert.ok(ROLES.has(w) || /^hue/.test(w), "unknown role " + w);
 });
+
+test("the log says the day when it changes", () => {
+  const chat = createChat();
+  const d1 = new Date(2026, 11, 21, 23, 50).getTime(), d2 = new Date(2026, 11, 22, 0, 10).getTime();
+  chat.add({ t: d1, c: "Public", f: "A", x: "A: late" }); chat.add({ t: d1 + 1000, c: "Public", f: "A", x: "A: later" }); chat.add({ t: d2, c: "Public", f: "A", x: "A: new day" });
+  const rows = bindings(chat, "Public", { tabbed: true }).rows;
+  assert.equal(rows.length, 4);
+  assert.match(rows[2].text, /^—— Tue 22 Dec ——$/);
+});

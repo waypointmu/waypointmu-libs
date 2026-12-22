@@ -33,10 +33,24 @@ export function row(chat, tab, it) {
   return out;
 }
 
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export function dayOf(ms) { const d = new Date(ms); return DAYS[d.getDay()] + " " + d.getDate() + " " + MONTHS[d.getMonth()]; }
+
 /** The rows of a tab; with no messages yet, one line that says so and what to do. */
 function rowsOf(chat, tab, command, only) {
   const items = only ? chat.items(tab).filter(only) : chat.items(tab);
-  if (items.length) return items.map((it) => row(chat, tab, it));
+  if (items.length) {
+    // a line that says the day when it changes, so a long history reads as days
+    const out = [];
+    let day = "";
+    for (const it of items) {
+      const d = dayOf(it.t);
+      if (day && d !== day) out.push({ time: "", before: "", who: "", text: "—— " + d + " ——" });
+      day = d;
+      out.push(row(chat, tab, it));
+    }
+    return out;
+  }
   const hint = tab === ALL ? "Messages from every channel show here." : command ? "Say hello below." : "";
   return [{ time: "", before: "", who: "", text: ("No messages yet. " + hint).trim() }];
 }
