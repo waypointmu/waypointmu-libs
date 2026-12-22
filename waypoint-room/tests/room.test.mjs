@@ -180,3 +180,18 @@ test("exits: ids are valid button ids even for names with quotes and spaces, and
   assert.equal(new Set(ids).size, ids.length);
   for (const id of ids) assert.match(id, /^[A-Za-z0-9._-]{1,64}$/);
 });
+
+// The layout may use only style roles of the shared widget vocabulary (ui/widget-roles.json): an unknown word makes
+// the whole role an ARIA role and the part is drawn as a plain box (exit chips ran off the edge that way).
+import { readFileSync } from "node:fs";
+const ROLES = new Set(["widget", "card", "section", "identity", "meters", "danger", "title", "dim", "strong", "badge", "avatar", "members",
+  "health", "mana", "moves", "xp", "foe", "percent", "low", "chat", "tabs", "tab", "on", "muted", "actions", "quiet", "say", "messages",
+  "mapper", "tools", "where", "map", "hue0", "hue1", "hue2", "hue3", "hue4", "hue5"]);
+test("the room layout uses only shared style roles, and its exits wrap as a row of quiet buttons", () => {
+  const xml = readFileSync(new URL("../widgets/room.layout.xml", import.meta.url), "utf8");
+  for (const m of xml.matchAll(/\sstyle="([^"]*)"/g)) for (const w of m[1].split(/\s+/)) assert.ok(ROLES.has(w), "unknown style role " + w);
+  assert.match(xml, /<hbox id="exits" style="actions"\/>/);
+  assert.match(xml, /id="invempty"/);
+  const main = readFileSync(new URL("../scripts/js/main.js", import.meta.url), "utf8");
+  for (const m of main.matchAll(/role: "([^"]*)"/g)) for (const w of m[1].split(/\s+/)) if (w !== "room") assert.ok(ROLES.has(w), "unknown role " + w);
+});

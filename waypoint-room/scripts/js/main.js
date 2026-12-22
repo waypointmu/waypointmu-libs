@@ -44,13 +44,13 @@ export function start(api) {
     const t = bindings(v, tab, settings, note).tab;
     publish();
     fillButtons("ex", v ? v.exits : [], JSON.stringify(v ? v.exits.map((x) => [x.id, x.label, x.hint, x.disabled]) : []), (x) => {
-      const b = cairn.Button({ id: "exit:" + x.id, text: x.hint ? x.label + " (" + x.hint + ")" : x.label, role: "chip" + (x.disabled ? " disabled" : "") });
+      const b = cairn.Button({ id: "exit:" + x.id, text: x.hint ? x.label + " (" + x.hint + ")" : x.label, role: "quiet", enabled: !x.disabled, tip: x.disabled ? x.label + " is " + (x.hint || "locked") : "Go " + x.label });
       b.on("click", () => { if (!x.disabled) tryRun(x.command); });
       return b;
     });
     // the two lists need their own id prefixes: a window's node ids are unique across it
     const itemRow = (pre) => (r, i) => {
-      const b = cairn.Button({ id: pre + ":" + i, text: rowText(r), role: "item" });
+      const b = cairn.Button({ id: pre + ":" + i, text: rowText(r), role: "quiet", tip: "Look at " + r.name });
       b.on("click", () => tryRun(itemCommand(settings, r.name)));
       return b;
     };
@@ -59,7 +59,7 @@ export function start(api) {
     fillButtons("inv", v ? v.inv : [], rows(v ? v.inv : []), itemRow("inv"));
     for (const [id, name] of [["tabroom", "room"], ["tabinv", "inv"], ["settings", "settings"]]) {
       const b = win.layout.root.find("room:" + id);
-      if (b) b.set({ state: t === name ? "down" : "up" });
+      if (b) b.set({ state: t === name ? "down" : "up", role: id === "settings" ? "quiet" : "tab" + (t === name ? " on" : "") });
     }
   }
 
@@ -75,11 +75,13 @@ export function start(api) {
     at("tabroom").on("click", () => { tab = "room"; paint(); });
     at("tabinv").on("click", () => { tab = "inv"; paint(); });
     at("settings").on("click", () => { tab = tab === "settings" ? "room" : "settings"; note = ""; paint(); });
+    at("bar").set({ role: "quiet", tip: "Show the exits above the input line" });
+    at("settings").set({ tip: "Room widget settings" });
     at("bar").on("click", () => { settings = { ...settings, bar: !settings.bar }; saveSettings(); syncBar(); paint(); });
     const field = (e) => String(e && e.value !== undefined && typeof e.value !== "object" ? e.value : "");
     at("prefix").on("submit", (e) => { settings = settingsFrom({ ...settings, prefix: field(e).replace(/^\s+/, "") }); saveSettings(); syncBar(); at("prefix").set({ value: "" }); note = "Exit prefix: \"" + settings.prefix + "\""; paint(); });
     at("itemcmd").on("submit", (e) => { settings = settingsFrom({ ...settings, itemCmd: field(e) }); saveSettings(); at("itemcmd").set({ value: "" }); note = "Item click sends: " + settings.itemCmd + " <item>"; paint(); });
-    const mine = cairn.wm.window({ id: "waypoint-room", title: "Room", role: "room", surface: "dock", dock: "right", size: { w: "26%", h: "45%" } }, layout.root);
+    const mine = cairn.wm.window({ id: "waypoint-room", title: "Room", role: "room", surface: "dock", dock: "right", size: { w: "26%", h: "50%" } }, layout.root);
     mine.on("close", () => { if (win && win.mine === mine) { win.layout.dispose?.(); win = null; dismissed = true; } });
     win.mine = mine;
     paint();

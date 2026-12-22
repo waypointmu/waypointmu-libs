@@ -145,3 +145,12 @@ test("text lines are replaced by the game's own OOB copy, which wins", () => {
   assert.equal(chat.all()[0].t, 1);
   assert.equal(chat.upgrade({ t: 3, c: "Public", f: "Bob", x: "hi" }), false);   // an OOB item is never replaced
 });
+
+import { readFileSync } from "node:fs";
+test("the chat layout and script use only shared style roles", () => {
+  const ROLES = new Set(["widget", "card", "section", "identity", "meters", "danger", "title", "dim", "strong", "badge", "avatar", "members", "health", "mana", "moves", "xp", "foe", "percent", "low", "chat", "tabs", "tab", "on", "muted", "actions", "quiet", "say", "messages", "mapper", "tools", "where", "map", "hue0", "hue1", "hue2", "hue3", "hue4", "hue5"]);
+  const xml = readFileSync(new URL("../widgets/chat.layout.xml", import.meta.url), "utf8");
+  for (const m of xml.matchAll(/\sstyle="([^"]*)"/g)) for (const w of m[1].split(/\s+/)) assert.ok(ROLES.has(w), "unknown style role " + w);
+  const main = readFileSync(new URL("../scripts/js/main.js", import.meta.url), "utf8");
+  for (const m of main.matchAll(/role: "([^"]*)"/g)) for (const w of m[1].split(/\s+/)) if (w) assert.ok(ROLES.has(w) || /^hue/.test(w), "unknown role " + w);
+});
