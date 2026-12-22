@@ -2,7 +2,7 @@
 // Waypoint Chat: the game's channels in one window, from base GMCP Comm.Channel messages. What it looks
 // like is widgets/chat.layout.xml; this file loads that layout, feeds its bindings and answers its buttons.
 import * as cairn from "cairn";
-import { createStore, shouldYield, onYieldChange, stripAnsi, ansiRuns, supportsFor } from "layout-core";
+import { cairnHost, createStore, shouldYield, onYieldChange, stripAnsi, ansiRuns, supportsFor } from "layout-core";
 import { ALL, createChat, createGate, fitRuns, speak } from "./history.js";
 import { bindings, hueOf } from "./view.js";
 import { createStrip, pick, ago, DM } from "./strip.js";
@@ -18,7 +18,7 @@ const THREADS_KEY = "chat.threads";
 const CAP = 1000;
 
 export function start(api) {
-  const store = createStore();
+  const store = createStore({ host: cairnHost(cairn) });
   const chat = createChat(CAP);
   const gate = createGate();
   const th = createThreads();                        // the Pages tab by person
@@ -41,17 +41,17 @@ export function start(api) {
   function save() {
     dirty = true;
     if (!loaded || saver !== null) return; // nothing is written over history that is still loading
-    saver = wpmu.timer.after(800, () => {
+    saver = cairn.timer.after(800, () => {
       saver = null; dirty = false;
-      Promise.resolve(wpmu.store.kv.set(KEY, chat.save())).catch((e) => api.log("warn", "history not saved: " + e));
+      Promise.resolve(cairn.store.set(KEY, chat.save())).catch((e) => api.log("warn", "history not saved: " + e));
     });
   }
 
   function saveKnow() {
     if (knowSaver !== null) return;
-    knowSaver = wpmu.timer.after(800, () => {
+    knowSaver = cairn.timer.after(800, () => {
       knowSaver = null;
-      Promise.resolve(wpmu.store.kv.set(KNOW_KEY, know.save())).catch((e) => api.log("warn", "text matching not saved: " + e));
+      Promise.resolve(cairn.store.set(KNOW_KEY, know.save())).catch((e) => api.log("warn", "text matching not saved: " + e));
     });
   }
 
@@ -63,10 +63,10 @@ export function start(api) {
 
   function saveStrip() {
     if (stripSaver !== null) return;
-    stripSaver = wpmu.timer.after(800, () => {
+    stripSaver = cairn.timer.after(800, () => {
       stripSaver = null;
-      Promise.resolve(wpmu.store.kv.set(STRIP_KEY, strip.save())).catch((e) => api.log("warn", "tabs not saved: " + e));
-      Promise.resolve(wpmu.store.kv.set(THREADS_KEY, { ...th.save(), strip: tstrip.save() })).catch((e) => api.log("warn", "threads not saved: " + e));
+      Promise.resolve(cairn.store.set(STRIP_KEY, strip.save())).catch((e) => api.log("warn", "tabs not saved: " + e));
+      Promise.resolve(cairn.store.set(THREADS_KEY, { ...th.save(), strip: tstrip.save() })).catch((e) => api.log("warn", "threads not saved: " + e));
     });
   }
 
@@ -380,22 +380,22 @@ export function start(api) {
     const want = know.wants(oobChat);
     if (want && pageTrigger === null) {
       try {
-        pageTrigger = wpmu.triggers.add({ pattern: "\\S", style: "regex", fn: onTextLine });
+        pageTrigger = cairn.triggers.add({ pattern: "\\S", style: "regex", fn: onTextLine });
       } catch (e) { api.log("warn", "chat cannot be recognised in text: " + e); }
     } else if (!want && pageTrigger !== null) {
-      wpmu.triggers.remove(pageTrigger);
+      cairn.triggers.remove(pageTrigger);
       pageTrigger = null;
     }
   }
 
   function onTextLine() {
-    const raw = String(wpmu.line.text());
+    const raw = String(cairn.line.text());
     const now = Date.now(), got = know.classify(raw, { family, known: knownChannels(), oob: oobChat, now });
     if (!got) return;
     const text = got.line;
     // OOB data is exact and wins: a line that is also delivered as OOB (before or after) is kept once
     if (dedupe.double("text", got.text || text, now) || dedupe.double("text", text, now)) {
-      if (got.kind === "channel" ? chat.hidden(got.channel) : chat.hidden("tell")) wpmu.line.gag();
+      if (got.kind === "channel" ? chat.hidden(got.channel) : chat.hidden("tell")) cairn.line.gag();
       return;
     }
     const runs = fitRuns(ansiRuns(raw), text);
@@ -417,7 +417,7 @@ export function start(api) {
     if (item.c === DM) pageArrived(item, now);
     else if (strip.activity(item.c, now, { muted: chat.muted(item.c), ...ctx() })) saveStrip();
     if (item.c === DM) chat.evidence(text);
-    if (chat.hidden(item.c)) wpmu.line.gag();   // the line is exactly the captured one
+    if (chat.hidden(item.c)) cairn.line.gag();   // the line is exactly the captured one
     live = true;
     render();
     save();
@@ -451,12 +451,12 @@ export function start(api) {
     const want = chat.anyHidden() && !!ui;
     if (want && trigger === null) {
       try {
-        trigger = wpmu.triggers.add({ pattern: "\\S", style: "regex", fn: () => {
-          if (gate.take(stripAnsi(wpmu.line.text()), Date.now())) wpmu.line.gag();
+        trigger = cairn.triggers.add({ pattern: "\\S", style: "regex", fn: () => {
+          if (gate.take(stripAnsi(cairn.line.text()), Date.now())) cairn.line.gag();
         } });
       } catch (e) { api.log("warn", "channels cannot be hidden from the main text: " + e); }
     } else if (!want && trigger !== null) {
-      wpmu.triggers.remove(trigger);
+      cairn.triggers.remove(trigger);
       trigger = null;
       gate.clear();
     }
@@ -536,7 +536,7 @@ export function start(api) {
   // call, or a session that cannot say, keeps "tell".
   function learnKind() {
     try {
-      const got = wpmu.session.gameType();
+      const got = cairn.session.gameType();
       // the game's own type (detected or set by the player) decides; a type that cannot be told leaves it to the text
       const set = (g) => {
         if (g && g.family) {
@@ -555,18 +555,18 @@ export function start(api) {
     dismissed = false;
     learnKind();
     for (const entry of supportsFor()) {
-      try { wpmu.gmcp.supports.add(entry); } catch (e) { break; } // without the permission the game decides
+      try { cairn.gmcp.supports.add(entry); } catch (e) { break; } // without the permission the game decides
     }
     render();
   });
 
-  Promise.resolve(wpmu.store.kv.get(KNOW_KEY)).then((saved) => { know = createKnowledge(table, saved); syncText(); fill(); },
+  Promise.resolve(cairn.store.get(KNOW_KEY)).then((saved) => { know = createKnowledge(table, saved); syncText(); fill(); },
     (e) => api.log("warn", "text matching not available: " + e));
 
-  Promise.resolve(wpmu.store.kv.get(STRIP_KEY)).then((saved) => { strip.restore(saved); if (ui) { ui.tabKey = ""; paintTabs(); fill(); } }, () => {});
-  Promise.resolve(wpmu.store.kv.get(THREADS_KEY)).then((saved) => { th.restore(saved); if (saved && saved.strip) tstrip.restore(saved.strip); if (ui) { ui.thKey = ""; paintTabs(); fill(); } }, () => {});
+  Promise.resolve(cairn.store.get(STRIP_KEY)).then((saved) => { strip.restore(saved); if (ui) { ui.tabKey = ""; paintTabs(); fill(); } }, () => {});
+  Promise.resolve(cairn.store.get(THREADS_KEY)).then((saved) => { th.restore(saved); if (saved && saved.strip) tstrip.restore(saved.strip); if (ui) { ui.thKey = ""; paintTabs(); fill(); } }, () => {});
 
-  Promise.resolve(wpmu.store.kv.get(KEY)).then((saved) => {
+  Promise.resolve(cairn.store.get(KEY)).then((saved) => {
     chat.restore(saved, Date.now());
     // first run with history: the direct messages, then the channels with the most messages
     if (!strip.hasState()) strip.seed(chat.counts());

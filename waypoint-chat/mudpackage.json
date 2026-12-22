@@ -32,7 +32,7 @@
   "requires": [
     {
       "id": "waypointmu/layout-core",
-      "version": "^0.1.2"
+      "version": "^0.1.4"
     },
     {
       "id": "waypointmu/waypoint-art-kit",
@@ -57,11 +57,11 @@
       "libraries": [
         {
           "id": "cairn",
-          "version": "^0.9"
+          "version": "^0.9.9"
         },
         {
           "id": "layout-core",
-          "version": "^0.1"
+          "version": "^0.1.4"
         }
       ]
     }
