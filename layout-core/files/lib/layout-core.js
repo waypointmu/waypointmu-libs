@@ -440,9 +440,7 @@ function itemFrom(v) {
   return { id: i, name: name ?? i, icon: str(o.icon), attrib: str(o.attrib) ?? "" };
 }
 function withItems(m, location, f) {
-  const loc = str(location);
-  if (loc === null)
-    return null;
+  const loc = str(location) ?? "inv";
   const items = { ...m.items };
   if (loc === "inv" || loc === "room")
     items[loc] = f(items[loc]);

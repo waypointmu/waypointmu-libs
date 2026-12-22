@@ -1,0 +1,68 @@
+{
+  "format": 1,
+  "id": "waypointmu/waypoint-room",
+  "kind": "world",
+  "version": "0.1.0",
+  "title": "Waypoint Room",
+  "description": "An exits bar above the input line and a window with the room, who is here and your inventory, drawn from the GMCP an ordinary game sends (Room.Info, Room.Players, Char.Items.List).",
+  "scope": "world",
+  "publisher": {
+    "name": "waypointmu"
+  },
+  "license": "GPL-3.0-or-later",
+  "attributes": {
+    "categories": [
+      "ui",
+      "js"
+    ]
+  },
+  "targets": [
+    {
+      "platform": "waypointmu-client",
+      "versions": "*",
+      "sandbox": "enforced"
+    },
+    {
+      "platform": "waypointmu-engine",
+      "versions": "*",
+      "sandbox": "enforced"
+    }
+  ],
+  "requires": [
+    {
+      "id": "waypointmu/layout-core",
+      "version": "^0.1.3"
+    },
+    {
+      "id": "waypointmu/waypoint-art-kit",
+      "version": "^0.1.0"
+    }
+  ],
+  "permissions": [
+    {
+      "name": "send",
+      "reason": "To walk through an exit or look at an item when you click it"
+    },
+    {
+      "name": "ui:bar",
+      "reason": "To put the room's exits as buttons above the input line"
+    }
+  ],
+  "entries": [
+    {
+      "lang": "js",
+      "file": "scripts/js/main.js",
+      "priority": 1,
+      "libraries": [
+        {
+          "id": "cairn",
+          "version": "^0.9"
+        },
+        {
+          "id": "layout-core",
+          "version": "^0.1"
+        }
+      ]
+    }
+  ]
+}

@@ -236,8 +236,8 @@ function itemFrom(v: unknown): Item | null {
 }
 
 function withItems(m: Model, location: unknown, f: (l: Item[]) => Item[]): Result | null {
-  const loc = str(location);
-  if (loc === null) return null;
+  // a game that sends no location (CobraMUSH's Char.Items.List) is listing what you carry
+  const loc = str(location) ?? "inv";
   const items = { ...m.items };
   if (loc === "inv" || loc === "room") items[loc] = f(items[loc]);
   else {

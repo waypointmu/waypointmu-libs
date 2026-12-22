@@ -44,5 +44,11 @@
     "gmcp": [["Core.Ping", {}], ["constructor", {}], ["Room.Info", "nonsense"], ["Char.Vitals", [1]], ["Char.Items.List", {"location": "inv"}], ["Comm.Channel.Text", {"channel": "x"}], ["Room.Players", {}], ["Char.Items.Add", null]],
     "changed": [],
     "expect": {"dialect": "generic", "room": null, "players": [], "items": {"inv": [], "room": [], "containers": {}}}
+  },
+  {
+    "title": "CobraMUSH: players list and an item list with no location",
+    "source": "owner's CobraMUSH game, seen in DevTools",
+    "gmcp": [["Room.Players", [{"fullname": "Nveid", "name": "Nveid"}]], ["Char.Items.List", {"items": [{"id": "5981", "name": "A bar of gold pressed latinum"}, {"id": "4681", "name": "A badge"}]}]],
+    "expect": {"players": [{"name": "Nveid", "fullname": "Nveid"}], "items": {"inv": [{"id": "5981", "name": "A bar of gold pressed latinum", "icon": null, "attrib": ""}, {"id": "4681", "name": "A badge", "icon": null, "attrib": ""}], "room": [], "containers": {}}}
   }
 ]

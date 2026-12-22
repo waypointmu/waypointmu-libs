@@ -1,0 +1,119 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Waypoint Room: an exits bar above the input line and a window with the room and your inventory, from
+// base GMCP Room.Info, Room.Players and Char.Items.*. What the window looks like is widgets/room.layout.xml.
+import * as cairn from "cairn";
+import { createStore, shouldYield, onYieldChange, supportsFor } from "layout-core";
+import { view, bindings, rowText, itemCommand, settingsFrom } from "./view.js";
+import { createBar } from "./bar.js";
+
+const KEY = "room.settings";
+
+export function start(api) {
+  const store = createStore();
+  let settings = settingsFrom(null);
+  let win = null;          // { mine, layout, ex, things, inv, keys }
+  let dismissed = false;
+  let tab = "room";
+  let note = "";
+  let v = null;
+
+  const send = (line) => api.send(line);
+  const bar = createBar({
+    bar: () => (typeof wpmu !== "undefined" && wpmu.ui ? wpmu.ui.bar : undefined),
+    send,
+    log: (level, text) => api.log(level, text),
+  });
+
+  function saveSettings() {
+    Promise.resolve(wpmu.store.kv.set(KEY, settings)).catch((e) => api.log("warn", "settings not saved: " + e));
+  }
+
+  const publish = () => cairn.layout.publish("Room", bindings(v, tab, settings, note));
+
+  // a row of buttons that is rebuilt only when its words change
+  function fillButtons(slot, rows, key, make) {
+    if (win.keys[slot] === key) return;
+    win.keys[slot] = key;
+    const box = win[slot];
+    box.clear();
+    rows.forEach((r, i) => box.add(make(r, i)));
+  }
+
+  function paint() {
+    if (!win) return;
+    const t = bindings(v, tab, settings, note).tab;
+    publish();
+    fillButtons("ex", v ? v.exits : [], JSON.stringify(v ? v.exits.map((x) => [x.id, x.label, x.hint, x.disabled]) : []), (x) => {
+      const b = cairn.Button({ id: "exit:" + x.id, text: x.hint ? x.label + " (" + x.hint + ")" : x.label, role: "chip" + (x.disabled ? " disabled" : "") });
+      b.on("click", () => { if (!x.disabled) tryRun(x.command); });
+      return b;
+    });
+    const itemRow = (r, i) => {
+      const b = cairn.Button({ id: "item:" + i, text: rowText(r), role: "item" });
+      b.on("click", () => tryRun(itemCommand(settings, r.name)));
+      return b;
+    };
+    const rows = (list) => JSON.stringify(list.map((r) => [r.name, r.count])) + "|" + settings.itemCmd;
+    fillButtons("things", v ? v.things : [], rows(v ? v.things : []), itemRow);
+    fillButtons("inv", v ? v.inv : [], rows(v ? v.inv : []), itemRow);
+    for (const [id, name] of [["tabroom", "room"], ["tabinv", "inv"], ["settings", "settings"]]) {
+      const b = win.layout.root.find("room:" + id);
+      if (b) b.set({ state: t === name ? "down" : "up" });
+    }
+  }
+
+  function tryRun(line) {
+    try { send(line); } catch (e) { api.log("warn", "not sent: " + ((e && e.message) || e)); }
+  }
+
+  function open() {
+    cairn.layout.publish("Room", bindings(v, tab, settings, note));
+    const layout = cairn.layout.loadSource({ xml: api.read("widgets/room.layout.xml") });
+    const at = (id) => layout.root.find("room:" + id);
+    win = { layout, ex: at("exits"), things: at("things"), inv: at("inv"), keys: {} };
+    at("tabroom").on("click", () => { tab = "room"; paint(); });
+    at("tabinv").on("click", () => { tab = "inv"; paint(); });
+    at("settings").on("click", () => { tab = tab === "settings" ? "room" : "settings"; note = ""; paint(); });
+    at("bar").on("click", () => { settings = { ...settings, bar: !settings.bar }; saveSettings(); syncBar(); paint(); });
+    const field = (e) => String(e && e.value !== undefined && typeof e.value !== "object" ? e.value : "");
+    at("prefix").on("submit", (e) => { settings = settingsFrom({ ...settings, prefix: field(e).replace(/^\s+/, "") }); saveSettings(); syncBar(); at("prefix").set({ value: "" }); note = "Exit prefix: \"" + settings.prefix + "\""; paint(); });
+    at("itemcmd").on("submit", (e) => { settings = settingsFrom({ ...settings, itemCmd: field(e) }); saveSettings(); at("itemcmd").set({ value: "" }); note = "Item click sends: " + settings.itemCmd + " <item>"; paint(); });
+    const mine = cairn.wm.window({ id: "waypoint-room", title: "Room", role: "room", surface: "dock", dock: "right", size: { w: "26%", h: "45%" } }, layout.root);
+    mine.on("close", () => { if (win && win.mine === mine) { win.layout.dispose?.(); win = null; dismissed = true; } });
+    win.mine = mine;
+    paint();
+  }
+
+  function hide() {
+    const w = win;
+    win = null;
+    if (w) { w.mine.close(); w.layout.dispose?.(); }
+  }
+
+  function syncBar() {
+    bar.sync(v ? v.exits : [], settings.bar);
+  }
+
+  function render() {
+    const m = store.model();
+    v = view(m, settings, (m.status && m.status.name) || "");
+    syncBar();
+    if (!v || dismissed || shouldYield("room")) { if (win) hide(); return; }
+    if (!win) open(); else paint();
+  }
+
+  for (const role of ["room", "items", "players", "status"]) store.on(role, render);
+  onYieldChange("room", render);
+  api.on("connect", () => {
+    dismissed = false;
+    for (const entry of supportsFor()) {
+      try { wpmu.gmcp.supports.add(entry); } catch (e) { break; } // without the permission the game decides
+    }
+  });
+  try {
+    api.on("disconnect", () => { bar.clear(); store.reset(); v = null; if (win) hide(); });
+  } catch (e) { /* no disconnect event: the bar is cleared when the room goes */ }
+  Promise.resolve(wpmu.store.kv.get(KEY)).then((saved) => { settings = settingsFrom(saved); render(); }, () => {});
+  store.start();
+  render();
+}

@@ -1,0 +1,73 @@
+{
+  "format": 1,
+  "size": {
+    "width": 340,
+    "height": 420
+  },
+  "scenes": [
+    {
+      "title": "A room with exits and things",
+      "preview": "client",
+      "with": [
+        "waypoint-chat"
+      ],
+      "gmcp": {
+        "Room.Info": {
+          "name": "Cobranet",
+          "area": "OOC Nexus",
+          "exits": {
+            "n": 1,
+            "e": 2,
+            "out": 3,
+            "Admin's Nexus": 1876
+          }
+        },
+        "Room.Players": [
+          {
+            "fullname": "Nveid",
+            "name": "Nveid"
+          }
+        ],
+        "Char.Items.List": {
+          "items": [
+            {
+              "id": "5981",
+              "name": "A bar of gold pressed latinum"
+            },
+            {
+              "id": "4681",
+              "name": "A badge"
+            },
+            {
+              "id": "4682",
+              "name": "A badge"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "Only a room",
+      "gmcp": {
+        "Room.Info": {
+          "name": "Cobranet",
+          "area": "OOC Nexus",
+          "exits": {
+            "n": 1,
+            "e": 2,
+            "out": 3,
+            "Admin's Nexus": 1876
+          }
+        }
+      }
+    },
+    {
+      "title": "No data"
+    },
+    {
+      "title": "Room and inventory timeline",
+      "file": "sim/room.gmcp.json"
+    }
+  ],
+  "controls": []
+}
