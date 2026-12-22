@@ -2,7 +2,7 @@
   "format": 1,
   "id": "waypointmu/waypoint-chat",
   "kind": "world",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "title": "Waypoint Chat",
   "description": "The game's channels in one window: a tab for each, unread counts, mute, pop-out windows and history, from GMCP Comm.Channel.",
   "scope": "world",
@@ -14,7 +14,8 @@
     "categories": [
       "ui",
       "js"
-    ]
+    ],
+    "waypointmu-client": { "widget": {"id":"chat","name":"Chat","icon":"✉","region":"bottom","when":{"op":"any","items":[{"kind":"oob","values":["Comm.Channel"]},{"kind":"text","regex":true,"values":["^(?:[^ ].{0,40} pages?: |Long distance to [^:]{1,40}: |[^ ].{0,40} tells you[:,] |You (?:paged|tell) [^ ]+|<[A-Za-z][^>]{0,30}> [^ ])"]}]}} }
   },
   "targets": [
     {

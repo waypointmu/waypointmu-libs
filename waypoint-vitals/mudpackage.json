@@ -2,13 +2,16 @@
   "format": 1,
   "id": "waypointmu/waypoint-vitals",
   "kind": "world",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "title": "Waypoint Vitals",
   "description": "Health, mana and moves, character status, your target and your group, drawn from the GMCP an ordinary game sends.",
   "scope": "world",
   "publisher": { "name": "waypointmu" },
   "license": "GPL-3.0-or-later",
-  "attributes": { "categories": ["ui", "js"] },
+  "attributes": {
+    "categories": ["ui", "js"],
+    "waypointmu-client": { "widget": {"id":"vitals","name":"Vitals","icon":"♥","region":"top","when":{"op":"any","items":[{"kind":"game","values":["diku","lp","moo","evennia","cold","coffeemud","ironrealms"]},{"kind":"oob","values":["Char.Vitals","HEALTH"]}]},"never":{"kind":"game","values":["mush"]}} }
+  },
   "targets": [
     { "platform": "waypointmu-client", "versions": "*", "sandbox": "enforced" },
     { "platform": "waypointmu-engine", "versions": "*", "sandbox": "enforced" }

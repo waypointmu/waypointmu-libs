@@ -2,10 +2,14 @@
   "format": 1,
   "id": "waypointmu/waypoint-mapper",
   "kind": "world",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "title": "Waypoint Mapper",
   "description": "An automap for any game that sends room data: a Map window with four views, click-to-walk, speedwalks, notes and Mudlet map import and export.",
   "scope": "world",
+  "attributes": {
+    "categories": ["ui", "js"],
+    "waypointmu-client": { "widget": {"id":"map","name":"Map","icon":"◈","region":"right","when":{"op":"any","items":[{"kind":"game","values":["diku","lp","moo","evennia","cold","coffeemud","ironrealms"]},{"kind":"oob","values":["Room.Info","Room.Map"]}]},"never":{"kind":"game","values":["mush"]}} }
+  },
   "targets": [
     { "platform": "waypointmu-client", "versions": "*", "sandbox": "enforced" },
     { "platform": "waypointmu-engine", "versions": "*", "sandbox": "enforced" }
