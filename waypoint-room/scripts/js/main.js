@@ -2,14 +2,14 @@
 // Waypoint Room: an exits bar above the input line and a window with the room and your inventory, from
 // base GMCP Room.Info, Room.Players and Char.Items.*. What the window looks like is widgets/room.layout.xml.
 import * as cairn from "cairn";
-import { createStore, shouldYield, onYieldChange, supportsFor } from "layout-core";
+import { cairnHost, createStore, shouldYield, onYieldChange, supportsFor } from "layout-core";
 import { view, bindings, rowText, itemCommand, settingsFrom } from "./view.js";
 import { createBar } from "./bar.js";
 
 const KEY = "room.settings";
 
 export function start(api) {
-  const store = createStore();
+  const store = createStore({ host: cairnHost(cairn) });
   let settings = settingsFrom(null);
   let win = null;          // { mine, layout, ex, things, inv, keys }
   let dismissed = false;
@@ -19,13 +19,13 @@ export function start(api) {
 
   const send = (line) => api.send(line);
   const bar = createBar({
-    bar: () => (typeof wpmu !== "undefined" && wpmu.ui ? wpmu.ui.bar : undefined),
+    bar: () => (cairn.client.can("bar") ? cairn.bar : undefined),
     send,
     log: (level, text) => api.log(level, text),
   });
 
   function saveSettings() {
-    Promise.resolve(wpmu.store.kv.set(KEY, settings)).catch((e) => api.log("warn", "settings not saved: " + e));
+    Promise.resolve(cairn.store.set(KEY, settings)).catch((e) => api.log("warn", "settings not saved: " + e));
   }
 
   const publish = () => cairn.layout.publish("Room", bindings(v, tab, settings, note));
@@ -110,13 +110,13 @@ export function start(api) {
   api.on("connect", () => {
     dismissed = false;
     for (const entry of supportsFor()) {
-      try { wpmu.gmcp.supports.add(entry); } catch (e) { break; } // without the permission the game decides
+      try { cairn.gmcp.supports.add(entry); } catch (e) { break; } // without the permission the game decides
     }
   });
   try {
     api.on("disconnect", () => { bar.clear(); store.reset(); v = null; if (win) hide(); });
   } catch (e) { /* no disconnect event: the bar is cleared when the room goes */ }
-  Promise.resolve(wpmu.store.kv.get(KEY)).then((saved) => { settings = settingsFrom(saved); render(); }, () => {});
+  Promise.resolve(cairn.store.get(KEY)).then((saved) => { settings = settingsFrom(saved); render(); }, () => {});
   store.start();
   render();
 }
