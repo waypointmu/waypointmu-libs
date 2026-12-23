@@ -129,6 +129,13 @@ is never chat. A PennMUSH world is asked for its channel list silently on connec
 first by default; Chat settings, "Asking the game", changes it) and again after the player's own join or leave. The learned list, kept per world,
 is then the only set of channels text may attach to. Pages still come from text, since text is the only source of them in such a world.
 
+CobraMUSH worlds are asked for their complete channel list over GMCP once the session is ready (`Comm.Channel.List`, answered like the one sent on connect:
+name, caption and command per channel; allowed by the server after login). This needs the client's `cairn.gmcp.send`; where the host does not offer it
+nothing is sent and a warning is logged (it never falls back to a text command). `Comm.Channel.Format` is left alone, because chat reads
+`Comm.Channel.Text` as lines. Chat settings has "Channel lines only in Chat, not in the main text (CobraMUSH)", off by default: on, it sends
+`Comm.Channel.Redirect true` (the server then sends channel lines only as chat messages for that connection; the setting ends with the connection),
+and turning it off sends `false`.
+
 PennMUSH channel text, from the server source (`src/extchat.c`; CobraMUSH differences noted, patterns in `data/chat-families.json`, family `penn`):
 
 | What | Text | Source |

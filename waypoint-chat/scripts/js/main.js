@@ -13,6 +13,7 @@ import { createTyped, suggestAlias, templateToCommand, commandToTemplate, parseA
 import { parse as parseColours, styled, MODES as COLOUR_MODES } from "./colours.js";
 import { createThreads } from "./threads.js";
 import { createKnowledge, isGameNotice, isBoardLine, textFamilyOf, isCobra, MODES } from "./knowledge.js";
+import { cobraMessages } from "./cobra.js";
 import { createDedupe, pageLine, lastPager } from "./pages.js";
 import { parseTo, addNames, suggest, build, prefill } from "./recipients.js";
 
@@ -36,7 +37,7 @@ export function start(api) {
   let howValue = "", talkOverride = "", pageOverride = "";
   let decor = createDecor(null), colourMode = "keep", addMode = false;
   let sayOn = "", sayOpen = false, toList = [], toSug = [], toBad = new Set(), lastSent = [], thThread = ALL, pickerKind = "channels", matchOpen = false;
-  let family = "", textFamily = "", oobChat = false, probed = new Set(), policySaved = false, autoTimer = null, autoTries = 0, oobData = false, cobra = false, cobraLog = null;                 // the game's family ("mush", "mud" or ""), and whether the game sends chat as OOB
+  let family = "", textFamily = "", oobChat = false, probed = new Set(), policySaved = false, autoTimer = null, autoTries = 0, oobData = false, cobra = false, cobraLog = null, redirect = false, noSendLogged = false, cobraAsked = false, cobraTries = 0;                 // the game's family ("mush", "mud" or ""), and whether the game sends chat as OOB
   let table = { families: {} };
   try { table = JSON.parse(api.read("data/chat-families.json")); } catch (e) { api.log("warn", "chat families not read: " + e); }
   let know = createKnowledge(table, null);   // the baked table and the player's patterns
@@ -122,7 +123,20 @@ export function start(api) {
     ui.saychoices.add(page);
   }
 
-  function saveOpts() { Promise.resolve(cairn.store.set(OPTS_KEY, { colour: colourMode, talk: talkOverride, page: pageOverride, oob: oobData || undefined, ask: policySaved ? probe.policy() : undefined, askChosen: policySaved && probe.policy() === "ask" ? true : undefined, chans: probed.size ? [...probed] : undefined })).catch((e) => api.log("warn", "options not saved: " + e)); }
+  // Sends one GMCP message to the game. The package's cairn.gmcp has `send` only where the host provides it; without it nothing is sent (never a text command in its place).
+  function sendGmcp(name, data) {
+    try {
+      if (typeof cairn.gmcp.send !== "function") { if (!noSendLogged) { noSendLogged = true; api.log("warn", "this client cannot send GMCP (cairn.gmcp.send is missing): " + name + " not sent"); } return false; }
+      if (data === undefined) cairn.gmcp.send(name); else cairn.gmcp.send(name, data);
+      return true;
+    } catch (e) { api.log("warn", "GMCP " + name + " not sent: " + e); return false; }
+  }
+  // a CobraMUSH world: ask for the complete channel list (the answer arrives like the one sent on connect), and apply the opt-in redirect
+  function cobraHello(change = false) {
+    for (const m of cobraMessages({ cobra, redirect, change })) sendGmcp(m.name, m.data);
+  }
+
+  function saveOpts() { Promise.resolve(cairn.store.set(OPTS_KEY, { colour: colourMode, talk: talkOverride, page: pageOverride, oob: oobData || undefined, redirect: redirect || undefined, ask: policySaved ? probe.policy() : undefined, askChosen: policySaved && probe.policy() === "ask" ? true : undefined, chans: probed.size ? [...probed] : undefined })).catch((e) => api.log("warn", "options not saved: " + e)); }
 
   function saveStrip() {
     if (stripSaver !== null) return;
@@ -803,6 +817,7 @@ export function start(api) {
         ...(f.listCommand ? [{ id: "list", kind: "button", label: "Run " + f.listCommand + " to learn the aliases" }] : []),
         { id: "s4", kind: "section", label: "Asking the game" },
         { id: "ask", kind: "choice", label: "Let chat ask the game for channel information", value: probe.policy(), options: [{ value: "ask", label: "Ask me first" }, { value: "always", label: "Always" }, { value: "never", label: "Never" }], hint: "Read-only commands only; the answers are kept out of the main text. " + probe.note() },
+        { id: "redirect", kind: "choice", label: "Channel lines only in Chat, not in the main text (CobraMUSH)", value: redirect ? "on" : "off", options: [{ value: "off", label: "Off: lines also stay in the main text" }, { value: "on", label: "On: only Chat shows them" }], hint: "Asks the game to send channel lines only as chat messages for this connection. It ends with the connection; turning it off here sends the reverse." },
         { id: "pch", kind: "button", label: "Refresh channels (joined and visible)" },
         { id: "pwho", kind: "button", label: "Refresh player names (for page suggestions)" },
         { id: "s2", kind: "section", label: "Recognising chat in text" },
@@ -851,6 +866,7 @@ export function start(api) {
         if (ch) chat.setOwn(ch.name, alias);
       }
       if (v.ask) { if (v.ask !== probe.policy()) policySaved = true; probe.setPolicy(v.ask); }
+      if (v.redirect === "on" || v.redirect === "off") { const on = v.redirect === "on"; if (on !== redirect) { redirect = on; if (cobra) cobraHello(true); } }
       if (MODES.includes(v.mode)) know.setMode(v.mode);
       if (COLOUR_MODES.includes(v.colour)) colourMode = v.colour;
       applyFamily(); save(); saveKnow(); saveOpts(); syncText(); paintTabs(); fill();
@@ -907,7 +923,10 @@ export function start(api) {
     dismissed = false;
     learnKind();
     detectOob();
-    autoTries = 0; scheduleAuto(4000);   // by then the game type and any OOB chat have settled
+    autoTries = 0; scheduleAuto(4000);
+    cobraTries = 0; cobraAsked = false;
+    const ask = () => { if (cobraAsked) return; if (cobra) { cobraAsked = true; cobraHello(); } else if (cobraTries++ < 3) cairn.timer.after(3000, ask); };   // once, when the session is ready and the type is known
+    cairn.timer.after(2000, ask);   // by then the game type and any OOB chat have settled
     for (const entry of supportsFor()) {
       try { cairn.gmcp.supports.add(entry); } catch (e) { break; } // without the permission the game decides
     }
@@ -920,7 +939,7 @@ export function start(api) {
     (e) => api.log("warn", "text matching not available: " + e));
 
   got(DECOR_KEY).then((saved) => { decor = createDecor(saved); fill(); }, () => {});
-  got(OPTS_KEY).then((saved) => { if (saved && COLOUR_MODES.includes(saved.colour)) colourMode = saved.colour; if (saved) { const sp = startPolicy(textFamily, family, saved); probe.setPolicy(sp.policy); policySaved = sp.chosen; if (saved.ask === "ask" && saved.askChosen === true) policySaved = true; } if (saved && Array.isArray(saved.chans)) probed = new Set(saved.chans.filter((n) => typeof n === "string" && n)); if (saved && typeof saved.talk === "string") talkOverride = saved.talk; if (saved && typeof saved.page === "string") pageOverride = saved.page; if (saved && saved.oob === true) { oobData = true; if (!oobChat) { oobChat = true; syncText(); } } applyFamily(); fill(); }, () => {});
+  got(OPTS_KEY).then((saved) => { if (saved && COLOUR_MODES.includes(saved.colour)) colourMode = saved.colour; if (saved) { const sp = startPolicy(textFamily, family, saved); probe.setPolicy(sp.policy); policySaved = sp.chosen; if (saved.ask === "ask" && saved.askChosen === true) policySaved = true; } if (saved && saved.redirect === true) redirect = true; if (saved && Array.isArray(saved.chans)) probed = new Set(saved.chans.filter((n) => typeof n === "string" && n)); if (saved && typeof saved.talk === "string") talkOverride = saved.talk; if (saved && typeof saved.page === "string") pageOverride = saved.page; if (saved && saved.oob === true) { oobData = true; if (!oobChat) { oobChat = true; syncText(); } } applyFamily(); fill(); }, () => {});
   got(STRIP_KEY).then((saved) => { strip.restore(saved); if (ui) { ui.tabKey = ""; paintTabs(); fill(); } }, () => {});
   got(THREADS_KEY).then((saved) => { th.restore(saved); if (saved && saved.strip) tstrip.restore(saved.strip); if (ui) { ui.thKey = ""; paintTabs(); fill(); } }, () => {});
 
