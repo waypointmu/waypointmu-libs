@@ -20,3 +20,5 @@ export type { Yielder } from "./yield.ts";
 export type { Host } from "./host.ts";
 export { cairnHost } from "./cairnhost.ts";
 export type { CairnLike } from "./cairnhost.ts";
+export { WIDGET_KINDS, WidgetSpecError, dataName, layoutId, safeId, widgetDoc, widgetXml, windowId } from "./widgets.ts";
+export type { BarSpec, ColumnSpec, ItemSpec, WidgetKind, WidgetSpec } from "./widgets.ts";
