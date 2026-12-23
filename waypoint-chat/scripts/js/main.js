@@ -53,6 +53,7 @@ export function start(api) {
 
   function save() {
     dirty = true;
+    if (forgotten && chat.size() === 0) return;
     if (!loaded || saver !== null) return; // nothing is written over history that is still loading
     saver = cairn.timer.after(800, () => {
       saver = null; dirty = false;
@@ -918,6 +919,20 @@ export function start(api) {
     if (a && item.c && item.c !== DM && chat.setAlias(item.c, a)) { save(); paintTabs(); fill(); }
   }
 
+  // The player closed the world (its tab): the history of that session goes, in memory and in the store, and nothing
+  // restored or saved afterwards brings it back. A /dc, a /restart or a reconnect does not raise this.
+  let forgotten = false;
+  api.on("forget", () => {
+    forgotten = true;
+    if (saver !== null) { try { cairn.timer.cancel(saver); } catch (e) { /* ignore */ } saver = null; }
+    dirty = false;
+    chat.forget(); th.reset(); thThread = ALL; probed = new Set();
+    tstrip.forget(tstrip.tabs().concat(tstrip.favourites()));
+    const drop = () => { for (const k of [KEY, THREADS_KEY]) Promise.resolve(cairn.store.delete(k)).catch((e) => api.log("warn", "history not forgotten: " + e)); };
+    drop(); Promise.allSettled(loading).then(drop);   // again once the stores still loading are in, so a late read cannot bring it back
+    if (ui) { ui.tabKey = ""; ui.thKey = ""; paintTabs(); fill(); }
+  });
+
   onYieldChange("chat", render);
   api.on("connect", () => {
     dismissed = false;
@@ -941,10 +956,10 @@ export function start(api) {
   got(DECOR_KEY).then((saved) => { decor = createDecor(saved); fill(); }, () => {});
   got(OPTS_KEY).then((saved) => { if (saved && COLOUR_MODES.includes(saved.colour)) colourMode = saved.colour; if (saved) { const sp = startPolicy(textFamily, family, saved); probe.setPolicy(sp.policy); policySaved = sp.chosen; if (saved.ask === "ask" && saved.askChosen === true) policySaved = true; } if (saved && saved.redirect === true) redirect = true; if (saved && Array.isArray(saved.chans)) probed = new Set(saved.chans.filter((n) => typeof n === "string" && n)); if (saved && typeof saved.talk === "string") talkOverride = saved.talk; if (saved && typeof saved.page === "string") pageOverride = saved.page; if (saved && saved.oob === true) { oobData = true; if (!oobChat) { oobChat = true; syncText(); } } applyFamily(); fill(); }, () => {});
   got(STRIP_KEY).then((saved) => { strip.restore(saved); if (ui) { ui.tabKey = ""; paintTabs(); fill(); } }, () => {});
-  got(THREADS_KEY).then((saved) => { th.restore(saved); if (saved && saved.strip) tstrip.restore(saved.strip); if (ui) { ui.thKey = ""; paintTabs(); fill(); } }, () => {});
+  got(THREADS_KEY).then((saved) => { if (forgotten) return; th.restore(saved); if (saved && saved.strip) tstrip.restore(saved.strip); if (ui) { ui.thKey = ""; paintTabs(); fill(); } }, () => {});
 
   got(KEY).then((saved) => {
-    chat.restore(saved, Date.now());
+    if (!forgotten) chat.restore(saved, Date.now());
     // first run with history: the direct messages, then the channels with the most messages
     if (!strip.hasState()) strip.seed(chat.counts());
     loaded = true;

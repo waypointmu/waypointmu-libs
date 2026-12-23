@@ -172,6 +172,14 @@ export function createChat(cap = 1000) {
       return out.reverse();
     },
     size: () => items.length,
+    /**
+     * The world was closed: its history goes (lines, channels learned from them, unread counts, what text guessed).
+     * What the player set (own commands, mutes, hidden channels) stays; it is theirs, not the session's.
+     */
+    forget() {
+      items = []; channels.clear(); origins.clear(); commands.clear(); aliases.clear(); unread.clear();
+      replay = new Map(); replayUntil = 0; selected = ALL;
+    },
     save: () => ({ v: 1, items, channels: [...channels], origins: [...origins], commands: [...commands], own: [...own], muted: [...muted], hidden: [...hidden], aliases: [...aliases] }),
     /** Puts saved history before what has arrived since the start. */
     restore(saved, now = 0, window = 1500) {

@@ -10,7 +10,7 @@ A world package in JavaScript: the game's channels in one window, from GMCP `Com
 - **Hide from main text** hides a game line only when it is exactly the text of a message that arrived over GMCP on that
   channel in the last two seconds, once per message. Anything else is shown, including a line that arrives before its
   GMCP message or that the game words differently.
-- History (the newest 1,000 messages), mutes and hidden channels are kept per world in `wpmu.store.kv`.
+- History (the newest 1,000 messages), mutes and hidden channels are kept per world in `wpmu.store.kv`. History is that of one session of the world: a disconnect, `/restart` or reconnect keeps it, but closing the world's tab (X) raises the engine's `forget` event (`api.on("forget")`, docs/guide/abi/events-and-triggers.md) and the window drops its lines, channels learned from them, unread counts and threads, in memory and in the store, so a world opened again starts empty. Mutes, hidden channels and the commands you set stay. Needs an engine that raises `forget`; an older one never does.
 - Colour: the message text is stored and matched plain, and its colour codes (a real ESC, or the characters one can arrive as,
   such as U+FFFD or U+241B) are kept as `runs` on the messages-log row: `{ text, fg?, bg?, bold?, ... }[]` that join to the
   row's `text`. Only messages that have colour keep runs (at most 32 pieces, 600 characters). A client that does not
