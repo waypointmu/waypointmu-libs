@@ -7,6 +7,13 @@
 export const BEGIN = "WPMUBEGIN", END = "WPMUEND", SOFT = "WPMUPROBE";
 export const TIMEOUT = 3000, GAP = 5000, PER_HOUR = 20, MAX_LINES = 200;
 export const POLICIES = ["ask", "always", "never"];
+/**
+ * Whether chat asks the game for its channel list by itself on connect, and the consent a world starts with: one entry per
+ * game family (penn/cobra/tinymush are "mush" here, as in the data file). "ask" is the present default for all of them;
+ * flipping a family to "always" is this one-line change. A policy the player saved for a world always wins.
+ */
+export const DEFAULT_CONSENT = { mush: "ask", mux: "ask", rhost: "ask" };
+export const AUTO_FAMILIES = Object.keys(DEFAULT_CONSENT);
 export const KINDS = ["channels", "visible", "aliases", "who", "title", "version"];
 
 const strip = (s) => String(s).replace(/[\r\n]+$/, "").replace(/\s+$/, "");
@@ -144,4 +151,20 @@ export function joinLeave(fam, op, channel, alias = "") {
   if (!tpl) return null;
   if (tpl.includes("{alias}") && !alias) return { needsAlias: true };
   return { line: tpl.split("{channel}").join(channel).split("{alias}").join(alias) };
+}
+
+/** Whether to ask for the channel list on connect: { run, ask? } or { run: false, reason }. Never in an OOB world, never for a family without the query. */
+export function autoChannels(probe, table, family, { oob = false, now = 0 } = {}) {
+  if (oob) return { run: false, reason: "the game sends its chat itself" };
+  if (!AUTO_FAMILIES.includes(family)) return { run: false, reason: "no channel list query for this game" };
+  const c = probe.can(table, family, "channels", now);
+  return c.ok ? { run: true, ask: c.ask } : { run: false, reason: c.reason };
+}
+
+/** The channel names a parsed channels answer holds (a list, or for TinyMUX the channels it has aliases for), or null when it holds none. */
+export function channelNames(res) {
+  if (!res || res.error) return null;
+  const names = res.channels ? res.channels.map((c) => c.name) : res.aliases ? res.aliases.map((a) => a.channel) : [];
+  const out = [...new Set(names.map((n) => String(n).trim()).filter(Boolean))];
+  return out.length ? out : null;
 }

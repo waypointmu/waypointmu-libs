@@ -115,6 +115,13 @@ thread, to start a group); a person's thread is fixed to them. Say on lists real
 
 The game's own announcements (`GAME: ... has connected`, shutdown and reboot notices) are never channel chat or pages: they stay in the main output. On CobraMUSH-family worlds a plain `Word: text` line is not a channel line (channels are `<Channel> ...` or `[Channel] ...`); the colon form is kept only for the mud family.
 
+### Channel text styles, and learning the channel list
+
+Channel text is read per codebase: PennMUSH and CobraMUSH use only `<Channel> ...`; TinyMUSH, TinyMUX and RhostMUSH the `[Channel] ...` forms; an unknown MUSH
+type reads the angle form plus bracketed `says` lines. A world that sends chat OOB (Comm.Channel) never gets channels from text, and what text guessed
+before the first OOB message is dropped. A world without OOB chat asks the game for its channel list on connect (within the Asking-the-game consent; Ask
+me first by default) and again after a join or leave; that list, kept per world, is then the only set of channels text may attach to.
+
 ### How to talk on channels, and asking the game (0.2.12)
 
 Enter always sends. A channel's talk command is, in order: what the player set, what the game's OOB list says, an alias learned from a

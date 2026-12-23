@@ -133,12 +133,13 @@ export function createChat(cap = 1000) {
      * nothing confirms. A channel is confirmed by OOB origin, by `confirm` (names the game just declared) or by a
      * setting the player made (own command, mute, hidden). Returns the removed channel names.
      */
-    purgeText({ all = false, confirm = [] } = {}) {
+    purgeText({ all = false, confirm = [], only = false, pages = false } = {}) {
       const sure = new Set(confirm);
-      const ok = (n) => n === "tell" || origins.get(n) === "o" || sure.has(n) || own.has(n) || muted.has(n) || hidden.has(n);
+      // only: the names in `confirm` are the authority (a learned channel list), whatever origin the others had; pages: text pages stay
+      const ok = (n) => n === "tell" || (!only && origins.get(n) === "o") || sure.has(n) || own.has(n) || muted.has(n) || hidden.has(n);
       const gone = [...channels.keys()].filter((n) => !ok(n));
       const dead = new Set(gone);
-      items = items.filter((it) => !(it.s === "t" && (all || it.c === "tell" || dead.has(it.c))) && !dead.has(it.c));
+      items = items.filter((it) => !(it.s === "t" && (all || (it.c === "tell" && !pages) || dead.has(it.c))) && !dead.has(it.c));
       for (const n of gone) {
         channels.delete(n); origins.delete(n); commands.delete(n); aliases.delete(n); unread.delete(n);
         if (selected === n) selected = ALL;

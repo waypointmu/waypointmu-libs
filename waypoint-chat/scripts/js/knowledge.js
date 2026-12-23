@@ -134,7 +134,7 @@ export function createKnowledge(table, saved) {
   /** The mode that applies: `oob` says whether the game already sends its chat (OOB). */
   const effective = (oob) => (mode === "auto" ? (oob ? "mine" : "standard") : mode);
 
-  function run(line, { family = "", known = new Set(), oob = false, now = 0 } = {}, trace = null, force = null) {
+  function run(line, { family = "", known = new Set(), oob = false, strict = false, now = 0 } = {}, trace = null, force = null) {
     const eff = force || effective(oob);
     if (eff === "off") return null;
     const text = plain(line);
@@ -153,6 +153,8 @@ export function createKnowledge(table, saved) {
       const g = m.groups || {};
       // an OOB world: text may only attach to a channel the OOB data already made; it never creates a channel, speaker or page
       if (oob && !force && (p.kind !== "channel" || !knownLc.has(String(g.channel || "").trim().toLowerCase()))) continue;
+      // a world whose channel list was learned (probed) is just as strict about channels; its pages still come from text
+      if (strict && !oob && !force && p.kind === "channel" && !knownLc.has(String(g.channel || "").trim().toLowerCase())) continue;
       if (p.known && !knownLc.has(String(g.channel || "").trim().toLowerCase())) continue;
       const out = { kind: p.kind, by: p.id, source: p.source, line: text };
       for (const k of ENTITY_KEYS) if (g[k] !== undefined && g[k] !== "") out[k] = String(g[k]).trim();

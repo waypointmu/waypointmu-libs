@@ -8,7 +8,7 @@ import { bindings, hueOf } from "./view.js";
 import { createStrip, pick, ago, DM, sayChoices, sayDefault } from "./strip.js";
 import { createDecor } from "./decor.js";
 import { createCapture } from "./capture.js";
-import { createProbe, parseProbe, joinable, joinLeave, GAP as PROBE_GAP } from "./probe.js";
+import { createProbe, parseProbe, joinable, joinLeave, autoChannels, channelNames, DEFAULT_CONSENT, GAP as PROBE_GAP } from "./probe.js";
 import { createTyped, suggestAlias, templateToCommand, commandToTemplate, parseAliasLines, aliasLines, parseListLine, defaultCommand } from "./talk.js";
 import { parse as parseColours, styled, MODES as COLOUR_MODES } from "./colours.js";
 import { createThreads } from "./threads.js";
@@ -36,7 +36,7 @@ export function start(api) {
   let howValue = "", talkOverride = "", pageOverride = "";
   let decor = createDecor(null), colourMode = "keep", addMode = false;
   let sayOn = "", sayOpen = false, toList = [], toSug = [], toBad = new Set(), lastSent = [], thThread = ALL, pickerKind = "channels", matchOpen = false;
-  let family = "", textFamily = "", oobChat = false;                 // the game's family ("mush", "mud" or ""), and whether the game sends chat as OOB
+  let family = "", textFamily = "", oobChat = false, probed = new Set(), policySaved = false, autoTimer = null, autoTries = 0;                 // the game's family ("mush", "mud" or ""), and whether the game sends chat as OOB
   let table = { families: {} };
   try { table = JSON.parse(api.read("data/chat-families.json")); } catch (e) { api.log("warn", "chat families not read: " + e); }
   let know = createKnowledge(table, null);   // the baked table and the player's patterns
@@ -119,7 +119,7 @@ export function start(api) {
     ui.saychoices.add(page);
   }
 
-  function saveOpts() { Promise.resolve(cairn.store.set(OPTS_KEY, { colour: colourMode, talk: talkOverride, page: pageOverride, ask: probe.policy(), oob: oobChat || undefined })).catch((e) => api.log("warn", "options not saved: " + e)); }
+  function saveOpts() { Promise.resolve(cairn.store.set(OPTS_KEY, { colour: colourMode, talk: talkOverride, page: pageOverride, ask: probe.policy(), oob: oobChat || undefined, chans: probed.size ? [...probed] : undefined })).catch((e) => api.log("warn", "options not saved: " + e)); }
 
   function saveStrip() {
     if (stripSaver !== null) return;
@@ -383,7 +383,7 @@ export function start(api) {
     find("pat").on("submit", (e) => {
       const t = field(e);
       const say = (note) => { if (note) problems.set("tell", note); else problems.delete("tell"); };
-      const ctxl = () => ({ family: textFamily, known: knownChannels(), oob: oobChat });
+      const ctxl = () => ({ family: textFamily, known: knownChannels(), oob: oobChat, strict: probed.size > 0 });
       const m = /^(channel|chan|in|out|note)\s+(.+)$/s.exec(t), n = /^(remove|on|off|up|down)\s+(\d+)$/.exec(t);
       let note = "", clear = true;
       if (m) {
@@ -474,7 +474,7 @@ export function start(api) {
       for (const line of probe.start(table, family, kind, Date.now(), opts)) { try { api.send(line); } catch (e) { api.log("warn", "probe not sent: " + e); probe.cancel(); return; } }
       syncText();
       if (probeTimer === null) {
-        const tick = () => { probeTimer = null; if (probe.expire(Date.now())) { syncText(); fill(); } if (probe.busy()) probeTimer = cairn.timer.after(500, tick); else syncText(); };
+        const tick = () => { probeTimer = null; if (probe.expire(Date.now())) { problems.set(chat.selected, "The game did not answer the channel question; channels are read by strict text rules."); syncText(); fill(); } if (probe.busy()) probeTimer = cairn.timer.after(500, tick); else syncText(); };
         probeTimer = cairn.timer.after(500, tick);
       }
     };
@@ -502,6 +502,29 @@ export function start(api) {
     if (joinedList) joinedList = joinedList.filter((c) => c.name !== name);
     fill();
   }
+  // The game's own channel list (probed) is the authority for a world without OOB chat, as OOB data is elsewhere: text may only
+  // attach to these channels, and the channels text guessed earlier are dropped. Kept per world so the next connect is strict at once.
+  function learnChannelList(names) {
+    if (!names || oobChat) return;
+    probed = new Set(names);
+    for (const n of names) chat.channel(n, "", "o");
+    const before = chat.size(), gone = chat.purgeText({ confirm: names, only: true, pages: true });
+    decor.forget(gone); strip.forget(gone);
+    saveOpts(); saveStrip(); save(); syncText();
+    if (gone.length || chat.size() !== before) { if (ui) ui.pickKey = ""; paintTabs(); fill(); }
+  }
+  // Ask for the channel list on connect, and again (rate limited, within the player's consent) after a join or leave.
+  function scheduleAuto(ms) {
+    if (autoTimer !== null) return;
+    autoTimer = cairn.timer.after(ms, () => {
+      autoTimer = null;
+      if (oobChat) return;
+      if (!family && autoTries++ < 3) { scheduleAuto(3000); return; }   // the game type is not settled yet
+      const a = autoChannels(probe, table, family, { oob: oobChat, now: Date.now() });
+      if (!a.run) { if (probe.policy() === "never") { problems.set(chat.selected, "Chat is not allowed to ask the game for its channels; they are read by strict text rules (Chat settings, Asking the game)."); fill(); } return; }
+      askGame("channels");
+    });
+  }
   function onProbeDone(done) {
     const res = parseProbe(table, family, done.kind, done.lines, !!done.soft);
     if (!res || done.error || (res && res.error)) {
@@ -510,7 +533,8 @@ export function start(api) {
       if (done.soft && spec && spec.command) cairn.timer.after(PROBE_GAP + 100, () => { if (probe.can(table, family, done.kind, Date.now()).ok) { for (const line of probe.start(table, family, done.kind, Date.now(), { command: true })) { try { api.send(line); } catch (e) { probe.cancel(); return; } } syncText(); } });
       return;
     }
-    if (res.channels && done.kind === "channels") { joinedList = res.channels; for (const c of res.channels) chat.channel(c.name, c.name); }
+    if (res.channels && done.kind === "channels") { joinedList = res.channels; for (const c of res.channels) chat.channel(c.name, c.name, "o"); }
+    if (done.kind === "channels") learnChannelList(channelNames(res));
     if (res.channels && done.kind === "visible") { visibleList = res.channels; }
     if (res.aliases) for (const a of res.aliases) { const ch = chat.channels().find((c) => c.name.toLowerCase() === a.channel.toLowerCase()); if (ch && a.alias) chat.setAlias(ch.name, a.alias); }
     if (res.names) knownNames = res.names;
@@ -566,13 +590,14 @@ export function start(api) {
       if (ch && ans.alias && chat.setAlias(ch.name, ans.alias)) save();
       return;
     }
+    if (/ has (?:joined|left) this channel\.?\s*$/.test(parseColours(raw).plain)) scheduleAuto(1500);   // the channel list may have changed
     if (isBoardLine(raw)) return;   // the CNET bulletin board is game output, never chat
     if (learnFromList(parseColours(raw).plain)) return;
-    let got = know.classify(raw, { family: textFamily, known: knownChannels(), oob: oobChat, now });
+    let got = know.classify(raw, { family: textFamily, known: knownChannels(), oob: oobChat, strict: probed.size > 0, now });
     if (!got && know.wants(oobChat) && !isGameNotice(raw)) {
       // a channel whose decoration was learned from its OOB lines is recognised by it, whatever the table says
       const seen = decor.match(raw);
-      if (seen && (!oobChat || knownChannels().has(seen.channel))) { const text0 = parseColours(raw).plain.replace(/[\r\n]+$/, ""); got = { kind: "channel", channel: seen.channel, sender: (/^(\S+)/.exec(seen.rest) || [])[1] || "", text: seen.rest, line: text0, by: "learned", source: "learned" }; }
+      if (seen && ((!oobChat && !probed.size) || knownChannels().has(seen.channel))) { const text0 = parseColours(raw).plain.replace(/[\r\n]+$/, ""); got = { kind: "channel", channel: seen.channel, sender: (/^(\S+)/.exec(seen.rest) || [])[1] || "", text: seen.rest, line: text0, by: "learned", source: "learned" }; }
     }
     if (!got) return;
     const text = got.line;
@@ -811,6 +836,7 @@ export function start(api) {
   // the world's chat settings win; else the family's: "@chat <channel>=" on PennMUSH/CobraMUSH/TinyMUSH, aliases on TinyMUX/Rhost, "tell <name>" on MUDs
   function applyFamily() {
     const f = fam();
+    if (!policySaved && DEFAULT_CONSENT[family]) probe.setPolicy(DEFAULT_CONSENT[family]);   // the family's starting consent; a saved choice wins
     chat.setDm(pageOverride ? templateToCommand(pageOverride) : f.dmCommand || (f.page ? templateToCommand(f.page) : ""));
     chat.setChannelDefault(talkOverride ? templateToCommand(talkOverride) : defaultCommand(f));
   }
@@ -839,7 +865,7 @@ export function start(api) {
   }
 
   // what the player types: "+pub hello", then a Public line carrying "hello", makes "+pub" the channel's alias (a suggestion they can edit)
-  try { cairn.game.on("input", (t) => { typed.typed(String(t), Date.now()); }); } catch (e) { /* no input hook: aliases come from Chat settings and comlist */ }
+  try { cairn.game.on("input", (t) => { typed.typed(String(t), Date.now()); if (/^\s*(?:@chan(?:nel)?\/(?:on|off|join|leave|add|del\w*|remove|gag|ungag)|@chat\/\w+|addcom\b|delcom\b|\+channel\s+[+-])/i.test(String(t))) scheduleAuto(2500); }); } catch (e) { /* no input hook: aliases come from Chat settings and comlist */ }
   function learnAlias(item, now) {
     const a = typed.match(item.x, now);
     if (a && item.c && item.c !== DM && chat.setAlias(item.c, a)) { save(); paintTabs(); fill(); }
@@ -850,6 +876,7 @@ export function start(api) {
     dismissed = false;
     learnKind();
     detectOob();
+    autoTries = 0; scheduleAuto(4000);   // by then the game type and any OOB chat have settled
     for (const entry of supportsFor()) {
       try { cairn.gmcp.supports.add(entry); } catch (e) { break; } // without the permission the game decides
     }
@@ -862,7 +889,7 @@ export function start(api) {
     (e) => api.log("warn", "text matching not available: " + e));
 
   got(DECOR_KEY).then((saved) => { decor = createDecor(saved); fill(); }, () => {});
-  got(OPTS_KEY).then((saved) => { if (saved && COLOUR_MODES.includes(saved.colour)) colourMode = saved.colour; if (saved && typeof saved.ask === "string") probe.setPolicy(saved.ask); if (saved && typeof saved.talk === "string") talkOverride = saved.talk; if (saved && typeof saved.page === "string") pageOverride = saved.page; if (saved && saved.oob === true && !oobChat) { oobChat = true; syncText(); } applyFamily(); fill(); }, () => {});
+  got(OPTS_KEY).then((saved) => { if (saved && COLOUR_MODES.includes(saved.colour)) colourMode = saved.colour; if (saved && typeof saved.ask === "string") { probe.setPolicy(saved.ask); policySaved = true; } if (saved && Array.isArray(saved.chans)) probed = new Set(saved.chans.filter((n) => typeof n === "string" && n)); if (saved && typeof saved.talk === "string") talkOverride = saved.talk; if (saved && typeof saved.page === "string") pageOverride = saved.page; if (saved && saved.oob === true && !oobChat) { oobChat = true; syncText(); } applyFamily(); fill(); }, () => {});
   got(STRIP_KEY).then((saved) => { strip.restore(saved); if (ui) { ui.tabKey = ""; paintTabs(); fill(); } }, () => {});
   got(THREADS_KEY).then((saved) => { th.restore(saved); if (saved && saved.strip) tstrip.restore(saved.strip); if (ui) { ui.thKey = ""; paintTabs(); fill(); } }, () => {});
 
