@@ -164,7 +164,7 @@ test("colour: rows carry runs that add up to the row's text", () => {
   let it = intake("\x1b[1;34m(\x1b[36mPublic\x1b[0m) Casey has connected.");
   c.add(it);
   let row = bindings(c, "Public", { tabbed: true }).rows[0];
-  assert.equal(row.text, it.x);
+  assert.equal(row.text, "Casey has connected.");          // the channel's own tab does not repeat the channel
   assert.equal(join(row.runs), row.text);
   it = intake("\x1b[1mBram\x1b[0m says, \x1b[32m\"hi\"\x1b[0m", 2, "Public", "Bram");
   c.add(it);

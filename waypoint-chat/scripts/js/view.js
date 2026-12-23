@@ -40,7 +40,7 @@ export function dropPrefix(out, it, names) {
   }
 }
 
-export function row(chat, tab, it) {
+export function row(chat, tab, it, showAll = false) {
   const [before, who, after] = parts(it);
   const out = { time: clock(it.t), before, who, text: after };
   if (it.un) out.unparsed = true;
@@ -52,8 +52,10 @@ export function row(chat, tab, it) {
     if (runs) out.runs = runs;
   }
   if (who) out.whoHue = speakerHue(it.f);
-  if (tab === ALL) {
-    out.tag = chat.caption(it.c); out.tagHue = hueOf(chat, it.c);
+  if (tab === ALL) { out.tag = chat.caption(it.c); out.tagHue = hueOf(chat, it.c); }
+  // the decoration is the channel's name in the game's dress: hidden wherever the channel is already named (the badge in All, the
+  // tab itself in a channel's tab); the speaker's title stays as its own part. "Prefix: show everything" shows the line as sent.
+  if (!showAll && (tab === ALL || chat.items(tab).length >= 0)) {
     if (it.dp !== undefined && !it.un) {
       // the learned decoration and the speaker's title were measured when the line came: the badge is the decoration, the title is its own part
       const start = it.dp + (it.tl || 0), from = it.f && it.x.startsWith(it.f, start) ? start + it.f.length : start;
@@ -61,7 +63,7 @@ export function row(chat, tab, it) {
       if (it.ti) out.title = it.ti;
       if (it.r) { const r = runsFrom(it.r, from); if (r) out.runs = r; else delete out.runs; } else delete out.runs;
       if (!out.who) { out.text = it.x.slice(it.dp); if (it.r) { const r = runsFrom(it.r, it.dp); if (r) out.runs = r; } }
-    } else if (!it.un) dropPrefix(out, it, [out.tag, it.c]);
+    } else if (!it.un) dropPrefix(out, it, [chat.caption(it.c), it.c]);
   }
   return out;
 }
@@ -70,7 +72,7 @@ const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MONTHS = ["Jan",
 export function dayOf(ms) { const d = new Date(ms); return DAYS[d.getDay()] + " " + d.getDate() + " " + MONTHS[d.getMonth()]; }
 
 /** The rows of a tab; with no messages yet, one line that says so and what to do. */
-function rowsOf(chat, tab, command, only) {
+function rowsOf(chat, tab, command, only, showAll) {
   const items = only ? chat.items(tab).filter(only) : chat.items(tab);
   if (items.length) {
     // a line that says the day when it changes, so a long history reads as days
@@ -80,7 +82,7 @@ function rowsOf(chat, tab, command, only) {
       const d = dayOf(it.t);
       if (day && d !== day) out.push({ time: "", before: "", who: "", text: "—— " + d + " ——" });
       day = d;
-      out.push(row(chat, tab, it));
+      out.push(row(chat, tab, it, showAll));
     }
     return out;
   }
@@ -109,7 +111,7 @@ export function bindings(chat, tab, { tabbed = false, popped = false, problem = 
     picker: { open: tabbed && picker, closed: !(tabbed && picker), none: false },
     fav: strip && strip.isFav(tab) ? "Remove from favourites" : "Make a favourite",
     tabsize: strip ? "Tabs shown: " + strip.size + " (change)" : "",
-    rows: rowsOf(chat, tab, command, only),
+    rows: rowsOf(chat, tab, command, only, display === "all"),
     mute: one && chat.muted(tab) ? "Unmute" : "Mute",
     popout: one && popped ? "Close its window" : "Own window",
     hide: one && chat.hidden(tab) ? "Show in main text" : "Hide from main text",

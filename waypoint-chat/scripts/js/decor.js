@@ -72,7 +72,7 @@ export function createDecor(saved) {
   const override = new Map();  // channel -> { mode: auto|all|custom, prefix }
   const st = (c) => { let s = chan.get(c); if (!s) { s = { win: [], ansi: "", noTalker: [], shared: new Map() }; chan.set(c, s); if (chan.size > MAX_CHANNELS) chan.delete(chan.keys().next().value); } return s; };
 
-  if (saved && saved.v === 1) {
+  if (saved && saved.v === 2) {   // 1 baked a title into the decoration of a one-speaker channel: relearned
     for (const [c, d] of (Array.isArray(saved.channels) ? saved.channels : []).slice(0, MAX_CHANNELS)) {
       if (typeof c === "string" && d && Array.isArray(d.win)) chan.set(c, { win: d.win.filter((w) => typeof w === "string" && w.length <= 80).slice(-WINDOW), ansi: typeof d.ansi === "string" ? d.ansi.slice(0, 240) : "", noTalker: [], shared: new Map() });
     }
@@ -134,7 +134,10 @@ export function createDecor(saved) {
             if (who.size >= 3) { deco = pre.trim(); dl = pre.length; }
             else { deco = pre.slice(0, last.start).trim(); dl = last.start; ti = last.inner; tl = pre.length - last.start; }
           }
-          else if (pre.trim()) { deco = pre.trim(); dl = pre.length; }
+          else if (g.length === 1 && g[0].end < pre.trimEnd().length) {
+            // one bracket group, then more words before the name: the group is the decoration, the words are the speaker's title
+            deco = g[0].text; dl = g[0].end; ti = pre.slice(g[0].end).trim(); tl = pre.length - g[0].end;
+          } else if (pre.trim()) { deco = pre.trim(); dl = pre.length; }
         }
         if (ti) titles.set(channel + "\t" + talker, ti);
         else if (talker && titles.has(channel + "\t" + talker) && m >= 0) titles.delete(channel + "\t" + talker);   // the title was taken off
@@ -172,7 +175,7 @@ export function createDecor(saved) {
     },
     /** A regex source for this channel's decoration at the start of a plain line. */
     pattern(channel) { const l = learned(channel); return l ? maskRe(l.text).source : ""; },
-    save: () => ({ v: 1, channels: [...chan].map(([c, s]) => [c, { win: s.win, ansi: s.ansi }]), titles: [...titles], override: [...override] }),
+    save: () => ({ v: 2, channels: [...chan].map(([c, s]) => [c, { win: s.win, ansi: s.ansi }]), titles: [...titles], override: [...override] }),
     size: () => chan.size,
   };
 }

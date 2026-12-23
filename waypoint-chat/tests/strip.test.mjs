@@ -176,7 +176,7 @@ test("All view: the badge names the channel, so the raw prefix is left out of th
   assert.equal(rows[2].text, "<Other> keep this");               // a different name stays
   assert.equal(chat.all()[0].x, '<WpmuTest> Bram says, "hi"');
   const own = bindings(chat, "WpmuTest", { tabbed: true }).rows[0];
-  assert.equal(own.before, '<WpmuTest> ');                          // in the channel's own tab nothing is dropped
+  assert.equal(own.before, "");                                      // the channel's own tab knows the channel too: nothing to repeat
 });
 
 test("All view: a channel selector for the composer, not a plain hint", () => {

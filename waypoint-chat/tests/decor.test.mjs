@@ -119,7 +119,7 @@ test("learned data persists, is bounded, ignores junk and matches text lines lat
   assert.equal(again.ansi("Director").includes("\u001b[38;5;3m"), true);
   assert.deepEqual(again.match("\u001b[1m(Directors)\u001b[0m Ann waves."), { channel: "Director", rest: "Ann waves." });
   assert.equal(again.match("(Other) x"), null);
-  assert.equal(createDecor({ v: 1, channels: [[7, {}], ["x", { win: "no" }]], titles: [[1, 2]], override: [["x", { mode: "bad" }]] }).size(), 0);
+  assert.equal(createDecor({ v: 2, channels: [[7, {}], ["x", { win: "no" }]], titles: [[1, 2]], override: [["x", { mode: "bad" }]] }).size(), 0);
   const big = createDecor();
   for (let i = 0; i < 120; i++) read(big, "C" + i, "Bob", "<C" + i + "> Bob says, \"y\"");
   assert.ok(big.size() <= 80);
@@ -159,5 +159,28 @@ test("rows: the All view hides the decoration (the badge says the channel), show
   r = bindings(chat, ALL, { tabbed: true }).rows[1];
   assert.equal(r.text, "=== weird === unparsed line");
   assert.equal(r.unparsed, true);
-  assert.equal(bindings(chat, "Director", { tabbed: true }).rows[0].before, "(Directors) [Cmdr] ");   // in its own tab nothing is hidden
+  const own = bindings(chat, "Director", { tabbed: true }).rows[0];
+  assert.deepEqual([own.tag, own.before, own.title, own.who, own.text], [undefined, "", "Cmdr", "Nveid", ' says, "test"']);   // in its own tab: no badge, no decoration, the title kept
+  const all = bindings(chat, "Director", { tabbed: true, display: "all" }).rows[0];
+  assert.equal(all.before, "(Directors) [Cmdr] ");                  // Prefix: show everything shows the line as sent
+});
+
+test("the owner's row: '(Directors) test Nveid says, \"test\"' where test is the title, in the Director tab and in All", () => {
+  const d = createDecor(), chat = createChat();
+  chat.channel("Director", "Director");
+  const x = '(Directors) test Nveid says, "test"';
+  const r = d.read("Director", "Nveid", x, x, 1);            // nothing learned yet, and still the title is told from the decoration
+  assert.deepEqual([x.slice(0, r.dp).trim(), r.ti], ["(Directors)", "test"]);
+  const r2 = d.read("Director", "Nveid", x, x, 2);
+  assert.equal(d.learned("Director").text, "(Directors)");   // the title is not baked into the decoration
+  chat.add({ t: 1, c: "Director", f: "Nveid", x, dp: r2.dp, tl: r2.tl, ti: r2.ti });
+  chat.add({ t: 2, c: "Director", f: "Jamie", x: '(Directors) Jamie looks, "hm"', dp: 12, tl: 0 });
+  const own = bindings(chat, "Director", { tabbed: true }).rows;
+  assert.deepEqual([own[0].tag, own[0].before, own[0].title, own[0].who, own[0].text], [undefined, "", "test", "Nveid", ' says, "test"']);
+  assert.deepEqual([own[1].before, own[1].who, own[1].text], ["", "Jamie", ' looks, "hm"']);
+  const all = bindings(chat, ALL, { tabbed: true }).rows;
+  assert.deepEqual([all[0].tag, all[0].title, all[0].who], ["Director", "test", "Nveid"]);
+  // an unparsed or unlearned line is still shown as sent
+  chat.add({ t: 3, c: "Director", f: "", x: "== raw ==", un: true });
+  assert.equal(bindings(chat, "Director", { tabbed: true }).rows[2].text, "== raw ==");
 });
