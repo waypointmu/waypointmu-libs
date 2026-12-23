@@ -17,6 +17,11 @@
     ],
     "waypointmu-client": {
       "activeByDefault": true,
+      "defaults": {
+        "activeByDefault": true,
+        "scope": "all",
+        "reason": "The Quick Actions Bar puts the room's exits and your own buttons one click away in every world."
+      },
       "contributes": {
         "accepts": [
           {

@@ -15,7 +15,7 @@
       "ui",
       "js"
     ],
-    "waypointmu-client": { "contributes": { "provides": [ { "point": "waypointmu/waypoint-quickbar/section", "section": "exits", "what": "the room's exits (directions carry dir)" } ] }, "widget": {"id":"room","name":"Room & Inventory","icon":"⌂","region":"right","when":{"op":"any","items":[{"kind":"oob","values":["Room.Info"]},{"kind":"oob","values":["Room.Players"]},{"kind":"oob","values":["Char.Items"]}]}} }
+    "waypointmu-client": { "defaults": {"activeByDefault": true, "scope": "all", "reason": "Room and Inventory show where you are and what you carry, as soon as the game says."}, "contributes": { "provides": [ { "point": "waypointmu/waypoint-quickbar/section", "section": "exits", "what": "the room's exits (directions carry dir)" } ] }, "widget": {"id":"room","name":"Room & Inventory","icon":"⌂","region":"right","when":{"op":"any","items":[{"kind":"oob","values":["Room.Info"]},{"kind":"oob","values":["Room.Players"]},{"kind":"oob","values":["Char.Items"]}]}} }
   },
   "targets": [
     {
