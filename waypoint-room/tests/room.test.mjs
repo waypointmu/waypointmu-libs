@@ -58,9 +58,15 @@ test("items: the click command is the setting and the item name", () => {
   assert.equal(itemCommand(settingsFrom({ itemCmd: "examine" }), "A badge"), "examine A badge");
 });
 test("settings: bad or missing values fall back to the defaults", () => {
-  assert.deepEqual(settingsFrom(null), { bar: true, prefix: "", itemCmd: "look" });
-  assert.deepEqual(settingsFrom({ bar: "no", prefix: 3, itemCmd: "  " }), { bar: true, prefix: "", itemCmd: "look" });
-  assert.deepEqual(settingsFrom({ bar: false, prefix: "go ", itemCmd: "exam" }), { bar: false, prefix: "go ", itemCmd: "exam" });
+  assert.deepEqual(settingsFrom(null), { bar: false, prefix: "", itemCmd: "look" });
+  assert.deepEqual(settingsFrom({ v: 2, bar: "no", prefix: 3, itemCmd: "  " }), { bar: false, prefix: "", itemCmd: "look" });
+  assert.deepEqual(settingsFrom({ v: 2, bar: true, prefix: "go ", itemCmd: "exam" }), { bar: true, prefix: "go ", itemCmd: "exam" });
+});
+test("settings: the legacy exits row is off by default, and an old saved bar:true is not honoured", () => {
+  assert.equal(DEFAULTS.bar, false);
+  assert.equal(settingsFrom({ bar: true, prefix: "go " }).bar, false);
+  assert.equal(settingsFrom({ bar: true, prefix: "go " }).prefix, "go ");
+  assert.equal(settingsFrom({ v: 2, bar: true }).bar, true);
 });
 
 test("view: nothing before the game sends something for it", () => {

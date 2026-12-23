@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // What Waypoint Room shows, worked out from the layout-core model. No host calls: tested with node.
 
-export const DEFAULTS = { bar: true, prefix: "", itemCmd: "look" };
+// The legacy plain exits row is opt-in: the Quick Actions Bar replaces it. SETTINGS_V marks settings saved since that
+// change; a saved `bar` without it is the old default (or a switch from before) and is not honoured, so a world
+// that never chose the row stops drawing it.
+export const SETTINGS_V = 2;
+export const DEFAULTS = { bar: false, prefix: "", itemCmd: "look" };
 
 /** The saved settings with anything missing or wrong put back to the default. */
 export function settingsFrom(saved) {
   const o = saved && typeof saved === "object" ? saved : {};
   return {
-    bar: typeof o.bar === "boolean" ? o.bar : DEFAULTS.bar,
+    bar: o.v === SETTINGS_V && typeof o.bar === "boolean" ? o.bar : DEFAULTS.bar,
     prefix: typeof o.prefix === "string" ? o.prefix.replace(/[\r\n]/g, "") : DEFAULTS.prefix,
     itemCmd: typeof o.itemCmd === "string" && o.itemCmd.trim() ? o.itemCmd.replace(/[\r\n]/g, "").trim() : DEFAULTS.itemCmd,
   };
@@ -113,7 +117,7 @@ export function bindings(v, tab, settings, note = "", barOwned = false) {
       hasthings: !!(v && v.things.length),
     },
     inve: { empty: !(v && v.inv.length) },
-    set: { bar: "Exits bar: " + (settings.bar ? "on" : "off"), own: !barOwned, moved: barOwned, note, prefix: settings.prefix, itemcmd: settings.itemCmd },
+    set: { bar: "Old plain exits row: " + (settings.bar ? "on" : "off"), own: !barOwned, moved: barOwned, note, prefix: settings.prefix, itemcmd: settings.itemCmd },
     tab: pane,
   };
 }
