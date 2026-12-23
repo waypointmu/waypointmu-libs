@@ -19,6 +19,9 @@ export function plain(line) {
   return String(line).replace(ESC, "").replace(/[\r\n]+$/, "").replace(STAMP, "").replace(/\s+$/, "");
 }
 
+/** The game's own announcement ("GAME: Guest-1 has connected ...", "GAME: Shutdown by ..."): never channel chat or a page. */
+export function isGameNotice(line) { return /^GAME:(?:\s|$)/.test(plain(line)); }
+
 // Template parts: {channel} {sender} {recipient} {text} {title} {alias}, and {*} for anything.
 const PART = {
   channel: String.raw`(?<channel>[^<>\[\]]{1,40}?)`, sender: String.raw`(?<sender>[^\s",:()<>\[\]]+(?: [^\s",:()<>\[\]]+){0,2}?)`,
@@ -117,6 +120,7 @@ export function createKnowledge(table, saved) {
     if (eff === "off") return null;
     const text = plain(line);
     if (!text || text.length > MAX_LINE) return null;
+    if (isGameNotice(text)) return null;   // the game's announcement stays in the main text; "GAME" is not a channel
     if (!force) {
       if (now - windowAt >= 1000) { windowAt = now; count = 0; }
       if (++count > MAX_PER_SECOND) return null;

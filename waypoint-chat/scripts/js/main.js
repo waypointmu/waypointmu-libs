@@ -12,7 +12,7 @@ import { createProbe, parseProbe, joinable, joinLeave, GAP as PROBE_GAP } from "
 import { createTyped, suggestAlias, templateToCommand, commandToTemplate, parseAliasLines, aliasLines, parseListLine, defaultCommand } from "./talk.js";
 import { parse as parseColours, styled, MODES as COLOUR_MODES } from "./colours.js";
 import { createThreads } from "./threads.js";
-import { createKnowledge, MODES } from "./knowledge.js";
+import { createKnowledge, isGameNotice, MODES } from "./knowledge.js";
 import { createDedupe, pageLine, lastPager } from "./pages.js";
 import { parseTo, addNames, suggest, build, prefill } from "./recipients.js";
 
@@ -539,7 +539,7 @@ export function start(api) {
     }
     if (learnFromList(parseColours(raw).plain)) return;
     let got = know.classify(raw, { family, known: knownChannels(), oob: oobChat, now });
-    if (!got && know.wants(oobChat)) {
+    if (!got && know.wants(oobChat) && !isGameNotice(raw)) {
       // a channel whose decoration was learned from its OOB lines is recognised by it, whatever the table says
       const seen = decor.match(raw);
       if (seen) { const text0 = parseColours(raw).plain.replace(/[\r\n]+$/, ""); got = { kind: "channel", channel: seen.channel, sender: (/^(\S+)/.exec(seen.rest) || [])[1] || "", text: seen.rest, line: text0, by: "learned", source: "learned" }; }
@@ -682,6 +682,7 @@ export function start(api) {
     const parsed = parseColours(raw, { mode: colourMode });   // ANSI, xterm256, truecolor, HTML/MXP, mIRC: one parser
     const text = parsed.plain.replace(/[\r\n]+$/, "");
     if (!text || !m.channel) return;
+    if (m.channel !== DM && isGameNotice(text)) return;   // a game announcement ("GAME: ... has connected") is not channel speech; it stays in the main text
     const item = { t: Date.now(), c: m.channel, f: m.from || "", x: text };
     const runs = styled(parsed.runs) ? fitRuns(parsed.runs, text) : undefined;   // the colours, kept only when there are any
     if (runs) item.r = runs;
