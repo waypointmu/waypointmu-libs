@@ -108,8 +108,8 @@ test("modes: off, standard, standard + mine, only mine, and auto follows OOB", (
   k.setMode("auto");
   assert.ok(at(k, std, { oob: false }));
   assert.equal(at(k, std, { oob: true }), null);          // the game sends chat itself: standard text matching steps aside
-  assert.equal(at(k, own, { oob: true }), null);          // OOB: the player's pattern may not create a channel
-  assert.ok(at(k, own, { oob: true, known: new Set(["Public"]) }));   // ... but still attaches to one OOB already made
+  assert.equal(at(k, own, { oob: true }), null);          // OOB: no text matching decides anything, the player's own patterns included
+  assert.equal(at(k, own, { oob: true, known: new Set(["Public"]) }), null);
   assert.equal(k.wants(false), true); k.setMode("off"); assert.equal(k.wants(true), false);
   assert.equal(k.setMode("nonsense"), false);
 });

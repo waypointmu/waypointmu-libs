@@ -4,6 +4,17 @@
 // beside it. OOB data is exact and always wins: this file only classifies lines. No host calls.
 
 export const MODES = ["auto", "standard", "both", "mine", "off"];
+/** How a connection's game type reads for text: "penn" (PennMUSH, CobraMUSH: <Chan>), "mush" (TinyMUSH), "mux", "rhost" (bracket forms), "mud", or "" when a MUSH type is not known. */
+export function textFamilyOf(g) {
+  if (!g || !g.family) return "";
+  if (g.family !== "mush") return "mud";
+  const kind = String(g.type || "").toLowerCase() + " " + String(g.name || g.game || g.id || "").toLowerCase();
+  return /rhost/.test(kind) ? "rhost" : /mux/.test(kind) ? "mux" : /penn|cobra/.test(kind) ? "penn" : /tinymush/.test(kind) ? "mush" : "";
+}
+
+/** CobraMUSH sends all its channel data as OOB (Comm.Channel.*): its type alone makes the world an OOB world. */
+export const isCobra = (g) => !!g && g.family === "mush" && /cobra/.test(String(g.type || "").toLowerCase() + " " + String(g.name || "").toLowerCase());
+
 export const MODE_NAMES = {
   auto: "automatic (standard for this game type, off once the game sends chat itself)",
   standard: "standard for this game type", both: "standard + my patterns", mine: "only my patterns", off: "off (OOB only)",
@@ -131,8 +142,8 @@ export function createKnowledge(table, saved) {
     return list;
   }
 
-  /** The mode that applies: `oob` says whether the game already sends its chat (OOB). */
-  const effective = (oob) => (mode === "auto" ? (oob ? "mine" : "standard") : mode);
+  /** The mode that applies. `oob`: the game sends its chat OOB, which is exact, so no text matching of any kind (the player's own patterns included) decides anything. */
+  const effective = (oob) => (oob ? "off" : mode === "auto" ? "standard" : mode);
 
   function run(line, { family = "", known = new Set(), oob = false, strict = false, now = 0 } = {}, trace = null, force = null) {
     const eff = force || effective(oob);
@@ -151,8 +162,6 @@ export function createKnowledge(table, saved) {
       if (trace) trace.push({ id: p.id, kind: p.kind, source: p.source, hit: !!m });
       if (!m) continue;
       const g = m.groups || {};
-      // an OOB world: text may only attach to a channel the OOB data already made; it never creates a channel, speaker or page
-      if (oob && !force && (p.kind !== "channel" || !knownLc.has(String(g.channel || "").trim().toLowerCase()))) continue;
       // a world whose channel list was learned (probed) is just as strict about channels; its pages still come from text
       if (strict && !oob && !force && p.kind === "channel" && !knownLc.has(String(g.channel || "").trim().toLowerCase())) continue;
       if (p.known && !knownLc.has(String(g.channel || "").trim().toLowerCase())) continue;
@@ -176,7 +185,7 @@ export function createKnowledge(table, saved) {
     classify: (line, ctx) => run(line, ctx),
     /** For the test box: what a pasted line is, in each mode the player could choose, and which patterns were tried. */
     explain(line, ctx = {}) {
-      const trace = [], got = run(line, { ...ctx, now: 0 }, trace, ctx.oob ? "mine" : (mode === "mine" ? "mine" : mode === "both" ? "both" : "standard"));
+      const trace = [], got = run(line, { ...ctx, now: 0 }, trace, ctx.oob ? "off" : (mode === "mine" ? "mine" : mode === "both" ? "both" : "standard"));
       return { result: got, tried: trace };
     },
     mine: () => mine.map((p) => ({ ...p })),

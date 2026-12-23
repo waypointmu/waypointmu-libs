@@ -43,7 +43,7 @@ test("OOB world: text never creates a channel, speaker or page", () => {
   assert.equal(k.classify("Gossip: unknown channel", ctx), null);       // unknown channel: refused
   assert.equal(k.classify("Bob pings: hello", ctx), null);               // a page: refused
   assert.equal(k.classify("Bob pages: hello", ctx), null);               // standard rules step aside
-  assert.equal(k.classify("Public: attaches", ctx).channel, "Public");   // the player's own pattern, a channel OOB already knows
+  assert.equal(k.classify("Public: attaches", ctx), null);               // not even the player's own pattern, on a channel OOB knows
 });
 
 test("a family-less, OOB-unknown-yet state does not turn board lines into chat even with channels known", () => {

@@ -12,8 +12,8 @@ export const POLICIES = ["ask", "always", "never"];
  * game family (penn/cobra/tinymush are "mush" here, as in the data file). "ask" is the present default for all of them;
  * flipping a family to "always" is this one-line change. A policy the player saved for a world always wins.
  */
-export const DEFAULT_CONSENT = { mush: "ask", mux: "ask", rhost: "ask" };
-export const AUTO_FAMILIES = Object.keys(DEFAULT_CONSENT);
+export const DEFAULT_CONSENT = { penn: "always", mush: "ask", mux: "ask", rhost: "ask" };
+export const AUTO_FAMILIES = ["mush", "mux", "rhost"];   // the data file's families that have the channels query (penn and cobra use "mush")
 export const KINDS = ["channels", "visible", "aliases", "who", "title", "version"];
 
 const strip = (s) => String(s).replace(/[\r\n]+$/, "").replace(/\s+$/, "");
@@ -151,6 +151,17 @@ export function joinLeave(fam, op, channel, alias = "") {
   if (!tpl) return null;
   if (tpl.includes("{alias}") && !alias) return { needsAlias: true };
   return { line: tpl.split("{channel}").join(channel).split("{alias}").join(alias) };
+}
+
+/**
+ * The consent a world starts with. `textFamily` is the codebase ("penn", "mush", "mux", "rhost"), `saved` what the world stored.
+ * A player's choice wins; a stored "ask" without askChosen is just the old default written back, so the family's default applies.
+ * { policy, chosen }.
+ */
+export function startPolicy(textFamily, family, saved) {
+  const s = saved && POLICIES.includes(saved.ask) ? saved.ask : "";
+  if (s && (s !== "ask" || saved.askChosen === true)) return { policy: s, chosen: true };
+  return { policy: DEFAULT_CONSENT[textFamily] || DEFAULT_CONSENT[family] || "ask", chosen: false };
 }
 
 /** Whether to ask for the channel list on connect: { run, ask? } or { run: false, reason }. Never in an OOB world, never for a family without the query. */

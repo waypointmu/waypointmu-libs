@@ -3,8 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { createProbe, parseProbe, autoChannels, channelNames, DEFAULT_CONSENT, AUTO_FAMILIES } from "../scripts/js/probe.js";
-import { createKnowledge } from "../scripts/js/knowledge.js";
+import { createProbe, parseProbe, autoChannels, channelNames, startPolicy, DEFAULT_CONSENT, AUTO_FAMILIES } from "../scripts/js/probe.js";
+import { createKnowledge, textFamilyOf, isCobra } from "../scripts/js/knowledge.js";
 import { createChat } from "../scripts/js/history.js";
 
 const table = JSON.parse(fs.readFileSync(new URL("../data/chat-families.json", import.meta.url), "utf8"));
@@ -20,8 +20,30 @@ test("consent is honoured: never does not probe, ask asks, always runs; not for 
   assert.equal(autoChannels(createProbe("always"), table, "", { now: 1e9 }).run, false);
 });
 
-test("the default consent per family is one table, and is Ask for every family today", () => {
-  assert.deepEqual(DEFAULT_CONSENT, { mush: "ask", mux: "ask", rhost: "ask" });
+test("default consent: PennMUSH/CobraMUSH always (silent), the others ask; a saved choice wins; an old written-back ask does not count as a choice", () => {
+  assert.deepEqual(DEFAULT_CONSENT, { penn: "always", mush: "ask", mux: "ask", rhost: "ask" });
+  assert.deepEqual(startPolicy("penn", "mush", null), { policy: "always", chosen: false });
+  for (const [tf, f] of [["mush", "mush"], ["mux", "mux"], ["rhost", "rhost"]]) assert.equal(startPolicy(tf, f, null).policy, "ask", tf);
+  assert.deepEqual(startPolicy("penn", "mush", { ask: "never" }), { policy: "never", chosen: true });
+  assert.deepEqual(startPolicy("penn", "mush", { ask: "ask", askChosen: true }), { policy: "ask", chosen: true });
+  assert.deepEqual(startPolicy("penn", "mush", { ask: "ask" }), { policy: "always", chosen: false });   // the old default, written back
+  assert.equal(autoChannels(createProbe("always"), table, "mush", { now: 1e9 }).ask, false);              // silent: no dialog
+});
+
+test("game types: cobramush is an OOB world by type; pennmush is not; text families per codebase", () => {
+  const g = (type, name, family = "mush") => ({ type, name, family });
+  assert.equal(isCobra(g("cobramush", "CobraMUSH")), true);
+  for (const t of [g("pennmush", "PennMUSH"), g("tinymux", "TinyMUX"), g("rhost", "RhostMUSH"), g("evennia", "Evennia", "")]) assert.equal(isCobra(t), false, t.type);
+  assert.deepEqual(["cobramush", "pennmush", "tinymush", "tinymux", "rhostmush"].map((t) => textFamilyOf({ family: "mush", type: t, name: t })), ["penn", "penn", "mush", "mux", "rhost"]);
+  assert.equal(textFamilyOf({ family: "mush", type: "", name: "" }), "");
+  assert.equal(textFamilyOf({ family: "", type: "circlemud" }), "");
+});
+
+test("an OOB world (a CobraMUSH type, before any message) takes nothing from text: board lines, <Chan> lines, pages, own patterns", () => {
+  const k = createKnowledge(table, { v: 1, mode: "both", mine: [{ id: "m1", kind: "channel", template: "{channel}: {text}" }, { id: "m2", kind: "page-in", template: "{sender} pings: {text}" }] });
+  const ctx = { family: "penn", known: new Set(["Public"]), oob: true, now: 1 };
+  for (const l of ["General.Announce (#1): 3 unread (1, 2, 3)", '<Public> Bob says, "hi"', "<Guild> Bob waves.", "Bob pages: hi", "Public: mine", "Bob pings: x"]) assert.equal(k.classify(l, ctx), null, l);
+  assert.equal(k.wants(true), false);
 });
 
 test("rate limit: a probe a moment ago is not repeated", () => {

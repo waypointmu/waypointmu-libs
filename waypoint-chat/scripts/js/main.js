@@ -8,11 +8,11 @@ import { bindings, hueOf } from "./view.js";
 import { createStrip, pick, ago, DM, sayChoices, sayDefault } from "./strip.js";
 import { createDecor } from "./decor.js";
 import { createCapture } from "./capture.js";
-import { createProbe, parseProbe, joinable, joinLeave, autoChannels, channelNames, DEFAULT_CONSENT, GAP as PROBE_GAP } from "./probe.js";
+import { createProbe, parseProbe, joinable, joinLeave, autoChannels, channelNames, startPolicy, GAP as PROBE_GAP } from "./probe.js";
 import { createTyped, suggestAlias, templateToCommand, commandToTemplate, parseAliasLines, aliasLines, parseListLine, defaultCommand } from "./talk.js";
 import { parse as parseColours, styled, MODES as COLOUR_MODES } from "./colours.js";
 import { createThreads } from "./threads.js";
-import { createKnowledge, isGameNotice, isBoardLine, MODES } from "./knowledge.js";
+import { createKnowledge, isGameNotice, isBoardLine, textFamilyOf, isCobra, MODES } from "./knowledge.js";
 import { createDedupe, pageLine, lastPager } from "./pages.js";
 import { parseTo, addNames, suggest, build, prefill } from "./recipients.js";
 
@@ -36,7 +36,7 @@ export function start(api) {
   let howValue = "", talkOverride = "", pageOverride = "";
   let decor = createDecor(null), colourMode = "keep", addMode = false;
   let sayOn = "", sayOpen = false, toList = [], toSug = [], toBad = new Set(), lastSent = [], thThread = ALL, pickerKind = "channels", matchOpen = false;
-  let family = "", textFamily = "", oobChat = false, probed = new Set(), policySaved = false, autoTimer = null, autoTries = 0;                 // the game's family ("mush", "mud" or ""), and whether the game sends chat as OOB
+  let family = "", textFamily = "", oobChat = false, probed = new Set(), policySaved = false, autoTimer = null, autoTries = 0, oobData = false, cobra = false, cobraLog = null;                 // the game's family ("mush", "mud" or ""), and whether the game sends chat as OOB
   let table = { families: {} };
   try { table = JSON.parse(api.read("data/chat-families.json")); } catch (e) { api.log("warn", "chat families not read: " + e); }
   let know = createKnowledge(table, null);   // the baked table and the player's patterns
@@ -63,7 +63,10 @@ export function start(api) {
   // (a Comm.Channel value in the session, even a replayed one, or any Comm.Channel message) sets it, and it is
   // stored with the world so the next connect starts in OOB mode before any message arrives.
   let oobFresh = false, restored = false;   // oobFresh: the game was found to be OOB this session (all guessed text is dropped)
-  function flagOob() {
+  // oobData: OOB chat data was really seen (sticky, stored). byType: the game type (CobraMUSH, which sends all its channel
+  // data OOB) says so before any data came; that is permanent for the session and never falls back to text.
+  function flagOob(byType = false) {
+    if (!byType && !oobData) { oobData = true; saveOpts(); }
     if (oobChat) return;
     oobChat = true; oobFresh = true;
     saveOpts(); syncText();
@@ -119,7 +122,7 @@ export function start(api) {
     ui.saychoices.add(page);
   }
 
-  function saveOpts() { Promise.resolve(cairn.store.set(OPTS_KEY, { colour: colourMode, talk: talkOverride, page: pageOverride, ask: probe.policy(), oob: oobChat || undefined, chans: probed.size ? [...probed] : undefined })).catch((e) => api.log("warn", "options not saved: " + e)); }
+  function saveOpts() { Promise.resolve(cairn.store.set(OPTS_KEY, { colour: colourMode, talk: talkOverride, page: pageOverride, oob: oobData || undefined, ask: policySaved ? probe.policy() : undefined, askChosen: policySaved && probe.policy() === "ask" ? true : undefined, chans: probed.size ? [...probed] : undefined })).catch((e) => api.log("warn", "options not saved: " + e)); }
 
   function saveStrip() {
     if (stripSaver !== null) return;
@@ -481,8 +484,8 @@ export function start(api) {
     if (!c.ask) { go(); return true; }
     Promise.resolve(cairn.dialog.form({ id: "chat-ask", title: "Let chat ask the game?", description: "Chat would send a read-only command to " + (famOf(family).probes?.[kind]?.soft ? "think the answer to a function" : famOf(family).probes?.[kind]?.command) + " to learn about channels and players. The answer is kept out of the main text.",
       fields: [], buttons: [{ id: "once", label: "Ask this time", default: true }, { id: "always", label: "Always" }, { id: "never", label: "Never", cancel: true }] })).then((r) => {
-      if (!r || r.button === "never" || r.cancelled) { if (r && r.button === "never") { probe.setPolicy("never"); saveOpts(); } return; }
-      if (r.button === "always") { probe.setPolicy("always"); saveOpts(); }
+      if (!r || r.button === "never" || r.cancelled) { if (r && r.button === "never") { probe.setPolicy("never"); policySaved = true; saveOpts(); } return; }
+      if (r.button === "always") { probe.setPolicy("always"); policySaved = true; saveOpts(); }
       go();
     }, () => {});
     return true;
@@ -823,7 +826,7 @@ export function start(api) {
         const ch = chat.channels().find((c) => c.caption.toLowerCase() === cap.toLowerCase() || c.name.toLowerCase() === cap.toLowerCase());
         if (ch) chat.setOwn(ch.name, alias);
       }
-      if (v.ask) probe.setPolicy(v.ask);
+      if (v.ask) { if (v.ask !== probe.policy()) policySaved = true; probe.setPolicy(v.ask); }
       if (MODES.includes(v.mode)) know.setMode(v.mode);
       if (COLOUR_MODES.includes(v.colour)) colourMode = v.colour;
       applyFamily(); save(); saveKnow(); saveOpts(); syncText(); paintTabs(); fill();
@@ -836,7 +839,7 @@ export function start(api) {
   // the world's chat settings win; else the family's: "@chat <channel>=" on PennMUSH/CobraMUSH/TinyMUSH, aliases on TinyMUX/Rhost, "tell <name>" on MUDs
   function applyFamily() {
     const f = fam();
-    if (!policySaved && DEFAULT_CONSENT[family]) probe.setPolicy(DEFAULT_CONSENT[family]);   // the family's starting consent; a saved choice wins
+    if (!policySaved) probe.setPolicy(startPolicy(textFamily, family, null).policy);   // the family's starting consent; a saved choice wins
     chat.setDm(pageOverride ? templateToCommand(pageOverride) : f.dmCommand || (f.page ? templateToCommand(f.page) : ""));
     chat.setChannelDefault(talkOverride ? templateToCommand(talkOverride) : defaultCommand(f));
   }
@@ -853,8 +856,12 @@ export function start(api) {
           const name = String(g.name || g.type || g.game || g.id || "").toLowerCase();
           family = g.family === "mush" ? (/rhost/.test(name) ? "rhost" : /mux/.test(name) ? "mux" : "mush") : "mud";
           // the codebase decides how channels look as text: PennMUSH/CobraMUSH angle, TinyMUSH/TinyMUX/Rhost bracket; else unknown
-          const kind = String(g.type || "").toLowerCase() + " " + name;
-          textFamily = g.family !== "mush" ? "mud" : /rhost/.test(kind) ? "rhost" : /mux/.test(kind) ? "mux" : /penn|cobra/.test(kind) ? "penn" : /tinymush/.test(kind) ? "mush" : "";
+          textFamily = textFamilyOf(g);
+          if (isCobra(g)) {
+            // CobraMUSH sends all its channel data OOB: its type alone makes this an OOB world, now, for the session (no text matching, no probe, no fallback)
+            cobra = true; flagOob(true);
+            if (cobraLog === null) cobraLog = cairn.timer.after(30000, () => { if (!oobData) api.log("debug", "CobraMUSH world: no Comm.Channel data has arrived 30 s after login"); });
+          }
           applyFamily();
           if (chat.setPage(family === "mush", true)) { paintTabs(); fill(); }
         }
@@ -889,7 +896,7 @@ export function start(api) {
     (e) => api.log("warn", "text matching not available: " + e));
 
   got(DECOR_KEY).then((saved) => { decor = createDecor(saved); fill(); }, () => {});
-  got(OPTS_KEY).then((saved) => { if (saved && COLOUR_MODES.includes(saved.colour)) colourMode = saved.colour; if (saved && typeof saved.ask === "string") { probe.setPolicy(saved.ask); policySaved = true; } if (saved && Array.isArray(saved.chans)) probed = new Set(saved.chans.filter((n) => typeof n === "string" && n)); if (saved && typeof saved.talk === "string") talkOverride = saved.talk; if (saved && typeof saved.page === "string") pageOverride = saved.page; if (saved && saved.oob === true && !oobChat) { oobChat = true; syncText(); } applyFamily(); fill(); }, () => {});
+  got(OPTS_KEY).then((saved) => { if (saved && COLOUR_MODES.includes(saved.colour)) colourMode = saved.colour; if (saved) { const sp = startPolicy(textFamily, family, saved); probe.setPolicy(sp.policy); policySaved = sp.chosen; if (saved.ask === "ask" && saved.askChosen === true) policySaved = true; } if (saved && Array.isArray(saved.chans)) probed = new Set(saved.chans.filter((n) => typeof n === "string" && n)); if (saved && typeof saved.talk === "string") talkOverride = saved.talk; if (saved && typeof saved.page === "string") pageOverride = saved.page; if (saved && saved.oob === true) { oobData = true; if (!oobChat) { oobChat = true; syncText(); } } applyFamily(); fill(); }, () => {});
   got(STRIP_KEY).then((saved) => { strip.restore(saved); if (ui) { ui.tabKey = ""; paintTabs(); fill(); } }, () => {});
   got(THREADS_KEY).then((saved) => { th.restore(saved); if (saved && saved.strip) tstrip.restore(saved.strip); if (ui) { ui.thKey = ""; paintTabs(); fill(); } }, () => {});
 
