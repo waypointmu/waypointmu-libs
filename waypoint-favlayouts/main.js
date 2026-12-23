@@ -449,7 +449,7 @@ export function sectionSpec({ world, names, usage, applied, apply, open, custom 
     { id: "load", label: "Load Layout...", run: () => open("load") },
     { id: "manage", label: "Manage Layouts...", run: () => open("manage") },
   );
-  // the brand launcher's From packages draws this section: under the "Layouts" heading, after the app's own entries
+  // the brand launcher draws this section under the "Layouts" heading, after the built-in RECENT block
   // (order 20), with the layout icon; the Window menu and Quick access draw the same entries
   return {
     id: "recent",
