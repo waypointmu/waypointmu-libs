@@ -128,7 +128,7 @@ export function widgetDoc(kind: WidgetKind, s: WidgetSpec): Record<string, unkno
     case "text": return { text: s.text ?? "" };
     case "bars": {
       const bars: Record<string, { value: number; max: number }> = {};
-      for (const b of s.bars ?? []) bars[b.id] = { value: 0, max: b.max ?? 100 };
+      for (const b of s.bars ?? []) bars[b.id] = { value: 0, max: typeof b.max === "number" ? b.max : 100 };
       return { bars };
     }
     default: return {};

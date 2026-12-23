@@ -1222,7 +1222,7 @@ function widgetDoc(kind, s) {
     case "bars": {
       const bars = {};
       for (const b of s.bars ?? [])
-        bars[b.id] = { value: 0, max: b.max ?? 100 };
+        bars[b.id] = { value: 0, max: typeof b.max === "number" ? b.max : 100 };
       return { bars };
     }
     default:
