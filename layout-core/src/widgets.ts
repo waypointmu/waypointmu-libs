@@ -48,7 +48,7 @@ export function esc(s: string): string {
 }
 
 function role(kind: WidgetKind, s: WidgetSpec): string {
-  const r = s.role === undefined || s.role === "" ? kind : String(s.role);
+  const r = s.role === undefined || s.role === "" ? "chat" : String(s.role);
   if (!/^[a-z][a-z0-9-]*$/.test(r)) throw new WidgetSpecError(`role "${r}" is not a style role name (lower-case letters, digits, -)`);
   return r;
 }
@@ -93,7 +93,7 @@ export function widgetXml(kind: WidgetKind, s: WidgetSpec): string {
       lines.push(open(""));
       const cols = s.columns ?? [];
       if (cols.length === 0) {
-        lines.push(`      <list id="rows" weight="1" style="members" label="${esc(title)}" rows="{@${dn}:rows}"/>`);
+        lines.push(`      <list id="rows" weight="1" label="${esc(title)}" rows="{@${dn}:rows}"/>`);
       } else {
         lines.push(`      <table id="rows" weight="1" style="members" label="${esc(title)}" rows="{@${dn}:rows}" selectable="true">`);
         for (const c of cols) {
