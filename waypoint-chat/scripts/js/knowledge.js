@@ -22,6 +22,16 @@ export function plain(line) {
 /** The game's own announcement ("GAME: Guest-1 has connected ...", "GAME: Shutdown by ..."): never channel chat or a page. */
 export function isGameNotice(line) { return /^GAME:(?:\s|$)/.test(plain(line)); }
 
+/**
+ * The CobraMUSH CNET bulletin board ("General.Announce (#1): 3 unread (1, 2, 3)", heading "Unread Postings on the
+ * Global Bulletin Board") is plain game output, never chat. "Name (#dbref): ..." is the board's shape; no MUSH
+ * channel line carries a dbref in parentheses before its colon. Applies in every mode, family and for the player's own patterns.
+ */
+export function isBoardLine(line) {
+  const t = plain(line);
+  return /^[^\s()][^()]{0,60} \(#\d+\):(?:\s|$)/.test(t) || /^Unread Postings on the Global Bulletin Board\b/i.test(t);
+}
+
 // Template parts: {channel} {sender} {recipient} {text} {title} {alias}, and {*} for anything.
 const PART = {
   channel: String.raw`(?<channel>[^<>\[\]]{1,40}?)`, sender: String.raw`(?<sender>[^\s",:()<>\[\]]+(?: [^\s",:()<>\[\]]+){0,2}?)`,
@@ -105,7 +115,9 @@ export function createKnowledge(table, saved) {
   function active(eff, family) {
     const list = [];
     if (eff === "standard" || eff === "both" || eff === "auto") {
-      const names = std[family] ? [family] : Object.keys(std);
+      // an unknown family never runs every family's rules (the mud family's "Name (Channel): text" would take board
+      // lines for chat): it gets only the MUSH forms (<Chan> ..., [Chan] ...); mud rules run only for a positive "mud"
+      const names = std[family] ? [family] : std.mush ? ["mush"] : [];
       for (const n of names) list.push(...std[n]);
     }
     if (eff === "mine" || eff === "both" || eff === "auto") list.push(...comp().filter((p) => p.on));
@@ -120,6 +132,7 @@ export function createKnowledge(table, saved) {
     if (eff === "off") return null;
     const text = plain(line);
     if (!text || text.length > MAX_LINE) return null;
+    if (isBoardLine(text)) return null;    // the CNET bulletin board is game output, not chat
     if (isGameNotice(text)) return null;   // the game's announcement stays in the main text; "GAME" is not a channel
     if (!force) {
       if (now - windowAt >= 1000) { windowAt = now; count = 0; }
@@ -131,6 +144,8 @@ export function createKnowledge(table, saved) {
       if (trace) trace.push({ id: p.id, kind: p.kind, source: p.source, hit: !!m });
       if (!m) continue;
       const g = m.groups || {};
+      // an OOB world: text may only attach to a channel the OOB data already made; it never creates a channel, speaker or page
+      if (oob && !force && (p.kind !== "channel" || !knownLc.has(String(g.channel || "").trim().toLowerCase()))) continue;
       if (p.known && !knownLc.has(String(g.channel || "").trim().toLowerCase())) continue;
       const out = { kind: p.kind, by: p.id, source: p.source, line: text };
       for (const k of ENTITY_KEYS) if (g[k] !== undefined && g[k] !== "") out[k] = String(g[k]).trim();

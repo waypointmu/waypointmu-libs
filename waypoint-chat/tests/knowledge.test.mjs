@@ -82,9 +82,10 @@ test("generic forms are tried only for channels that are known", () => {
   assert.equal(at(k, "Welcome to the game!"), null);
 });
 
-test("an unknown family tries every family; a known one only its own", () => {
+test("an unknown family tries only the MUSH forms; a known one only its own", () => {
   const k = kn();
-  assert.equal(at(k, "Bob tells you: hi", { family: "" }).kind, "page-in");
+  assert.equal(at(k, "Bob tells you: hi", { family: "" }), null);
+  assert.equal(at(k, "Bob pages: hi", { family: "" }).kind, "page-in");
   assert.equal(at(k, "Bob tells you: hi", { family: "mush" }), null);
   assert.equal(at(k, "Bob pages: hi", { family: "mud" }), null);
 });
@@ -106,7 +107,8 @@ test("modes: off, standard, standard + mine, only mine, and auto follows OOB", (
   k.setMode("auto");
   assert.ok(at(k, std, { oob: false }));
   assert.equal(at(k, std, { oob: true }), null);          // the game sends chat itself: standard text matching steps aside
-  assert.ok(at(k, own, { oob: true }));                   // the player's own patterns still apply
+  assert.equal(at(k, own, { oob: true }), null);          // OOB: the player's pattern may not create a channel
+  assert.ok(at(k, own, { oob: true, known: new Set(["Public"]) }));   // ... but still attaches to one OOB already made
   assert.equal(k.wants(false), true); k.setMode("off"); assert.equal(k.wants(true), false);
   assert.equal(k.setMode("nonsense"), false);
 });

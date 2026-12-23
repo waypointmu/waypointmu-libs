@@ -12,7 +12,7 @@ import { createProbe, parseProbe, joinable, joinLeave, GAP as PROBE_GAP } from "
 import { createTyped, suggestAlias, templateToCommand, commandToTemplate, parseAliasLines, aliasLines, parseListLine, defaultCommand } from "./talk.js";
 import { parse as parseColours, styled, MODES as COLOUR_MODES } from "./colours.js";
 import { createThreads } from "./threads.js";
-import { createKnowledge, isGameNotice, MODES } from "./knowledge.js";
+import { createKnowledge, isGameNotice, isBoardLine, MODES } from "./knowledge.js";
 import { createDedupe, pageLine, lastPager } from "./pages.js";
 import { parseTo, addNames, suggest, build, prefill } from "./recipients.js";
 
@@ -59,6 +59,21 @@ export function start(api) {
     });
   }
 
+  // Whether this world sends its chat as OOB (GMCP Comm.Channel) is settled early and kept: the first sign
+  // (a Comm.Channel value in the session, even a replayed one, or any Comm.Channel message) sets it, and it is
+  // stored with the world so the next connect starts in OOB mode before any message arrives.
+  function markOob() {
+    if (oobChat) return;
+    oobChat = true;
+    saveOpts(); syncText();
+  }
+  function detectOob() {
+    try { const v = cairn.gmcp.get("Comm.Channel"); if (v !== undefined && v !== null) markOob(); } catch (e) { /* no gmcp */ }
+  }
+  for (const n of ["Comm.Channel", "Comm.Channel.List", "Comm.Channel.Text", "Comm.Channel.Players"]) {
+    try { cairn.gmcp.on(n, () => markOob()); } catch (e) { /* no gmcp: the first OOB message sets it */ }
+  }
+
   function saveKnow() {
     if (knowSaver !== null) return;
     knowSaver = cairn.timer.after(800, () => {
@@ -90,7 +105,7 @@ export function start(api) {
     ui.saychoices.add(page);
   }
 
-  function saveOpts() { Promise.resolve(cairn.store.set(OPTS_KEY, { colour: colourMode, talk: talkOverride, page: pageOverride, ask: probe.policy() })).catch((e) => api.log("warn", "options not saved: " + e)); }
+  function saveOpts() { Promise.resolve(cairn.store.set(OPTS_KEY, { colour: colourMode, talk: talkOverride, page: pageOverride, ask: probe.policy(), oob: oobChat || undefined })).catch((e) => api.log("warn", "options not saved: " + e)); }
 
   function saveStrip() {
     if (stripSaver !== null) return;
@@ -537,12 +552,13 @@ export function start(api) {
       if (ch && ans.alias && chat.setAlias(ch.name, ans.alias)) save();
       return;
     }
+    if (isBoardLine(raw)) return;   // the CNET bulletin board is game output, never chat
     if (learnFromList(parseColours(raw).plain)) return;
     let got = know.classify(raw, { family, known: knownChannels(), oob: oobChat, now });
     if (!got && know.wants(oobChat) && !isGameNotice(raw)) {
       // a channel whose decoration was learned from its OOB lines is recognised by it, whatever the table says
       const seen = decor.match(raw);
-      if (seen) { const text0 = parseColours(raw).plain.replace(/[\r\n]+$/, ""); got = { kind: "channel", channel: seen.channel, sender: (/^(\S+)/.exec(seen.rest) || [])[1] || "", text: seen.rest, line: text0, by: "learned", source: "learned" }; }
+      if (seen && (!oobChat || knownChannels().has(seen.channel))) { const text0 = parseColours(raw).plain.replace(/[\r\n]+$/, ""); got = { kind: "channel", channel: seen.channel, sender: (/^(\S+)/.exec(seen.rest) || [])[1] || "", text: seen.rest, line: text0, by: "learned", source: "learned" }; }
     }
     if (!got) return;
     const text = got.line;
@@ -691,7 +707,7 @@ export function start(api) {
     if (m.channel !== DM) learnAlias(item, item.t);
     if (m.channel !== DM) { item.dp = dec.dp; item.tl = dec.tl; if (dec.ti) item.ti = dec.ti; if (dec.un) item.un = true; saveStrip(); }
     if (m.channel === "tell" && !chat.page()) learnKind();   // the game's kind may settle after the first lines
-    if (!oobChat) { oobChat = true; syncText(); }            // the game sends chat itself: standard text matching steps aside
+    markOob();                                               // the game sends chat itself: text matching steps aside, and this is remembered
     if (dedupe.double("gmcp", text, item.t)) {               // the same message came as a text line: the exact OOB copy replaces it
       if (chat.upgrade(item)) { render(); save(); }
       return;
@@ -815,6 +831,7 @@ export function start(api) {
   api.on("connect", () => {
     dismissed = false;
     learnKind();
+    detectOob();
     for (const entry of supportsFor()) {
       try { cairn.gmcp.supports.add(entry); } catch (e) { break; } // without the permission the game decides
     }
@@ -825,7 +842,7 @@ export function start(api) {
     (e) => api.log("warn", "text matching not available: " + e));
 
   Promise.resolve(cairn.store.get(DECOR_KEY)).then((saved) => { decor = createDecor(saved); fill(); }, () => {});
-  Promise.resolve(cairn.store.get(OPTS_KEY)).then((saved) => { if (saved && COLOUR_MODES.includes(saved.colour)) colourMode = saved.colour; if (saved && typeof saved.ask === "string") probe.setPolicy(saved.ask); if (saved && typeof saved.talk === "string") talkOverride = saved.talk; if (saved && typeof saved.page === "string") pageOverride = saved.page; applyFamily(); fill(); }, () => {});
+  Promise.resolve(cairn.store.get(OPTS_KEY)).then((saved) => { if (saved && COLOUR_MODES.includes(saved.colour)) colourMode = saved.colour; if (saved && typeof saved.ask === "string") probe.setPolicy(saved.ask); if (saved && typeof saved.talk === "string") talkOverride = saved.talk; if (saved && typeof saved.page === "string") pageOverride = saved.page; if (saved && saved.oob === true && !oobChat) { oobChat = true; syncText(); } applyFamily(); fill(); }, () => {});
   Promise.resolve(cairn.store.get(STRIP_KEY)).then((saved) => { strip.restore(saved); if (ui) { ui.tabKey = ""; paintTabs(); fill(); } }, () => {});
   Promise.resolve(cairn.store.get(THREADS_KEY)).then((saved) => { th.restore(saved); if (saved && saved.strip) tstrip.restore(saved.strip); if (ui) { ui.thKey = ""; paintTabs(); fill(); } }, () => {});
 
@@ -838,7 +855,7 @@ export function start(api) {
     // after a reload the window comes back with what was said before (the channels and lines kept above),
     // without waiting for the game to say something new
     if (chat.channels().length) { live = true; render(); }
-    learnKind();
+    learnKind(); detectOob();
     paintTabs(); fill(); syncGag();
   }, (e) => api.log("warn", "history not available: " + e));
 
