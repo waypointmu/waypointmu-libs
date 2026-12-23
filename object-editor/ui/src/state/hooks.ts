@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { findTheme, useThemeVersion } from '../../../../editor-common/ui/src/themes';
 import type { Theme } from '../../../../editor-common/ui/src/themes';
 import type { RenderOptions, RenderTheme } from '../lib/runs';
+import { outputAnsi } from '../../../../editor-common/ui/src/themes/outputColours';
 import { useSettings } from '../../../../editor-common/ui/src/state/stores';
 
 export function useTheme(): Theme {
@@ -13,7 +14,8 @@ export function useTheme(): Theme {
 
 export function useRenderTheme(): RenderTheme {
   const t = useTheme();
-  return useMemo(() => ({ fg: t.fg, bg: t.bg, ansi: t.ansi }), [t]);
+  const mode = useSettings((s) => s.settings.outputColours);
+  return useMemo(() => ({ fg: t.fg, bg: t.bg, ansi: outputAnsi(t, mode) }), [t, mode]);
 }
 
 export function useRenderOptions(): RenderOptions {

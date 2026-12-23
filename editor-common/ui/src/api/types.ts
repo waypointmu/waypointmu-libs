@@ -51,6 +51,8 @@ export interface Settings {
   fontFamily: string;
   fontSize: number;
   boldAsBright: boolean;
+  /** 'game' (standard palette, the default) | 'theme' | 'game-readable': how the game's colours are painted (the host's Output colours). */
+  outputColours?: string;
   minContrast: number;
   linkify: boolean;
   /** The size the user gave each resizable dialog, by title. */
@@ -64,7 +66,8 @@ export const DEFAULT_SETTINGS: Settings = {
   fontFamily: DEFAULT_FONT,
   fontSize: 14,
   boldAsBright: true,
-  minContrast: 3,
+  outputColours: 'game',
+  minContrast: 0,
   linkify: true,
 };
 
