@@ -60,14 +60,6 @@
      "note": "@cemit output: [Public] The bell rings."
     },
     {
-     "id": "generic-colon",
-     "kind": "channel",
-     "re": "^(?<channel>[A-Za-z][\\w -]{0,30}): (?<text>.*)$",
-     "form": "emit",
-     "known": true,
-     "note": "Public: text"
-    },
-    {
      "id": "page-in",
      "kind": "page-in",
      "re": "^(?:From afar, )?(?<sender>{{NAME}})(?: \\((?<alias>[^)]{1,20})\\))? pages(?: (?<others>[^:\"]{1,80}))?: (?<text>.*)$",

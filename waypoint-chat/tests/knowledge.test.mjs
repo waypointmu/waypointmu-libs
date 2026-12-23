@@ -73,8 +73,11 @@ test("generic forms are tried only for channels that are known", () => {
   assert.notEqual(a && a.form, "emit");
   const b = at(k, "[Trade] The bell rings.", { known: new Set(["trade"]) });
   assert.ok(b && b.channel === "Trade");
-  assert.equal(at(k, "Trade: sold out", { known: new Set() }), null);
-  const c = at(k, "Trade: sold out", { known: new Set(["Trade"]) });
+  // "Word: text" is not a channel form on CobraMUSH-family servers (channels are <Chan> or [Chan]);
+  // the mud family still has it, and only for known channels
+  assert.equal(at(k, "Trade: sold out", { known: new Set(["Trade"]), family: "mush" }), null);
+  assert.equal(at(k, "Trade: sold out", { known: new Set(), family: "mud" }), null);
+  const c = at(k, "Trade: sold out", { known: new Set(["Trade"]), family: "mud" });
   assert.deepEqual([c.channel, c.text], ["Trade", "sold out"]);
   assert.equal(at(k, "Welcome to the game!"), null);
 });
