@@ -45,6 +45,14 @@
       "reason": "To keep a channel you chose to hide out of the main text"
     },
     {
+      "name": "gmcp:Comm.Channel.List",
+      "reason": "To ask a CobraMUSH game for the complete list of your channels"
+    },
+    {
+      "name": "gmcp:Comm.Channel.Redirect",
+      "reason": "Only if you turn on \"Channel lines only in Chat\": to ask the game to send channel lines as chat messages only"
+    },
+    {
       "name": "send",
       "reason": "To send what you type in the chat box, with the channel's own command"
     }
