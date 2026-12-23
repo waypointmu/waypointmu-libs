@@ -118,6 +118,8 @@ function validatorTakes(spec) {
   if (spec.items.length > 64) errs.push("too many");
   if ((spec.caption || "").length > 120) errs.push("caption");
   if ((spec.title || "").length > 40) errs.push("title");
+  if (spec.density && !["compact", "normal", "comfortable", "touch"].includes(spec.density)) errs.push("density");
+  if (spec.height !== undefined && !(Number.isInteger(spec.height) && spec.height >= 22 && spec.height <= 60)) errs.push("height");
   for (const i of spec.items) {
     if (!ID.test(i.id) || seen.has(i.id)) errs.push("id " + i.id);
     seen.add(i.id);
@@ -209,4 +211,20 @@ test("room and bar together over one bus: the room's exits become the compass an
   assert.deepEqual(sec[1].items.map((i) => i.id), ["n", "ne"]);
   assert.deepEqual(sec[2].items.map((i) => i.label), ["Admin's Nexus", "Cobranet", "Defunct DSS", "KickAss Turbolift", "Misc"]);
   assert.deepEqual(validatorTakes(buildBar({ sections: sec, settings: S }).spec), []);
+});
+
+test("row height: the settings choose a density or a custom height in 22-60 px, the spec carries it", () => {
+  const spec = (flat) => { const s = settingsFromFlat(flat); return buildBar({ sections: sectionsOf({ settings: s, family: "mud" }), settings: s }).spec; };
+  assert.equal(spec({}).density, "normal");
+  assert.equal(spec({}).height, undefined);
+  for (const d of ["compact", "normal", "comfortable", "touch"]) assert.equal(spec({ rowHeight: d }).density, d);
+  assert.deepEqual([spec({ rowHeight: "custom", customHeight: 34 }).height, spec({ rowHeight: "custom", customHeight: 34 }).density], [34, undefined]);
+  assert.equal(spec({ rowHeight: "custom", customHeight: 5 }).height, 22);
+  assert.equal(spec({ rowHeight: "custom", customHeight: 900 }).height, 60);
+  assert.equal(spec({ rowHeight: "custom", customHeight: "x" }).height, 30);
+  assert.equal(spec({ rowHeight: "huge" }).density, "normal");
+  const m = JSON.parse(readFileSync(new URL("../mudpackage.json", import.meta.url), "utf8"));
+  const h = m.settings.find((x) => x.key === "customHeight");
+  assert.deepEqual([h.type, h.min, h.max, h.default], ["int", 22, 60, 30]);
+  assert.deepEqual(m.settings.find((x) => x.key === "rowHeight").choices, ["compact", "normal", "comfortable", "touch", "custom"]);
 });

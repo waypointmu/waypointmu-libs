@@ -2,7 +2,7 @@
   "format": 1,
   "id": "waypointmu/waypoint-quickbar",
   "kind": "world",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "title": "Quick Actions Bar",
   "description": "One bar above the input line: common commands (Look, Inventory, Who for the game's family), a compass with arrows for the room's directions, its named exits, and sections other packages contribute. Dividers, rounded blocks or pills, an overflow menu; its settings are the package's standard settings.",
   "scope": "world",
@@ -107,6 +107,29 @@
         "scroll",
         "wrap"
       ]
+    },
+    {
+      "key": "rowHeight",
+      "type": "choice",
+      "label": "Row height",
+      "default": "normal",
+      "help": "compact 26 px, normal 30 px, comfortable 38 px, touch 44 px, or custom (the next setting)",
+      "choices": [
+        "compact",
+        "normal",
+        "comfortable",
+        "touch",
+        "custom"
+      ]
+    },
+    {
+      "key": "customHeight",
+      "type": "int",
+      "label": "Custom row height (px)",
+      "default": 30,
+      "help": "used when Row height is custom: 22 to 60 pixels",
+      "min": 22,
+      "max": 60
     },
     {
       "key": "showCommands",

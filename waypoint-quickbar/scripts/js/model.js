@@ -39,6 +39,7 @@ export const DEFAULTS = {
   compass: { show: true },
   exits: { show: true, layout: "scroll" },             // scroll | wrap
   style: "",                                           // "" the theme's, blocks, pills
+  height: { mode: "normal", px: 30 },                  // compact | normal | comfortable | touch | custom (px 22 to 60)
   prefix: "",                                          // typed before a named exit's command ("go ")
 };
 
@@ -72,13 +73,17 @@ export function settingsFrom(saved) {
     compass: { show: flag(o.compass && o.compass.show, true) },
     exits: { show: flag(o.exits && o.exits.show, true), layout: oneOf(o.exits && o.exits.layout, ["scroll", "wrap"], "scroll") },
     style: oneOf(o.style, ["", "blocks", "pills"], ""),
+    height: {
+      mode: oneOf(o.height && o.height.mode, ["compact", "normal", "comfortable", "touch", "custom"], "normal"),
+      px: Number.isInteger(o.height && o.height.px) ? Math.max(22, Math.min(60, o.height.px)) : 30,
+    },
     prefix: typeof o.prefix === "string" ? o.prefix.replace(/[\r\n]/g, "") : "",
   };
 }
 
 export const COMMAND_SLOTS = 10;
 /** The keys of the manifest's settings (the standard package settings; tests/model.test.mjs holds the manifest to this list). */
-export const SETTING_KEYS = ["style", "exitsLayout", "showCommands", "showCompass", "showExits", "exitPrefix", "hiddenCommands",
+export const SETTING_KEYS = ["style", "exitsLayout", "rowHeight", "customHeight", "showCommands", "showCompass", "showExits", "exitPrefix", "hiddenCommands",
   ...Array.from({ length: COMMAND_SLOTS }, (_, i) => "command" + (i + 1))];
 
 /** "Look | look | look" or "Score = score": label, command and optional icon (a name from the icon set, or a letter or emoji). */
@@ -104,6 +109,7 @@ export function settingsFromFlat(f) {
     compass: { show: o.showCompass },
     exits: { show: o.showExits, layout: o.exitsLayout },
     style: o.style === "blocks" || o.style === "pills" ? o.style : "",
+    height: { mode: o.rowHeight, px: typeof o.customHeight === "number" ? Math.round(o.customHeight) : 30 },
     prefix: o.exitPrefix,
   });
 }
@@ -269,6 +275,7 @@ export function buildBar({ sections, settings }) {
   const spec = {
     title: "Quick actions", order: 0, items, fill: true, wrap: settings.exits.layout === "wrap",
     ...(settings.style ? { variant: settings.style } : {}),
+    ...(settings.height.mode === "custom" ? { height: settings.height.px } : { density: settings.height.mode }),
   };
   return { spec, act };
 }

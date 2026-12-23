@@ -140,6 +140,9 @@ func TestWaypointQuickbarWithRealExitsInEngine(t *testing.T) {
 			t.Errorf("no %q on the bar: %v", want, labels)
 		}
 	}
+	if bars[0].Density != "normal" || bars[0].Height != 0 {
+		t.Errorf("height %q %d", bars[0].Density, bars[0].Height)
+	}
 	if !bars[0].Fill || bars[0].Caption != "" {
 		t.Errorf("entry look %+v", bars[0])
 	}
