@@ -21,8 +21,10 @@ wpmu_typed()
 |---|---|
 | `worlds` | the world manager: wpmu's over the output, the WaypointMU Client's World manager (what [[/listworlds]] `-g` opens) |
 | `worlds-add` | wpmu's form for a new world, the Client's World manager on a new world (what [[/addworld]] alone opens) |
+| `quick`, `settings`, `help`, `history`, `about`, `libraries`, `gplus`, `packages`, `mudletrepo`, `diagnostics`, `bugreport`, `scriptlog`, `widget-manager`, `files` | the WaypointMU Client's own windows: Quick Connect, Preferences, Help, History, About, Libraries, Layout Settings, the Package Manager, the Mudlet package repository, Diagnostics, Bug report, the script log, the Widget Manager and the File Manager. wpmu (the terminal client) has only `worlds` and `worlds-add` |
+| `package-settings` *package id* | the WaypointMU Client's settings dialog of one package, a form of the settings its manifest declares, applied as you change them (`/wpmu_dialog package-settings waypointmu/waypoint-quickbar`); the *args* part is the package id. 0 and a message when no id is given or the package is not in the library |
 
-The variable `wpmu_dialogs` lists the names this client knows. A name it does not know prints a message and returns 0.
+The variable `wpmu_dialogs` lists the names this client knows (the list differs between the WaypointMU Client and wpmu). A name it does not know prints a message and returns 0.
 
 ## Details
 
@@ -42,6 +44,9 @@ The variable `wpmu_dialogs` lists the names this client knows. A name it does no
 
 * That is cairn-tf's own `/addworld` (`cairn-worlds.tf`, loaded after tf-lib and before your startup files). A `/def addworld` of
   your own in a startup file replaces it; `/@addworld` always runs the built-in command.
+
+* There is no TinyFugue way to build a form of your own: scripts in JavaScript and Lua have `wpmu.dialog.form`, a general form
+  dialog (WaypointMU Client only). TinyFugue reaches the client's own windows by name, as above.
 
 ## Compatibility
 
