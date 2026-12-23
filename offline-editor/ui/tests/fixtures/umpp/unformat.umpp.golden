@@ -1,3 +1,0 @@
-@create Thing@set Thing=DARK
-&ATTR Thing=firstsecond# not a comment
-@wait 0=@wait 0=@wait 0=think/noeval Upload Complete.
