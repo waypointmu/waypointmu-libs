@@ -449,9 +449,15 @@ export function sectionSpec({ world, names, usage, applied, apply, open, custom 
     { id: "load", label: "Load Layout...", run: () => open("load") },
     { id: "manage", label: "Manage Layouts...", run: () => open("manage") },
   );
+  // the brand launcher draws this section under the "Layouts" heading, after the built-in RECENT block
+  // (order 20), with the layout icon; the Window menu and Quick access draw the same entries
   return {
     id: "recent",
     title: "Layouts",
+    order: 20,
+    group: "Layouts",
+    heading: "Layouts", // the one label its block gets: a package block has none by default
+    icon: "layout",
     items: (world ? rank(names, usage) : []).map((n, i) => ({
       id: "layout-" + i,
       label: displayName(n),

@@ -50,6 +50,14 @@ test("GMCP+ worlds keep their own screens unless told otherwise", () => {
   assert.equal(f.yields({ active: true, layout: "game", views: [] }, true), false);
 });
 
+test("section: the launcher's order, group and icon", () => {
+  const s = f.sectionSpec({ world: "mush", names: ["RP"], usage: {}, applied: "RP", apply() {}, open() {} });
+  assert.deepEqual([s.order, s.group, s.heading, s.icon], [20, "Layouts", "Layouts", "layout"]);
+  assert.equal(s.id, "recent");
+  assert.ok(s.footer.some((i) => i.id === "manage"), "the layout manager stays in the section");
+  assert.ok(s.items[0].label && !("icon" in s.items[0]) , "entries take the section's icon");
+});
+
 test("section: checkmark, hint, footer", () => {
   const calls = [];
   const s = f.sectionSpec({ world: "mush", names: ["RP", "Combat", "Compact (preset)"], usage: {}, applied: "RP",

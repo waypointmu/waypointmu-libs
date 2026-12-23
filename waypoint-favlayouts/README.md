@@ -63,7 +63,7 @@ To try it in the client: `/package developer on`, `/package link <this folder>`,
 
 ## Menus
 
-Layouts are in the WaypointMU dropdown ("Layouts"), Quick access and the macOS Window menu (the same section). The shell's Layout button has its own menu (snap regions, Snap/Free, Lock, Input bar, Show action bar, Show overlays, Allow overlays to dim the text, Reset layout): none of those items is repeated here, and Save/Load/Update are not in that menu.
+Layouts are in the brand launcher (the WaypointMU button, on every platform: as a divider block headed "Layouts" (its explicit `heading`), `order` 20; the section also carries the layout manager, Save and Load), Quick access and the macOS Window menu (the same section). The launcher contribution point is `wpmu.ui.menu.section` with `order`, `group` and `icon` (see the engine's docs/guide/abi/chrome.md); this package sets all three (and `heading`; a block has none by default). Order 20 sits among the built-in blocks, which needs `ui:chrome.arrange` or a waypointmu/* signature: this package is signed for waypointmu/*, so it needs no prompt; unsigned, its block would sort after the built-in ones and removes nothing itself: the engine drops the section when the package is switched off. A package with only fixed entries could instead declare `"launcher": [{id, label, icon, command}]` in its manifest. The shell's Layout button has its own menu (snap regions, Snap/Free, Lock, Input bar, Show action bar, Show overlays, Allow overlays to dim the text, Reset layout): none of those items is repeated here, and Save/Load/Update are not in that menu.
 
 ## Audit, 2026-12-22 (0.4.2)
 

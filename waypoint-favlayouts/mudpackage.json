@@ -15,7 +15,7 @@
   "permissions": [
     { "name": "waypointmu-engine/ui:arrangement", "reason": "Save how a world's windows and widgets are arranged, and put them back" },
     { "name": "waypointmu-engine/ui:worlds", "reason": "Keep layouts per world and add Use Layout to a world's connection settings" },
-    { "name": "waypointmu-engine/ui:client", "reason": "Show your recent layouts in the WaypointMU menu, the Window menu and Quick access" },
+    { "name": "waypointmu-engine/ui:client", "reason": "Show your recent layouts and the layout manager in the WaypointMU launcher, the Window menu and Quick access" },
     { "name": "waypointmu-engine/ui:screen", "reason": "Show the window where you name, load and manage layouts" },
     { "name": "waypointmu-engine/ui:widgets", "reason": "Remember which widgets are on in a layout (when you ask) and switch them on when you agree" }
   ],
