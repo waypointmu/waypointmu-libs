@@ -18,6 +18,8 @@ const MAX_RECENT = 5;
 const MAX_ITEMS = 8;
 // How long after a connection a world gets to say it draws its own GMCP+ screens.
 const GPLUS_WAIT_MS = 1500;
+// How long the arrangement must stay still before the menu, the window and a following layout take notice.
+const FOLLOW_MS = 600;
 
 /** Why name cannot be a layout of the player's, or "" when it can (the client's rules and ours). */
 export function nameProblem(name) {
@@ -91,7 +93,7 @@ export function widgetLabel(id) {
  */
 export function miniature(arrangement) {
   const isMap = (v) => !!v && typeof v === "object" && !Array.isArray(v);
-  const out = { input: "text", cells: [], floats: [] };
+  const out = { input: "text", cells: [], floats: [], inputBox: null };
   const a = isMap(arrangement) ? arrangement : {};
   let w = a.widgets;
   if (typeof w === "string") {
@@ -104,7 +106,8 @@ export function miniature(arrangement) {
   let root = null;
   if (isMap(w) && isMap(w.root)) {
     root = w.root;
-    if (w.input === "full") out.input = "full";
+    out.input = inputModeOf(a) === "pinned" ? "full" : inputModeOf(a);
+    if (out.input === "float") out.inputBox = unitBox(w.inputBox);
   } else if (isMap(a.edges)) {
     // an arrangement of panels only: docked edges round the text
     root = { kind: "text" };
@@ -159,6 +162,153 @@ export function miniature(arrangement) {
   return out;
 }
 
+
+/**
+ * How the input bar sits in an arrangement: "pinned" (the whole window's bottom; the shell's default and
+ * what the arrangement calls 'full'), "text" (under the game text only) or "float" (its own box).
+ * An arrangement that does not say is pinned.
+ */
+export function inputModeOf(a) {
+  let w = isMap(a) ? a.widgets : null;
+  if (typeof w === "string") {
+    try { w = JSON.parse(w); } catch (e) { w = null; }
+  }
+  const m = isMap(w) ? w.input : undefined;
+  return m === "text" ? "text" : m === "float" ? "float" : "pinned";
+}
+
+const unitBox = (b) => {
+  if (!isMap(b)) return null;
+  const u = (v, d) => (typeof v === "number" && isFinite(v) ? Math.min(1, Math.max(0, v)) : d);
+  const w = Math.max(0.1, u(b.w, 0.5)), h = Math.max(0.04, u(b.h, 0.08));
+  return { x: Math.min(u(b.x, 0.2), 1 - w), y: Math.min(u(b.y, 0.85), 1 - h), w, h };
+};
+
+/** The widget container of an arrangement (the shell keeps it as an object, or as JSON text), or null. */
+function widgetsOf(a) {
+  let w = isMap(a) ? a.widgets : null;
+  if (typeof w === "string") {
+    try { w = JSON.parse(w); } catch (e) { w = null; }
+  }
+  return isMap(w) ? w : null;
+}
+
+/** Every widget id an arrangement mentions: tabs of its regions, floats, closed and folded ones. */
+export function widgetIds(a) {
+  const w = widgetsOf(a);
+  const out = new Set();
+  if (!w) return [];
+  const walk = (n, depth) => {
+    if (!isMap(n) || depth > 12) return;
+    if (n.kind === "region") for (const t of Array.isArray(n.tabs) ? n.tabs : []) if (typeof t === "string") out.add(t);
+    if (Array.isArray(n.kids)) for (const k of n.kids) walk(k, depth + 1);
+  };
+  walk(w.root, 0);
+  for (const id of Object.keys(isMap(w.floats) ? w.floats : {})) out.add(id);
+  for (const k of ["closed", "collapsed"]) for (const id of Array.isArray(w[k]) ? w[k] : []) if (typeof id === "string") out.add(id);
+  return [...out].sort();
+}
+
+/** The regions of an arrangement by id ("left", "top", "right-top", "right-middle", "right-bottom", or the player's own) with their tabs. */
+export function regionsOf(a) {
+  const w = widgetsOf(a);
+  const out = {};
+  const walk = (n, depth) => {
+    if (!isMap(n) || depth > 12) return;
+    if (n.kind === "region") out[typeof n.id === "string" ? n.id : "region " + Object.keys(out).length] = (Array.isArray(n.tabs) ? n.tabs : []).filter((t) => typeof t === "string");
+    if (Array.isArray(n.kids)) for (const k of n.kids) walk(k, depth + 1);
+  };
+  if (w) walk(w.root, 0);
+  return out;
+}
+
+/** "win:waypoint-chat" -> "waypoint-chat" (a package window); "" for any other widget id. */
+export const windowOf = (id) => (typeof id === "string" && id.startsWith("win:") ? id.slice(4) : "");
+
+/**
+ * What the player's widget list (wpmu.widgets.list: [{id, name, package, installed, on, ...}]) says about each
+ * package window a layout places. A window is matched to a widget by its id, or by its package's last
+ * name (win:waypoint-chat <-> waypointmu/waypoint-chat). A window nothing in the list matches is not judged
+ * (the list may name it differently): only a match that is not installed or not on is reported.
+ * Returns [{id, label, why: "not installed" | "off"}]. Such a window is still kept in its region: the shell holds
+ * the tabs of windows it is not offering, so it comes back there when the package appears.
+ */
+export function unavailableWindows(arrangement, widgets) {
+  const list = Array.isArray(widgets) ? widgets.filter(isMap) : [];
+  const out = [];
+  for (const id of widgetIds(arrangement)) {
+    const win = windowOf(id);
+    if (!win) continue;
+    const hit = list.find((x) => x.id === win || x.id === id || String(x.package || "").split("/").pop() === win);
+    if (!hit) continue;
+    if (hit.installed === false) out.push({ id, label: hit.name || widgetLabel(id), why: "not installed" });
+    else if (hit.on === false) out.push({ id, label: hit.name || widgetLabel(id), why: "off" });
+  }
+  return out;
+}
+
+/** The widgets that are on in a widget list: what a layout records as its widget set. */
+export function widgetSetOf(widgets) {
+  return (Array.isArray(widgets) ? widgets : [])
+    .filter((x) => isMap(x) && typeof x.id === "string" && x.on === true && x.installed !== false)
+    .map((x) => ({ id: x.id, name: String(x.name || widgetLabel(x.id)).slice(0, 64), package: String(x.package || "") }));
+}
+
+/**
+ * What putting a saved widget set on a world would do, by the world's widget list: turnOn (installed, off),
+ * missing (not installed: nothing is installed for the player), on (already). Nothing is switched here: the
+ * player is asked first.
+ */
+export function widgetPlan(saved, widgets) {
+  const list = (Array.isArray(widgets) ? widgets : []).filter(isMap);
+  const plan = { turnOn: [], missing: [], on: [] };
+  for (const w of Array.isArray(saved) ? saved : []) {
+    if (!isMap(w) || typeof w.id !== "string") continue;
+    const hit = list.find((x) => x.id === w.id) || list.find((x) => w.package && x.package === w.package) || list.find((x) => String(x.package || "").split("/").pop() === w.id);
+    const item = { id: hit ? hit.id : w.id, name: String((hit && hit.name) || w.name || widgetLabel(w.id)) };
+    if (!hit || hit.installed === false) plan.missing.push(item);
+    else if (hit.on === true) plan.on.push(item);
+    else plan.turnOn.push(item);
+  }
+  return plan;
+}
+
+
+// ---- game types
+// The kinds the engine tells apart (session/gametype.go GameKinds) and their families. A game type's rule is
+// {layout: a layout name, "" for none, widgets: package names to offer}. A rule for a kind wins over the one
+// for its family, and a player's rule over the built-in suggestion. The widgets are only ever offered.
+export const GAME_KINDS = [
+  ["pennmush", "mush"], ["cobramush", "mush"], ["tinymux", "mush"], ["tinymush", "mush"], ["rhostmush", "mush"], ["tinymuse", "mush"], ["mush", "mush"],
+  ["circlemud", "diku"], ["rom", "diku"], ["smaug", "diku"], ["diku", "diku"], ["lpmud", "lp"], ["lambdamoo", "moo"], ["evennia", "evennia"],
+  ["muck", "muck"], ["coldmud", "cold"], ["coffeemud", "coffeemud"], ["ironrealms", "ironrealms"], ["custom", "custom"],
+];
+export const GAME_FAMILIES = [...new Set(GAME_KINDS.map((k) => k[1]))];
+export const kindFamily = (kind) => (GAME_KINDS.find((k) => k[0] === kind) || [])[1] || (GAME_FAMILIES.includes(kind) ? kind : "");
+/** Built-in suggestions: chat and room for the games that talk in channels and rooms, map and vitals for the rest. */
+export const BUILTIN_TYPES = {
+  mush: { layout: "", widgets: ["waypoint-chat", "waypoint-room"] },
+  moo: { layout: "", widgets: ["waypoint-chat", "waypoint-room"] },
+  evennia: { layout: "", widgets: ["waypoint-chat", "waypoint-room"] },
+  muck: { layout: "", widgets: ["waypoint-chat", "waypoint-room"] },
+  diku: { layout: "", widgets: ["waypoint-mapper", "waypoint-vitals"] },
+  lp: { layout: "", widgets: ["waypoint-mapper", "waypoint-vitals"] },
+  cold: { layout: "", widgets: ["waypoint-mapper", "waypoint-vitals"] },
+  coffeemud: { layout: "", widgets: ["waypoint-mapper", "waypoint-vitals"] },
+  ironrealms: { layout: "", widgets: ["waypoint-mapper", "waypoint-vitals"] },
+  custom: { layout: "", widgets: [] },
+};
+/** The rule for a game kind (or family): the player's for the kind, for its family, else the built-in one; null for none. */
+export function typeRule(kind, rules) {
+  const own = isMap(rules) ? rules : {};
+  const fam = kindFamily(kind);
+  const pick = (k) => (isMap(own[k]) ? { layout: typeof own[k].layout === "string" ? own[k].layout : "", widgets: (Array.isArray(own[k].widgets) ? own[k].widgets : []).filter((x) => typeof x === "string").slice(0, 16) } : null);
+  const r = (kind && pick(kind)) || (fam && pick(fam));
+  if (r) return { ...r, key: own[kind] ? kind : fam, builtin: false };
+  const b = fam && BUILTIN_TYPES[fam];
+  return b ? { layout: b.layout, widgets: [...b.widgets], key: fam, builtin: true } : null;
+}
+
 /** A miniature in words: "Map, Vitals right \u00b7 Chat bottom". */
 export function describe(mini) {
   const t = mini.cells.find((c) => c.text);
@@ -171,6 +321,7 @@ export function describe(mini) {
   }
   for (const f of mini.floats) (where.floating ||= []).push(...f.names);
   const parts = ["left", "top", "right", "bottom", "floating"].filter((s) => where[s]).map((s) => where[s].join(", ") + " " + s);
+  if (mini.input === "float") parts.push("floating input bar");
   return parts.length ? parts.join(" \u00b7 ") : "Just the game text";
 }
 
@@ -235,7 +386,7 @@ const nums = (o, keys) => Object.fromEntries(keys.filter((k) => typeof o[k] === 
 
 function widgetNode(n, depth = 0) {
   if (!isMap(n) || depth > 12) return null;
-  if (n.kind === "region") return { kind: "region", tabs: (Array.isArray(n.tabs) ? n.tabs.filter((t) => typeof t === "string") : []).sort() };
+  if (n.kind === "region") return { kind: "region", id: typeof n.id === "string" ? n.id : "", tabs: (Array.isArray(n.tabs) ? n.tabs.filter((t) => typeof t === "string") : []).sort() };
   if (n.kind === "split" && Array.isArray(n.kids)) {
     const kids = n.kids.map((k) => widgetNode(k, depth + 1));
     const sizes = n.kids.map((_, i) => (n.sizes && n.sizes[i] > 0 ? n.sizes[i] : 1));
@@ -266,8 +417,10 @@ export function placement(a) {
   if (isMap(w)) {
     const floats = {};
     for (const [id, b] of Object.entries(isMap(w.floats) ? w.floats : {})) if (isMap(b)) floats[id] = nums(b, ["x", "y", "w", "h"]);
-    out.widgets = { root: widgetNode(w.root), floats, closed: (Array.isArray(w.closed) ? w.closed : []).filter((c) => typeof c === "string").sort(), input: w.input === "full" ? "full" : "text" };
-    if (!out.widgets.root && !Object.keys(floats).length && !out.widgets.closed.length && out.widgets.input === "text") out.widgets = null;
+    const input = inputModeOf(a);
+    out.widgets = { root: widgetNode(w.root), floats, closed: (Array.isArray(w.closed) ? w.closed : []).filter((c) => typeof c === "string").sort(), input };
+    if (input === "float") out.widgets.inputBox = nums(unitBox(w.inputBox) || {}, ["x", "y", "w", "h"]);
+    if (!out.widgets.root && !Object.keys(floats).length && !out.widgets.closed.length && input === "pinned") out.widgets = null;
   }
   return out;
 }
@@ -287,7 +440,15 @@ export function deviates(base, now, tol = TOLERANCE) {
   return !close(placement(base), placement(now), tol);
 }
 
-export function sectionSpec({ world, names, usage, applied, apply, open }) {
+export function sectionSpec({ world, names, usage, applied, apply, open, custom = false, update = null, offer = 0, doOffer = null }) {
+  const footer = [];
+  if (world && applied && custom && update) footer.push({ id: "update", label: "Update \"" + [...displayName(applied)].slice(0, 40).join("") + "\" to what is on screen", run: update });
+  if (world && offer > 0 && doOffer) footer.push({ id: "widgets", label: "Turn on widgets for this layout (" + offer + ")...", run: doOffer });
+  footer.push(
+    { id: "save", label: "Save Layout...", run: () => open("save") },
+    { id: "load", label: "Load Layout...", run: () => open("load") },
+    { id: "manage", label: "Manage Layouts...", run: () => open("manage") },
+  );
   return {
     id: "recent",
     title: "Layouts",
@@ -298,11 +459,7 @@ export function sectionSpec({ world, names, usage, applied, apply, open }) {
       hint: world.slice(0, 80),
       run: () => apply(world, n),
     })),
-    footer: [
-      { id: "save", label: "Save Layout...", run: () => open("save") },
-      { id: "load", label: "Load Layout...", run: () => open("load") },
-      { id: "manage", label: "Manage Layouts...", run: () => open("manage") },
-    ],
+    footer,
   };
 }
 
@@ -312,6 +469,7 @@ const CAPS = [
   ["ui:arrangement", "save how a world's windows and widgets are arranged, and put them back", true],
   ["ui:client", "show your layouts in the WaypointMU menu, the Window menu and Quick access", false],
   ["ui:screen", "show the window where you name, load and manage layouts", false],
+  ["ui:widgets", "remember which widgets are on in a layout, and switch them on when you ask", false],
 ];
 
 /** Asks for what the extension needs, once each (what is already allowed is not asked again). */
@@ -367,11 +525,11 @@ export async function start() {
   // games: {<game id>: {name, owner, copy?}}, imported: {<world id>: true}}. A world is kept under its id, so
   // renaming it loses nothing; "general" layouts belong to every world; a game's layout names a layout of
   // the general ones (owner "") or of one world (owner = its id), and keeps a copy when that goes away.
-  let kept = { worlds: {}, general: {}, games: {}, imported: {} };
+  let kept = { worlds: {}, general: {}, games: {}, imported: {}, assigned: {}, types: {}, kinds: {} };
   let keeps = true;
   try {
     const saved = await cairn.store.get("layouts");
-    if (saved && typeof saved === "object" && saved.worlds) kept = { worlds: saved.worlds, general: saved.general || {}, games: saved.games || {}, imported: saved.imported || {} };
+    if (saved && typeof saved === "object" && saved.worlds) kept = { worlds: saved.worlds, general: saved.general || {}, games: saved.games || {}, imported: saved.imported || {}, assigned: saved.assigned || {}, types: saved.types || {}, kinds: saved.kinds || {} };
   } catch (e) {
     keeps = false;
     cairn.log("error", "saved layouts cannot be read: " + e);
@@ -386,6 +544,11 @@ export async function start() {
   const keyOf = (world) => (worldRef(world) || {}).id || world;
   /** The game's identity ("host:port") of a world, "" when it has no host. */
   const gameOf = (world) => (worldRef(world) || {}).game || "";
+  /** The game type of a world: what its open session says, else what the player told for this game ("" when unknown). */
+  const kindOf = (world) => {
+    const r = worldRef(world) || {};
+    return (typeof r.gameType === "string" && r.gameType) || kept.kinds[gameOf(world)] || "";
+  };
   const privateOf = (world) => {
     const key = keyOf(world);
     const own = (kept.worlds[key] ||= {});
@@ -412,11 +575,27 @@ export async function start() {
   const generalList = () => Object.keys(kept.general).sort();
   for (const w of cairn.worlds.list()) privateOf(w.name);
 
+  // A world the player saved has the Layout setting in its record. A world a relay holds has no record: its
+  // layout is kept here, under its canonical key ("host:port @relay"), which a reconnect does not change.
+  const hasRecord = (world) => {
+    const r = worldRef(world);
+    return !r || !String(r.group || "").startsWith("@");
+  };
   const field = (world) => {
+    if (!hasRecord(world)) return kept.assigned[keyOf(world)] || "";
     try { return cairn.worlds.getField(world, "layout") || ""; } catch (e) { return ""; }
   };
   const setLayoutField = (world, name) => {
+    if (!hasRecord(world)) {
+      if (name) kept.assigned[keyOf(world)] = name;
+      else delete kept.assigned[keyOf(world)];
+      return void keep();
+    }
     try { cairn.worlds.setField(world, "layout", name || null); } catch (e) { cairn.log("warn", "the layout of " + world + " was not set: " + e); }
+  };
+  const anywayOf = (world) => {
+    if (!hasRecord(world)) return false;
+    try { return cairn.worlds.getField(world, "anyway") === true; } catch (e) { return false; }
   };
 
   /** The layout a game has, as {name, fronts?, preset?}: its source's, else the copy kept; null for none. */
@@ -445,6 +624,84 @@ export async function start() {
     }
   };
 
+  // ---- widgets, through the general widget API (wpmu.widgets). cairn has no wrapper for it yet, so it is read from
+  // the wpmu global; without ui:widgets, or in a client without it, a layout simply has no widget set.
+  const widgetsApi = () => {
+    if (!got["ui:widgets"]) return null;
+    try {
+      const w = cairn.widgets && cairn.widgets.list ? cairn.widgets : globalThis.wpmu && globalThis.wpmu.widgets;
+      return w && typeof w.list === "function" && typeof w.set === "function" ? w : null;
+    } catch (e) {
+      return null;
+    }
+  };
+  const widgetList = (world) => {
+    const api = widgetsApi();
+    if (!api) return null;
+    try {
+      const l = api.list({ world });
+      return Array.isArray(l) ? l : null;
+    } catch (e) {
+      cairn.log("warn", "widgets of " + world + " cannot be listed: " + e);
+      return null;
+    }
+  };
+
+  /** What is on screen as a saved layout: the arrangement, and the extras kept (the widget set) brought up to date or as asked. */
+  function snapshot(world, prev, want = {}) {
+    const out = { ...(prev || {}), gui: cairn.arrangement.get({ world }) };
+    const ex = { ...((prev && prev.extras) || {}) };
+    if (want.widgets === true) {
+      const l = widgetList(world);
+      if (!l) throw new Error("The widgets cannot be read here (ui:widgets was not allowed, or this client has no widget API).");
+      ex.widgets = { on: widgetSetOf(l) };
+    } else if (want.widgets === false) {
+      delete ex.widgets;
+    } else if (ex.widgets) {
+      const l = widgetList(world);
+      if (l) ex.widgets = { on: widgetSetOf(l) };
+    }
+    if (Object.keys(ex).length) out.extras = ex;
+    else delete out.extras;
+    return out;
+  }
+
+  // What putting a layout on a world left undone: widgets the layout wants on (asked about, never switched
+  // on by itself), and the notes about windows of packages that are not installed or not on.
+  const offers = {};
+  const notes = {};
+  function report(world, name, fronts) {
+    delete offers[world];
+    notes[world] = [];
+    const list = widgetList(world);
+    if (!list) return;
+    const gui = fronts && fronts.gui;
+    if (gui) for (const u of unavailableWindows(gui, list)) notes[world].push(u.label + " is " + u.why + ": its place in the layout is kept for when it is on.");
+    const set = fronts && fronts.extras && fronts.extras.widgets;
+    if (set) {
+      const plan = widgetPlan(set.on, list);
+      for (const m of plan.missing) notes[world].push(m.name + " is not installed: not turned on.");
+      if (plan.turnOn.length) offers[world] = { layout: name, turnOn: plan.turnOn, missing: plan.missing };
+    }
+    for (const n of notes[world]) cairn.log("info", world + ": " + n);
+  }
+
+  /** Switches on the widgets the player agreed to (only ones the world's layout is offering). */
+  function turnOn(world, ids) {
+    const offer = offers[world];
+    const api = widgetsApi();
+    if (!offer || !api) throw new Error("There are no widgets to turn on.");
+    const done = [];
+    for (const id of ids) {
+      if (!offer.turnOn.some((x) => x.id === id)) continue;
+      api.set(world, id, true);
+      done.push(id);
+    }
+    offer.turnOn = offer.turnOn.filter((x) => !done.includes(x.id));
+    if (!offer.turnOn.length) delete offers[world];
+    return done.length;
+  }
+
   let sectionWarned = false;
   const refresh = () => {
     let names = [];
@@ -455,7 +712,12 @@ export async function start() {
     const ws = world ? of(world) : { applied: "", usage: {} };
     if (!canMenu) return;
     try {
-      cairn.menu.section.set(sectionSpec({ world, names, usage: ws.usage, applied: ws.applied, apply: runApply, open }));
+      const live = !!world && !!ws.applied && !presetOf(ws.applied);
+      cairn.menu.section.set(sectionSpec({
+        world, names, usage: ws.usage, applied: ws.applied, apply: runApply, open,
+        custom: live && isCustom(world, ws.applied), update: live ? () => runUpdate(world, ws.applied) : null,
+        offer: world && offers[world] ? offers[world].turnOn.length : 0, doOffer: () => open("manage", world),
+      }));
       sectionWarned = false;
     } catch (e) {
       if (!sectionWarned) cairn.log("warn", "the layouts menu is not shown: " + e);
@@ -480,26 +742,30 @@ export async function start() {
     persist();
   };
 
+  const selfSet = {}; // when this extension last set a world's arrangement (its own change is not a drag)
   // Loading a layout while on a world makes it that world's layout (assign), as its Layout setting is.
-  function put(world, name, want, { assign }) {
+  function put(world, name, want, { assign, fronts = null }) {
+    selfSet[world] = Date.now();
     cairn.arrangement.set(want, { world });
     count(world, name, true);
+    report(world, name, fronts || { gui: want });
     if (assign) setLayoutField(world, name);
     refresh();
   }
 
   function apply(world, name, opts = { assign: true }) {
     const preset = presetOf(name) || (PRESETS.includes(name) ? name : null);
-    let want;
+    let want, fronts = null;
     if (preset) {
       name = presetLayout(preset);
       want = presetProfile(preset, preset === "Default" ? {} : cairn.arrangement.get({ world }));
     } else {
       const hit = find(world, name);
       want = hit && hit.fronts.gui;
+      fronts = hit && hit.fronts;
       if (!want) throw new Error('no saved layout "' + name + '"');
     }
-    put(world, name, want, opts);
+    put(world, name, want, { ...opts, fronts });
   }
 
   function runApply(world, name) {
@@ -518,24 +784,45 @@ export async function start() {
     for (const g of Object.values(kept.games)) if (!g.owner && g.name === name) g.copy = JSON.parse(JSON.stringify(old));
   }
 
-  function save(world, name, scope = "world") {
+  function save(world, name, scope = "world", want = {}) {
     const bad = nameProblem(name);
     if (bad) throw new Error(bad);
     const own = privateOf(world);
     if (scope === "general") {
       if (own[name]) throw new Error('This world already has a layout called "' + name + '".');
       if (!kept.general[name] && generalList().length >= MAX_LAYOUTS) throw new Error("There can be up to " + MAX_LAYOUTS + " general layouts.");
-      detachGeneral(name);
-      kept.general[name] = { ...kept.general[name], gui: cairn.arrangement.get({ world }) };
+      detachGeneral(name, world);
+      kept.general[name] = snapshot(world, kept.general[name], want);
     } else {
       if (kept.general[name]) throw new Error('A general layout is already called "' + name + '".');
       if (!own[name] && Object.keys(own).length >= MAX_LAYOUTS) throw new Error("A world keeps up to " + MAX_LAYOUTS + " layouts.");
-      own[name] = { ...own[name], gui: cairn.arrangement.get({ world }) };
+      own[name] = snapshot(world, own[name], want);
     }
     keep();
     count(world, name, false);
     setLayoutField(world, name); // what is on screen is saved as this world's layout
     refresh();
+  }
+
+  /** Makes the saved layout `name` what is on screen now (a panel dragged, a tab moved): the Update flow. */
+  function update(world, name, want = {}) {
+    if (presetOf(name)) throw new Error("A preset is not changed. Save the layout under a name of your own.");
+    const hit = find(world, name);
+    if (!hit) throw new Error('no saved layout "' + name + '"');
+    if (hit.scope === "general") {
+      detachGeneral(name, world); // the worlds that use it keep their own copy of the old one
+      kept.general[name] = snapshot(world, kept.general[name], want);
+    } else {
+      const own = privateOf(world);
+      own[name] = snapshot(world, own[name], want);
+    }
+    for (const g of Object.values(kept.games)) if (g.name === name && (g.owner ? g.owner === keyOf(world) : hit.scope === "general")) g.copy = JSON.parse(JSON.stringify(find(world, name).fronts));
+    keep();
+    count(world, name, false);
+    refresh();
+  }
+  function runUpdate(world, name) {
+    try { update(world, name); } catch (e) { cairn.log("error", "update " + name + ": " + e); }
   }
 
   function remove(world, name) {
@@ -629,6 +916,36 @@ export async function start() {
     keep();
   }
 
+  /** Tells which kind of game this game is, when the client does not know (every world of the game follows). */
+  function setKind(world, kind) {
+    const id = gameOf(world);
+    if (!id) throw new Error("This world has no address to tell its game by.");
+    if (kind && !GAME_KINDS.some((k) => k[0] === kind)) throw new Error('"' + kind + '" is not a game type. The types: ' + GAME_KINDS.map((k) => k[0]).join(", ") + ".");
+    if (kind) kept.kinds[id] = kind;
+    else delete kept.kinds[id];
+    keep();
+  }
+
+  /** A game type's rule: a layout and the widgets to offer; null puts back the built-in suggestion. */
+  function setTypeRule(key, layout, widgets) {
+    if (!GAME_FAMILIES.includes(key) && !GAME_KINDS.some((k) => k[0] === key)) throw new Error('"' + key + '" is not a game type or family.');
+    if (layout === null || layout === undefined && widgets === undefined) delete kept.types[key];
+    else {
+      const names = new Set([...generalList(), ...PRESETS.map(presetLayout)]);
+      if (typeof layout === "string" && layout && !names.has(layout)) throw new Error('A game type can use a general layout or a preset; "' + layout + '" is neither.');
+      kept.types[key] = { layout: typeof layout === "string" ? layout : "", widgets: (Array.isArray(widgets) ? widgets : []).filter((x) => typeof x === "string" && /^[a-z0-9][a-z0-9._-]{0,63}$/.test(x)).slice(0, 16) };
+    }
+    keep();
+  }
+
+  /** The world's own layout follows what the player moves: after a quiet moment it is updated (its own layouts only). */
+  function setFollow(world, on) {
+    state.follow = state.follow || {};
+    if (on) state.follow[keyOf(world)] = true;
+    else delete state.follow[keyOf(world)];
+    persist();
+  }
+
   // ---- the window: naming, loading, managing ----
   let mode = "manage";
   let screen = false;
@@ -651,8 +968,24 @@ export async function start() {
     }
     const game = world ? gameOf(world) : "";
     const gl = world ? gameLayout(world) : null;
+    const api = !!widgetsApi();
+    const offer = world && offers[world] ? offers[world] : null;
+    const kind = world ? kindOf(world) : "";
+    const rule = kind ? typeRule(kind, kept.types) : null;
     return {
       type: "state", mode, world, worlds,
+      canWidgets: api,
+      notes: world ? notes[world] || [] : [],
+      offer: offer ? { layout: displayName(offer.layout), turnOn: offer.turnOn, missing: offer.missing } : null,
+      following: !!world && !!state.follow && !!state.follow[keyOf(world)],
+      kind, kindFamily: kindFamily(kind), kindIsTold: !!world && !!kept.kinds[gameOf(world)],
+      kinds: GAME_KINDS.map((k) => k[0]),
+      rule: rule ? { key: rule.key, layout: rule.layout, widgets: rule.widgets, builtin: rule.builtin } : null,
+      rules: GAME_FAMILIES.concat(GAME_KINDS.map((k) => k[0]).filter((k) => kept.types[k])).map((key) => {
+        const r = typeRule(key, kept.types);
+        return { key, layout: r ? r.layout : "", widgets: r ? r.widgets : [], builtin: !kept.types[key] };
+      }),
+      layoutNames: world ? list(world).filter((n) => !presetOf(n)) : [],
       view: state.view === "list" ? "list" : "grid",
       applied: ws.applied,
       custom: !!world && isCustom(world, ws.applied),
@@ -662,7 +995,8 @@ export async function start() {
       layouts: world ? list(world).filter((n) => !presetOf(n)).map((n) => {
         const hit = find(world, n);
         const mini = miniature(hit.fronts.gui);
-        return { name: n, label: n, scope: hit.scope, count: (ws.usage[n] || {}).count || 0, desc: describe(mini) + (hit.scope === "general" ? " \u00b7 General" : ""), mini };
+        const set = hit.fronts.extras && hit.fronts.extras.widgets;
+        return { name: n, label: n, scope: hit.scope, count: (ws.usage[n] || {}).count || 0, desc: describe(mini) + (hit.scope === "general" ? " \u00b7 General" : "") + (set ? " \u00b7 " + set.on.length + " widgets" : ""), mini, widgets: set ? set.on.length : -1 };
       }) : [],
     };
   }
@@ -680,7 +1014,13 @@ export async function start() {
         case "ready": break;
         case "view": state.view = m.view === "list" ? "list" : "grid"; persist(); break;
         case "duplicate": extra.done = 'Made "' + duplicate(world, m.name) + '".'; break;
-        case "save": save(world, m.name, m.scope === "general" ? "general" : "world"); extra.done = 'Saved "' + m.name + '".'; break;
+        case "save": save(world, m.name, m.scope === "general" ? "general" : "world", { widgets: m.widgets === true ? true : undefined }); extra.done = 'Saved "' + m.name + '".'; break;
+        case "update": update(world, m.name, { widgets: m.widgets === true ? true : m.widgets === false ? false : undefined }); extra.done = 'Updated "' + m.name + '" to what is on screen.'; break;
+        case "widgets-on": extra.done = turnOn(world, Array.isArray(m.ids) ? m.ids.filter((x) => typeof x === "string") : []) + " widgets turned on."; break;
+        case "follow": setFollow(world, m.on === true); extra.done = m.on === true ? "This world's layout now follows what you move." : "The layout stays as saved until you update it."; break;
+        case "kind": setKind(world, String(m.kind || "")); extra.done = m.kind ? "This game is " + m.kind + "." : "This game's type is left to detection."; break;
+        case "type-rule": setTypeRule(String(m.key || ""), m.layout, m.widgets); extra.done = "Saved the rule for " + m.key + "."; break;
+        case "type-reset": setTypeRule(String(m.key || ""), null); extra.done = "Back to the built-in suggestion for " + m.key + "."; break;
         case "load": apply(world, m.name); extra.close = true; break; // a pick closes the dialog
         case "remove": remove(world, m.name); extra.done = 'Deleted "' + m.name + '".'; break;
         case "rename": rename(world, m.name, m.to); extra.done = 'Renamed to "' + m.to + '".'; break;
@@ -708,6 +1048,8 @@ export async function start() {
       if (verb === "load" && name) return void apply(w, name);
       if ((verb === "rm" || verb === "delete") && name) return void remove(w, name);
       if (verb === "game") return void setGame(w, name === "none" ? "" : name);
+      if (verb === "update") return void update(w, name || of(w).applied);
+      if (verb === "type") return void setKind(w, name === "none" ? "" : name);
     } catch (e) {
       cairn.log("error", "/favlayouts " + verb + ": " + e);
       return;
@@ -755,27 +1097,45 @@ export async function start() {
   });
 
   const connects = {};
+  /** What a game type's rule offers on a world: its widgets that are installed and off (never switched on by itself). */
+  function typeOffer(world, rule) {
+    if (!rule || !rule.widgets.length) return;
+    const list = widgetList(world);
+    if (!list) return;
+    const plan = widgetPlan(rule.widgets.map((id) => ({ id })), list);
+    if (!plan.turnOn.length) return;
+    const have = offers[world] || { layout: "this game type", turnOn: [], missing: [] };
+    for (const x of plan.turnOn) if (!have.turnOn.some((y) => y.id === x.id)) have.turnOn.push(x);
+    offers[world] = have;
+    refresh();
+  }
   function onConnected(world) {
     focus(world);
     refresh();
-    // the player's layout for this world, then the one for this game; the game types come later (TODO:
-    // a third layer once wpmu.widgets exists: "Game types" tab, docs favlayouts-game-layouts plan), then
-    // the client's normal placement
-    const own = field(world);
-    const game = own ? null : gameLayout(world);
-    if (!own && !game) return;
-    const anyway = cairn.worlds.getField(world, "anyway") === true;
+    // the player's layout for this world, then the one for this game, then the game type's rule, then the
+    // client's normal placement. The type is read when the wait is over: detection may have named it by then.
+    const kindNow = kindOf(world);
+    const rulesExist = Object.keys(kept.types).length > 0 || !!kindNow;
+    if (!field(world) && !gameLayout(world) && !(rulesExist && typeRule(kindNow, kept.types))) return;
+    const anyway = anywayOf(world);
     const go = () => {
       let gp = null;
       try { gp = cairn.worlds.gplus(world); } catch (e) { /* no GMCP+ in this client */ }
-      const name = own || game.name;
-      if (yields(gp, anyway)) { cairn.log("info", world + " shows its own screens; layout " + displayName(name) + " not applied"); return; }
+      const own = field(world);
+      const game = own ? null : gameLayout(world);
+      const rule = own || game ? null : typeRule(kindOf(world), kept.types);
+      const typed = rule && rule.layout ? rule.layout : "";
+      const name = own || (game && game.name) || typed;
+      if (yields(gp, anyway) && name) { cairn.log("info", world + " shows its own screens; layout " + displayName(name) + " not applied"); return; }
       try {
-        if (own) return void apply(world, own, { assign: false });
-        // the game's layout is not assigned to the world: the world keeps following the game
-        const want = game.preset ? presetProfile(game.preset, game.preset === "Default" ? {} : cairn.arrangement.get({ world })) : game.fronts.gui;
-        if (!want) throw new Error("it has no arrangement");
-        put(world, game.preset ? presetLayout(game.preset) : game.name, want, { assign: false });
+        if (own) apply(world, own, { assign: false });
+        else if (game) {
+          // the game's layout is not assigned to the world: the world keeps following the game
+          const want = game.preset ? presetProfile(game.preset, game.preset === "Default" ? {} : cairn.arrangement.get({ world })) : game.fronts.gui;
+          if (!want) throw new Error("it has no arrangement");
+          put(world, game.preset ? presetLayout(game.preset) : game.name, want, { assign: false, fronts: game.fronts || null });
+        } else if (typed) apply(world, typed, { assign: false });
+        if (rule) typeOffer(world, rule);
       } catch (e) {
         cairn.log("error", "layout " + displayName(name) + ": " + e);
       }
@@ -784,6 +1144,25 @@ export async function start() {
     if (anyway) return go();
     connects[world] = cairn.timer.after(GPLUS_WAIT_MS, () => { delete connects[world]; go(); });
   }
+
+  // A panel or tab moved: the menu shows whether the layout in use is now Custom (and offers to update it), the
+  // window is told, and a world that follows its layout has it updated after a quiet moment.
+  const moved = {};
+  function onArrangementChanged(world) {
+    if (!world) return;
+    if (moved[world]) cairn.timer.cancel(moved[world]);
+    moved[world] = cairn.timer.after(FOLLOW_MS, () => {
+      delete moved[world];
+      const own = of(world).applied;
+      if (own && !presetOf(own) && state.follow && state.follow[keyOf(world)] && !(selfSet[world] && Date.now() - selfSet[world] < FOLLOW_MS * 2)) {
+        const hit = find(world, own);
+        if (hit && hit.scope === "world" && isCustom(world, own)) runUpdate(world, own);
+      }
+      if (world === state.world) refresh();
+      if (screen) { try { push(world, world); } catch (e) { /* the window is not open */ } }
+    });
+  }
+  cairn.events.on("arrangement.changed", (e) => onArrangementChanged(e && (e.world || e.name)));
 
   cairn.events.on("world.opened", (e) => { focus(e.name); refresh(); });
   cairn.events.on("world.connected", (e) => onConnected(e.name));

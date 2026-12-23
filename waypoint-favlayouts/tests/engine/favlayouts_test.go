@@ -128,6 +128,16 @@ func (g *favRig) click(label string) {
 	g.t.Fatalf("no menu entry %q in %s", label, g.labels())
 }
 
+func (g *favRig) footer() string {
+	var out []string
+	for _, sc := range g.s.e.MenuSections() {
+		for _, it := range sc.Footer {
+			out = append(out, it.ID)
+		}
+	}
+	return strings.Join(out, ",")
+}
+
 func (g *favRig) ready() bool { return len(g.s.e.MenuSections()) == 1 && len(g.s.e.WorldFields()) == 2 }
 
 // instances are the places the extension runs: "" is the client itself.
@@ -247,6 +257,22 @@ func TestFavLayoutsThroughTheEngine(t *testing.T) {
 	g.arrange("mush", arrangedOther)
 	_ = g.s.e.Do(func() { g.s.e.worldEvent("world.connected", "mush") })
 	g.wait("applied after the GMCP+ wait", func() bool { return g.same("mush", arrangedBridge) })
+
+	// the world's windows moved away from the layout in use (a panel dragged, the input bar floated): the Layouts
+	// section offers Update, running it makes the layout what is on screen, and the offer goes away
+	g.s.e.Foreground("mush")
+	moved := strings.Replace(arrangedBridge, `"input":"text"`, `"input":"float","inputBox":{"x":0.2,"y":0.8,"w":0.5,"h":0.08}`, 1)
+	g.arrange("mush", moved)
+	_ = g.s.e.Do(func() { g.s.e.sc.bus.Raise("", "arrangement.changed", map[string]any{"world": "mush"}) })
+	g.wait("Update is offered once the windows moved", func() bool { return strings.HasPrefix(g.footer(), "update,") })
+	if err := g.s.e.RunMenuSection(favPkg, "recent", "update"); err != nil {
+		t.Fatal(err)
+	}
+	g.wait("the offer goes once the layout is what is on screen", func() bool { return !strings.Contains(g.footer(), "update") })
+	g.arrange("mush", arrangedOther)
+	g.msg("mush", map[string]any{"op": "load", "name": "Default (preset)"})
+	g.s.e.PlayerSend("mush", "/favlayouts load Ops")
+	g.wait("the updated layout brings the floating input bar back", func() bool { return g.same("mush", moved) })
 
 	if err := g.s.e.RunMenuSection(favPkg, "recent", "manage"); err != nil {
 		t.Fatal(err)

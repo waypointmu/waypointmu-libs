@@ -120,6 +120,18 @@
   .round svg { width:19px; height:19px; }
   .meta.renaming { padding-left:0; }
 
+  .extras { display:flex; flex-direction:column; gap:10px; max-width:780px; margin:0 auto 16px; }
+  .note { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:10px 16px; border-radius:18px; background:var(--ui-panel-alt); border:var(--bw) solid var(--line); }
+  .note p { margin:0; flex:1; min-width:200px; }
+  .note .small { flex:none; min-height:36px; padding:0 14px; border-radius:999px; background:var(--soft); font-weight:600; }
+  .note .small.primary { background:var(--ui-accent); color:var(--ui-accent-text); }
+  .note ul { margin:0; padding-left:18px; flex-basis:100%; color:var(--ui-text-dim); font-size:12px; }
+  .types { padding:6px 16px 12px; border-radius:18px; background:var(--ui-panel-alt); border:var(--bw) solid var(--line); }
+  .types summary { cursor:pointer; min-height:36px; display:flex; align-items:center; font-weight:600; }
+  .types table { width:100%; border-collapse:collapse; font-size:13px; }
+  .types th, .types td { text-align:left; padding:4px 6px; vertical-align:middle; }
+  .types select { background:var(--bg); color:var(--fg); border:1px solid var(--ui-border); border-radius:999px; padding:4px 10px; max-width:100%; }
+  .types label { margin-right:10px; white-space:nowrap; }
   .empty { grid-column:span 2; display:flex; flex-direction:column; justify-content:center; gap:6px; padding:12px 18px; color:var(--ui-text-dim); max-width:340px; }
   .empty b { color:var(--ui-text); font-size:17px; font-weight:600; }
 
@@ -232,7 +244,7 @@
   const $ = (id) => document.getElementById(id);
   const host = (m) => parent.postMessage({ wpmu: 1, ...m }, '*');
   let via = '', world = '', state = null, mode = '', view = 'grid';
-  let scope = 'world', renaming = '', draft = '', adding = false, name = '', addError = '', menu = null, sheet = null, pending = null;
+  let withWidgets = false, scope = 'world', renaming = '', draft = '', adding = false, name = '', addError = '', menu = null, sheet = null, pending = null;
 
   const icon = (d) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
   const I = {
@@ -318,6 +330,7 @@
   }
   function mini(m) {
     const full = m && m.input === 'full', scale = full ? .9 : 1;
+    const fb = m && m.input === 'float' && m.inputBox;
     const box = el('div', { className: 'in' });
     for (const c of (m && m.cells) || [{ text: true, x: 0, y: 0, w: 1, h: 1 }]) {
       const inner = el('div', {});
@@ -329,6 +342,7 @@
       box.append(el('div', { className: 'cell ' + (c.text ? 't' : 'w'), style: `left:${pct(c.x)};top:${pct(c.y * scale)};width:${pct(c.w)};height:${pct(c.h * scale)}` }, inner));
     }
     if (full) box.append(el('div', { className: 'fullbar' }));
+    if (fb) box.append(el('div', { className: 'float', style: `left:${pct(fb.x)};top:${pct(fb.y)};width:${pct(fb.w)};height:${pct(Math.min(fb.h, .12))}` }));
     for (const f of (m && m.floats) || []) box.append(el('div', { className: 'float', style: `left:${pct(f.x)};top:${pct(f.y)};width:${pct(f.w)};height:${pct(f.h)}` }, ...tags(f.names)));
     return el('div', { className: 'mini', 'aria-hidden': 'true' }, box);
   }
@@ -373,9 +387,10 @@
         el('span', { className: 'plus', html: I.plus }), el('span', { textContent: 'Save current' })));
     const input = el('input', { className: 'field', value: name, maxLength: 64, placeholder: 'Name, e.g. Combat', 'aria-label': 'Layout name', 'data-focus': 'add-name', oninput: () => { name = input.value; } });
     const radio = (v, text) => el('label', {}, el('input', { type: 'radio', name: 'scope', value: v, checked: scope === v, onchange: () => { scope = v; } }), text);
-    const form = el('form', { className: 'form' }, input, el('div', { className: 'scope', role: 'radiogroup', 'aria-label': 'Where to keep it' }, radio('world', 'This world only'), radio('general', 'The general layouts (every world)')), addError && el('div', { className: 'err', role: 'alert', textContent: addError }),
+    const wbox = state.canWidgets && el('label', {}, el('input', { type: 'checkbox', checked: withWidgets, onchange: (e) => { withWidgets = e.target.checked; } }), 'Also remember which widgets are on');
+    const form = el('form', { className: 'form' }, input, wbox, el('div', { className: 'scope', role: 'radiogroup', 'aria-label': 'Where to keep it' }, radio('world', 'This world only'), radio('general', 'The general layouts (every world)')), addError && el('div', { className: 'err', role: 'alert', textContent: addError }),
       el('div', { className: 'btns' }, el('button', { type: 'button', className: 'btn', textContent: 'Cancel', onclick: stopAdd }), el('button', { className: 'btn primary', textContent: 'Save' })));
-    form.onsubmit = (e) => { e.preventDefault(); addError = ''; pending = { op: 'save' }; send({ op: 'save', name: name.trim(), scope }); };
+    form.onsubmit = (e) => { e.preventDefault(); addError = ''; pending = { op: 'save' }; send({ op: 'save', name: name.trim(), scope, widgets: !!(state.canWidgets && withWidgets) }); };
     form.onkeydown = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); stopAdd(); } };
     return el('div', { className: base + ' editing' }, mini(state.current), form);
   }
@@ -408,6 +423,7 @@
       el('i', { html: ic, style: 'display:contents' }), el('span', { textContent: text }));
     m.append(
       b(I.rename, 'Rename', () => { menu = null; renaming = n; draft = n; render('rename'); }, '', true),
+      b(I.copy, 'Update to what is on screen', () => { menu = null; send({ op: 'update', name: n }); render(); }),
       b(I.copy, 'Duplicate', () => { menu = null; send({ op: 'duplicate', name: n }); render(); }),
       b(I.out, 'Export', () => { menu = null; pending = { op: 'export', label }; send({ op: 'export', name: n }); render(); }),
       el('hr', {}),
@@ -452,6 +468,51 @@
     f.text().then(doImport, () => say('That file could not be read.', true));
   }
 
+
+  // What is on screen against the saved layout, widgets a layout wants on, and the game types' rules.
+  const WIDGET_CHOICES = ['waypoint-chat', 'waypoint-room', 'waypoint-mapper', 'waypoint-vitals'];
+  const noteBox = (...kids) => el('div', { className: 'note', role: 'status' }, ...kids);
+  const small = (text, fn, primary) => el('button', { type: 'button', className: 'small' + (primary ? ' primary' : ''), textContent: text, onclick: fn });
+  function extrasEl() {
+    const out = el('div', { className: 'extras' });
+    const applied = state.layouts.find((l) => l.name === state.applied);
+    if (applied && state.custom) out.append(noteBox(el('p', { textContent: 'The windows have moved since "' + applied.label + '".' }), small('Update "' + applied.label + '"', () => send({ op: 'update', name: applied.name }), true)));
+    if (applied) out.append(noteBox(el('label', { style: 'flex:1' }, el('input', { type: 'checkbox', checked: !!state.following, onchange: (e) => send({ op: 'follow', on: e.target.checked }) }), ' Keep "' + applied.label + '" up to date as I move things')));
+    const o = state.offer;
+    if (o && o.turnOn.length) {
+      const checked = new Set(o.turnOn.map((x) => x.id));
+      const list = el('ul', {}, ...o.turnOn.map((x) => el('li', {}, el('label', {}, el('input', { type: 'checkbox', checked: true, onchange: (e) => { if (e.target.checked) checked.add(x.id); else checked.delete(x.id); } }), ' ' + x.name))));
+      out.append(noteBox(el('p', { textContent: o.layout + ' uses widgets that are off here. Turn them on?' }), small('Turn on', () => send({ op: 'widgets-on', ids: [...checked] }), true), list));
+    }
+    const lines = [...(state.notes || [])];
+    if (o && o.missing && o.missing.length) for (const m of o.missing) if (!lines.some((x) => x.startsWith(m.name))) lines.push(m.name + ' is not installed.');
+    if (lines.length) out.append(noteBox(el('p', { textContent: 'Left as it is:' }), el('ul', {}, ...lines.map((t) => el('li', { textContent: t })))));
+    out.append(typesEl());
+    return out;
+  }
+  function typesEl() {
+    const d = el('details', { className: 'types' }, el('summary', { textContent: 'Game types' + (state.kind ? ' (this game: ' + state.kind + ')' : '') }));
+    if (state.game) {
+      const k = el('select', { 'aria-label': 'What kind of game this is' });
+      for (const [v, t] of [['', state.kind && !state.kindIsTold ? 'Detected: ' + state.kind : 'Not told'], ...state.kinds.map((x) => [x, x])]) { const o = el('option', { textContent: t }); o.value = v; o.selected = v === (state.kindIsTold ? state.kind : ''); k.append(o); }
+      k.onchange = () => send({ op: 'kind', kind: k.value });
+      d.append(el('p', {}, 'This game is ', k, ' (the client says when it can tell)'));
+    }
+    const rows = state.rules.map((r) => {
+      const lay = el('select', { 'aria-label': 'Layout for ' + r.key });
+      const names = [['', 'None'], ...state.layoutNames.filter((n) => state.layouts.some((l) => l.name === n && l.scope === 'general')).map((n) => [n, n]), ...state.presets.map((p) => [p.name, p.label + ' (preset)'])];
+      for (const [v, t] of names) { const o = el('option', { textContent: t }); o.value = v; o.selected = v === r.layout; lay.append(o); }
+      const boxes = WIDGET_CHOICES.map((w) => el('label', {}, el('input', { type: 'checkbox', value: w, checked: r.widgets.includes(w) }), ' ' + w.replace('waypoint-', '')));
+      const save = () => send({ op: 'type-rule', key: r.key, layout: lay.value, widgets: boxes.map((b) => b.firstChild).filter((i) => i.checked).map((i) => i.value) });
+      lay.onchange = save;
+      for (const b of boxes) b.firstChild.onchange = save;
+      return el('tr', {}, el('th', { scope: 'row', textContent: r.key + (r.builtin ? '' : ' *') }), el('td', {}, lay), el('td', {}, ...boxes), el('td', {}, r.builtin ? '' : small('Reset', () => send({ op: 'type-reset', key: r.key }))));
+    });
+    d.append(el('table', {}, el('thead', {}, el('tr', {}, ...['Type', 'Layout', 'Offer these widgets', ''].map((t) => el('th', { textContent: t })))), el('tbody', {}, ...rows)),
+      el('p', { className: 'desc', textContent: 'Used when a game of that type connects and neither its world nor its game has a layout. Widgets are offered, never switched on without asking. * is your own rule.' }));
+    return d;
+  }
+
   let layer = [];
   function render(focus) {
     $('seg').classList.toggle('list', view === 'list');
@@ -475,9 +536,12 @@
       el('span', { textContent: 'Arrange your windows how you like them for this world, then save them. They will be waiting here, one tap away.' }));
     const own = state.layouts.map((l) => item(l, false)), presets = state.presets.map((l) => item(l, true));
     const title = el('h3', { textContent: 'Presets' });
-    main.replaceChildren(...(view === 'list'
+    const extras = state.world ? extrasEl() : null;
+    const openTypes = document.querySelector('.types') && document.querySelector('.types').open;
+    main.replaceChildren(...(extras ? [extras] : []), ...(view === 'list'
       ? [el('div', { className: 'rows' }, addItem(), ...(empty ? [empty] : own), title, ...presets)]
       : [el('div', { className: 'grid' }, addItem(), ...(empty ? [empty] : own)), title, el('div', { className: 'grid quiet' }, ...presets)]));
+    if (openTypes) { const t = main.querySelector('.types'); if (t) t.open = true; }
     main.scrollTop = top;
     for (const x of layer) x.remove();
     layer = [];
