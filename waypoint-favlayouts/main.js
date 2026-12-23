@@ -534,13 +534,19 @@ export async function start() {
     keeps = false;
     cairn.log("error", "saved layouts cannot be read: " + e);
   }
+  // The last write of the layouts: settles with null, or with the error when the store refused it (the window is told).
+  let lastKeep = null;
   const keep = () => {
     if (!keeps) throw new Error("Layouts cannot be saved here.");
-    Promise.resolve()
+    lastKeep = Promise.resolve()
       .then(() => cairn.store.set("layouts", kept))
-      .catch((e) => cairn.log("error", "layouts were not saved: " + e));
+      .then(() => null, (e) => { cairn.log("error", "layouts were not saved: " + e); return e || new Error("the store refused it"); });
   };
-  const worldRef = (world) => cairn.worlds.list().find((x) => x.name === world) || null;
+  const isRelay = (r) => !!r && String(r.group || "").startsWith("@");
+  // A world by its name (the tab, for a relay world) or, for a relay world, by its canonical key.
+  const worldRef = (world) => cairn.worlds.list().find((x) => x.name === world) || cairn.worlds.list().find((x) => isRelay(x) && x.id === world) || null;
+  /** A relay tab that is not in the client's list (yet, or any more): its layouts cannot be kept under a key that lasts. */
+  const unknownRelay = (world) => typeof world === "string" && /^@[^/]+\/./.test(world) && !worldRef(world);
   const keyOf = (world) => (worldRef(world) || {}).id || world;
   /** The game's identity ("host:port") of a world, "" when it has no host. */
   const gameOf = (world) => (worldRef(world) || {}).game || "";
@@ -549,9 +555,38 @@ export async function start() {
     const r = worldRef(world) || {};
     return (typeof r.gameType === "string" && r.gameType) || kept.kinds[gameOf(world)] || "";
   };
+  /**
+   * Layouts, a layout assignment and a game's source an earlier build kept under a relay tab's own name
+   * ("@<session>/<tab>", new with every reconnect) move to the canonical key, where they survive a reconnect.
+   */
+  const adopt = (ref) => {
+    if (!isRelay(ref) || !ref.id || ref.id === ref.name) return;
+    const old = ref.name, key = ref.id;
+    let changed = false;
+    if (kept.worlds[old]) {
+      const own = (kept.worlds[key] ||= {});
+      for (const [n, v] of Object.entries(kept.worlds[old])) if (!own[n]) own[n] = v;
+      delete kept.worlds[old];
+      changed = true;
+    }
+    if (kept.assigned[old] !== undefined) {
+      if (!kept.assigned[key]) kept.assigned[key] = kept.assigned[old];
+      delete kept.assigned[old];
+      changed = true;
+    }
+    if (kept.imported[old] !== undefined) { kept.imported[key] = true; delete kept.imported[old]; changed = true; }
+    for (const g of Object.values(kept.games)) if (g.owner === old) { g.owner = key; changed = true; }
+    if (state.follow && state.follow[old]) { state.follow[key] = true; delete state.follow[old]; persist(); }
+    if (changed && keeps) keep();
+  };
   const privateOf = (world) => {
+    const ref = worldRef(world);
+    if (isRelay(ref)) adopt(ref);
+    else if (unknownRelay(world)) return {}; // reads see nothing; what writes must not lose is checked by needKnown
     const key = keyOf(world);
     const own = (kept.worlds[key] ||= {});
+    // a relay world has no earlier-build file to import
+    if (isRelay(ref) && !kept.imported[key]) kept.imported[key] = true;
     if (!kept.imported[key] && keeps) {
       // once per world: the layouts an earlier build kept in the client's own file
       try {
@@ -563,6 +598,10 @@ export async function start() {
       }
     }
     return own;
+  };
+  /** Writing for a relay tab the client does not list would keep layouts under a tab id that is gone with the tab. */
+  const needKnown = (world) => {
+    if (unknownRelay(world)) throw new Error("This relay world is not in the client's list of worlds (it may have been closed): open it again and try once more.");
   };
   /** A world's layout by name: its own first, then the general ones. */
   const find = (world, name) => {
@@ -787,6 +826,7 @@ export async function start() {
   function save(world, name, scope = "world", want = {}) {
     const bad = nameProblem(name);
     if (bad) throw new Error(bad);
+    needKnown(world);
     const own = privateOf(world);
     if (scope === "general") {
       if (own[name]) throw new Error('This world already has a layout called "' + name + '".');
@@ -798,6 +838,7 @@ export async function start() {
       if (!own[name] && Object.keys(own).length >= MAX_LAYOUTS) throw new Error("A world keeps up to " + MAX_LAYOUTS + " layouts.");
       own[name] = snapshot(world, own[name], want);
     }
+    if (!find(world, name)) throw new Error('"' + name + '" was not kept: it cannot be found again for ' + world + ".");
     keep();
     count(world, name, false);
     setLayoutField(world, name); // what is on screen is saved as this world's layout
@@ -890,6 +931,7 @@ export async function start() {
 
   function importDoc(world, doc, scope = "world") {
     const incoming = readDoc(doc);
+    needKnown(world);
     const own = scope === "general" ? kept.general : privateOf(world);
     const names = Object.keys(incoming).sort();
     if (Object.keys({ ...own, ...incoming }).length > MAX_LAYOUTS) throw new Error("There can be up to " + MAX_LAYOUTS + " layouts here.");
@@ -959,8 +1001,22 @@ export async function start() {
     );
   }
 
+  /** What the world selector shows for a world: a saved world's name; a relay world's game and relay, not its tab id. */
+  const labelOf = (r) => {
+    if (!isRelay(r)) return r.name;
+    const at = String(r.id || "").lastIndexOf(" @");
+    const game = r.game || (at > 0 ? String(r.id).slice(0, at) : "");
+    const relay = String(r.group || "").slice(1) || (at > 0 ? String(r.id).slice(at + 2) : "");
+    return (game || r.name) + (relay ? " @" + relay : "");
+  };
+  /** The worlds the selector lists: every saved world, the relay worlds that are open, and the one being shown. */
+  const selectable = (world) => cairn.worlds.list().filter((r) => !isRelay(r) || r.connected !== false || r.name === world);
+
   function view(world) {
-    const worlds = cairn.worlds.list().map((w) => w.name);
+    const listed = selectable(world);
+    const worlds = listed.map((w) => w.name);
+    const worldLabels = {};
+    for (const r of listed) worldLabels[r.name] = labelOf(r);
     const ws = world ? of(world) : { applied: "", usage: {} };
     let now = null;
     if (world) {
@@ -973,7 +1029,7 @@ export async function start() {
     const kind = world ? kindOf(world) : "";
     const rule = kind ? typeRule(kind, kept.types) : null;
     return {
-      type: "state", mode, world, worlds,
+      type: "state", mode, world, worlds, worldLabels,
       canWidgets: api,
       notes: world ? notes[world] || [] : [],
       offer: offer ? { layout: displayName(offer.layout), turnOn: offer.turnOn, missing: offer.missing } : null,
@@ -1009,6 +1065,7 @@ export async function start() {
     if (!m || typeof m !== "object") return;
     const world = typeof m.world === "string" && m.world ? m.world : frame || state.world;
     const extra = {};
+    const before = lastKeep;
     try {
       switch (m.op) {
         case "ready": break;
@@ -1034,8 +1091,30 @@ export async function start() {
       }
     } catch (e) {
       extra.error = String((e && e.message) || e);
+      cairn.log("warn", "layouts " + (m.op || "?") + " for " + world + ": " + extra.error);
     }
-    push(world, frame, extra);
+    try {
+      push(world, frame, extra);
+    } catch (e) {
+      // the change may be made but the window could not be told: say so there, and in the log
+      const why = String((e && e.message) || e);
+      cairn.log("error", "layouts window could not be updated for " + world + " after " + (m.op || "?") + ": " + why);
+      try {
+        cairn.screens.post("layouts", {
+          type: "state", mode, world, worlds: [world], worldLabels: {}, canWidgets: false, notes: [], offer: null, following: false, kind: "", kindFamily: "", kindIsTold: false,
+          kinds: [], rule: null, rules: [], layoutNames: [], view: state.view === "list" ? "list" : "grid", applied: "", custom: false, game: "", gameLayout: "",
+          current: miniature(null), presets: [], layouts: [], error: "The layouts window could not be updated: " + why,
+        }, frame);
+      } catch (e2) {
+        cairn.log("error", "layouts window cannot be told: " + e2);
+      }
+      return;
+    }
+    // a change the store refused is on screen but would be lost at the next start: say so
+    if (lastKeep !== before) {
+      const k = lastKeep;
+      if (k) k.then((err) => { if (err) { try { push(world, frame, { error: "Not stored (it will be lost when the client restarts): " + String((err && err.message) || err) }); } catch (e) { /* the window is gone */ } } });
+    }
   }
 
   function onOpen(arg, world) {

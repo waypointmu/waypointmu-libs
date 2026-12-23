@@ -64,17 +64,18 @@ test("section: checkmark, hint, footer", () => {
 });
 
 // start() against a fake client: what a connection does.
-function client({ gplus, fields, legacy = {}, kv = {}, worlds = [{ name: "w" }], perms = () => true, arr = { floats: [{ key: "now" }] }, widgets = null }) {
+function client({ gplus, fields, legacy = {}, kv = {}, worlds = [{ name: "w" }], perms = () => true, arr = { floats: [{ key: "now" }] }, widgets = null, postFails = 0, storeFails = false }) {
+  const logs = [];
   const events = {}, loaded = [], timers = [], handlers = {}, posted = [], fieldSpecs = {}, sections = [], sets = [], cur = { arr };
   const night = { gui: { floats: [{ key: "night" }] } };
   if (!kv.layouts) kv.layouts = { worlds: { w: { Night: night, Old: night } }, imported: { w: true } };
   globalThis.wpmu = {
     perm: { request: async (c) => perms(c) },
-    log: { info() {}, warn() {}, error() {} },
-    store: { kv: { get: async (k) => (kv[k] ? JSON.parse(JSON.stringify(kv[k])) : null), set: async (k, v) => void (kv[k] = JSON.parse(JSON.stringify(v))) } },
+    log: { info: (m) => logs.push(["info", String(m)]), warn: (m) => logs.push(["warn", String(m)]), error: (m) => logs.push(["error", String(m)]) },
+    store: { kv: { get: async (k) => (kv[k] ? JSON.parse(JSON.stringify(kv[k])) : null), set: async (k, v) => { if (storeFails && k === "layouts") throw new Error("disk full"); kv[k] = JSON.parse(JSON.stringify(v)); } } },
     events: { on: (n, fn) => void (events[n] = fn) },
     timer: { after: (ms, fn) => timers.push(fn), cancel() {} },
-    screen: { available: () => true, register: (s) => Object.assign(handlers, s), show: async () => {}, post: (id, m) => posted.push(m) },
+    screen: { available: () => true, register: (s) => Object.assign(handlers, s), show: async () => {}, post: (id, m) => { if (postFails > 0) { postFails--; throw new Error("window gone"); } posted.push(m); } },
     world: { gplus: () => gplus },
     worlds: {
       list: () => worlds, getField: (w, id) => fields[w + ":" + id] ?? fields[id] ?? null,
@@ -92,7 +93,7 @@ function client({ gplus, fields, legacy = {}, kv = {}, worlds = [{ name: "w" }],
   };
   if (widgets) globalThis.wpmu.widgets = { list: () => widgets, set: (w, id, on) => void sets.push(w + ":" + id + ":" + on) };
   else delete globalThis.wpmu.widgets;
-  return { events, loaded, timers, handlers, fields, kv, posted, fieldSpecs, sections, sets, cur };
+  return { events, loaded, timers, handlers, fields, kv, posted, fieldSpecs, sections, sets, cur, logs };
 }
 
 test("connect: no field, nothing happens", async () => {
@@ -614,4 +615,92 @@ test("/favlayouts update and type", async () => {
   c.handlers.open("type cobramush", "w");
   await tick();
   assert.equal(kv.layouts.kinds["g:1"], "cobramush");
+});
+
+// ---- relay worlds as the real client lists them (one entry per game on a relay; Name is the tab, ID the key)
+const KEY = "startrekkin.net:27027 @Tailscale";
+const TAB = "@sq941663338e4d2235/gmy0eobme-5";
+const relayEntry = (name, extra = {}) => ({ name, id: KEY, group: "@Tailscale", connected: true, host: "startrekkin.net", port: 27027, game: "startrekkin.net:27027", ...extra });
+
+test("relay: Save on a relay tab keeps the layout under the game's key and shows it", async () => {
+  const kv = {};
+  const c = client({ gplus: null, fields: {}, kv, worlds: [{ name: "MUSH", id: "MUSH", group: "" }, relayEntry(TAB)], arr: tree("text") });
+  await (f.useCairn(await freshCairn()), f.start());
+  c.handlers.message({ op: "save", name: "Bridge", scope: "world" }, TAB);
+  await tick();
+  assert.deepEqual(Object.keys(kv.layouts.worlds[KEY]), ["Bridge"]);
+  assert.equal(c.posted.at(-1).done, 'Saved "Bridge".');
+  assert.deepEqual(c.posted.at(-1).layouts.map((l) => l.name), ["Bridge"]);
+  assert.equal(Object.keys(kv.layouts.worlds).some((k) => k.startsWith("@")), false, "nothing under a tab id");
+});
+
+test("relay: the selector names a relay world by game and relay, and drops the tabs that are closed", async () => {
+  const worlds = [{ name: "MUSH", id: "MUSH", group: "" }, relayEntry("@sq1/old-2", { id: "old.example:1 @Tailscale", game: "old.example:1", connected: false }), relayEntry(TAB)];
+  const c = client({ gplus: null, fields: {}, worlds });
+  await (f.useCairn(await freshCairn()), f.start());
+  c.handlers.message({ op: "ready" }, TAB);
+  const v = c.posted.at(-1);
+  assert.deepEqual(v.worlds, ["MUSH", TAB]);
+  assert.equal(v.worldLabels[TAB], "startrekkin.net:27027 @Tailscale");
+  assert.equal(v.worldLabels.MUSH, "MUSH");
+  // a closed tab that is the one being shown stays listed
+  c.handlers.message({ op: "ready", world: "@sq1/old-2" }, TAB);
+  assert.deepEqual(c.posted.at(-1).worlds, ["MUSH", "@sq1/old-2", TAB]);
+});
+
+test("relay: a layout saved on one tab is there on the tab that replaces it", async () => {
+  const kv = {};
+  let c = client({ gplus: null, fields: {}, kv, worlds: [relayEntry(TAB)], arr: tree("text") });
+  await (f.useCairn(await freshCairn()), f.start());
+  c.handlers.message({ op: "save", name: "Bridge" }, TAB);
+  await tick();
+  const TAB2 = "@sq941663338e4d2235/gmy0f0000-6";
+  c = client({ gplus: null, fields: {}, kv, worlds: [relayEntry(TAB, { connected: false }), relayEntry(TAB2)] });
+  await (f.useCairn(await freshCairn()), f.start());
+  c.handlers.message({ op: "ready" }, TAB2);
+  assert.deepEqual(c.posted.at(-1).layouts.map((l) => l.name), ["Bridge"]);
+});
+
+test("relay: layouts an earlier build kept under a tab id move to the game's key", async () => {
+  const kv = { layouts: { worlds: { [TAB]: { Old: { gui: tree("text") } } }, imported: { [TAB]: true }, assigned: { [TAB]: "Old" }, games: { "startrekkin.net:27027": { name: "Old", owner: TAB } } } };
+  const c = client({ gplus: null, fields: {}, kv, worlds: [relayEntry(TAB)] });
+  await (f.useCairn(await freshCairn()), f.start());
+  await tick();
+  assert.deepEqual(Object.keys(kv.layouts.worlds), [KEY]);
+  assert.deepEqual(Object.keys(kv.layouts.worlds[KEY]), ["Old"]);
+  assert.deepEqual([kv.layouts.assigned, kv.layouts.games["startrekkin.net:27027"].owner], [{ [KEY]: "Old" }, KEY]);
+  assert.deepEqual(c.logs.filter(([l]) => l !== "info"), []);
+});
+
+test("relay: a tab the client does not list cannot be saved to, and the window says so", async () => {
+  const kv = {};
+  const c = client({ gplus: null, fields: {}, kv, worlds: [{ name: "MUSH", id: "MUSH", group: "" }] });
+  await (f.useCairn(await freshCairn()), f.start());
+  c.handlers.message({ op: "save", name: "Lost" }, "@sq9/gone-1");
+  await tick();
+  assert.match(c.posted.at(-1).error, /not in the client's list/);
+  assert.equal(Object.keys(kv.layouts.worlds).some((k) => k.startsWith("@")), false);
+  assert.ok(c.logs.some(([l, m]) => l === "warn" && /not in the client's list/.test(m)), "and it is logged");
+});
+
+test("no silent failure: a window that cannot be updated is logged and told what went wrong", async () => {
+  const c = client({ gplus: null, fields: {}, worlds: [relayEntry(TAB)], arr: tree("text") });
+  await (f.useCairn(await freshCairn()), f.start());
+  c.handlers.message({ op: "save", name: "Bridge" }, TAB);
+  assert.ok(c.posted.some((p) => p.done), "control: a working window gets the result");
+  const d = client({ gplus: null, fields: {}, worlds: [relayEntry(TAB)], arr: tree("text"), postFails: 1 });
+  await (f.useCairn(await freshCairn()), f.start());
+  d.handlers.message({ op: "save", name: "Bridge" }, TAB);
+  assert.ok(d.logs.some(([l, m]) => l === "error" && /window could not be updated/.test(m)));
+  assert.match(d.posted.at(-1).error, /could not be updated/);
+});
+
+test("no silent failure: a store that refuses the layouts is reported in the window", async () => {
+  const c = client({ gplus: null, fields: {}, worlds: [relayEntry(TAB)], arr: tree("text"), storeFails: true });
+  await (f.useCairn(await freshCairn()), f.start());
+  c.handlers.message({ op: "save", name: "Bridge" }, TAB);
+  await tick();
+  await tick();
+  assert.match(c.posted.at(-1).error, /Not stored.*disk full/);
+  assert.ok(c.logs.some(([l, m]) => l === "error" && /not saved/.test(m)));
 });

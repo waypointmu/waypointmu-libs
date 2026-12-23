@@ -518,9 +518,11 @@
     $('seg').classList.toggle('list', view === 'list');
     for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', String(b.dataset.view === view));
     if (!state) return;
-    $('world-name').textContent = state.world || 'No world';
+    const labels = state.worldLabels || {};
+    const labelOf = (w) => labels[w] || w;
+    $('world-name').textContent = state.world ? labelOf(state.world) : 'No world';
     const names = [...new Set([...state.worlds, state.world].filter(Boolean))];
-    $('world').replaceChildren(...names.map((w) => { const o = el('option', { textContent: w }); o.value = w; o.selected = w === state.world; return o; }));
+    $('world').replaceChildren(...names.map((w) => { const o = el('option', { textContent: labelOf(w) }); o.value = w; o.selected = w === state.world; return o; }));
     const gb = $('gamebar');
     gb.hidden = !state.game;
     if (state.game) {
