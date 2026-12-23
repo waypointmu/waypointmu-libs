@@ -2,10 +2,10 @@
 
 A world package in JavaScript with two parts, both drawn from the GMCP an ordinary game sends:
 
-1. **An exits bar** above the input line: one button for each exit of the room you are in. Click one and you walk through it.
+1. **An exits bar** (opt-in, off by default; the Quick Actions Bar replaces it) above the input line: one button for each exit of the room you are in. Click one and you walk through it.
 2. **A Room and Inventory window**: the room's name and area, its exits as chips that work as buttons, who is here and what lies here, and a second tab with what you carry. Click an item to look at it.
 
-Each part appears only when the game sends something for it. With no data there is no window and no bar.
+Exits are always listed in the window itself and supplied to the Quick Actions Bar. Each part appears only when the game sends something for it. With no data there is no window and no bar.
 
 ## The exits bar
 
@@ -28,7 +28,7 @@ Stored for each world in `wpmu.store.kv` (key `room.settings`). Open them with t
 
 | Setting | Default | What it does |
 |---|---|---|
-| Exits bar | on | Shows or hides the bar above the input line |
+| Old plain exits row | off | Draws the old plain `Exits [..]` row above the input line. The Quick Actions Bar replaces it, so it is off unless you switch it on; turning it off removes a row already drawn. Worlds that saved settings before this default changed are treated as off (a saved `bar` without settings version 2 is ignored) |
 | Exit command prefix | empty | Put in front of a named exit's command, for example `go ` makes `go Cobranet`. Directions are never prefixed |
 | Item click command | `look` | An item click sends `look <item name>` |
 
@@ -89,5 +89,4 @@ against a stub of the contract, because the headless host has no action bar.
 
 When `waypoint-quickbar` is installed in the world, this package supplies the room's exits to it as a section (data: id,
 label, command, hint, locked, and `dir` for the standard directions) and draws no bar of its own; the exit prefix and the
-bar switch leave this package's settings pane (they are the bar's). Without the Quick Actions Bar the old simple exits
-bar works as before (setting "Exits bar"). A bar that is disabled while the world is open is noticed on the next reload.
+bar switch leave this package's settings pane (they are the bar's). Without the Quick Actions Bar no plain row is drawn unless you switch the old one on (setting "Old plain exits row", off by default); the exits are in the window. A bar that is disabled while the world is open is noticed on the next reload.

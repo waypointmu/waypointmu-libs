@@ -3,7 +3,7 @@
 // base GMCP Room.Info, Room.Players and Char.Items.*. What the window looks like is widgets/room.layout.xml.
 import * as cairn from "cairn";
 import { cairnHost, createStore, shouldYield, onYieldChange, supportsFor } from "layout-core";
-import { view, bindings, rowText, itemCommand, settingsFrom } from "./view.js";
+import { view, bindings, rowText, itemCommand, settingsFrom, SETTINGS_V } from "./view.js";
 import { createBar } from "./bar.js";
 import { provide } from "waypoint-contrib";
 import { exitSection, POINT, PROVIDER } from "./contribute.js";
@@ -27,7 +27,7 @@ export function start(api) {
   });
 
   function saveSettings() {
-    Promise.resolve(cairn.store.set(KEY, settings)).catch((e) => api.log("warn", "settings not saved: " + e));
+    Promise.resolve(cairn.store.set(KEY, { ...settings, v: SETTINGS_V })).catch((e) => api.log("warn", "settings not saved: " + e));
   }
 
   // the Quick Actions Bar (when it is installed) draws the exits: this package supplies them as a section and draws
@@ -82,7 +82,7 @@ export function start(api) {
     at("tabroom").on("click", () => { tab = "room"; paint(); });
     at("tabinv").on("click", () => { tab = "inv"; paint(); });
     at("settings").on("click", () => { tab = tab === "settings" ? "room" : "settings"; note = ""; paint(); });
-    at("bar").set({ role: "quiet", tip: "Show the exits above the input line" });
+    at("bar").set({ role: "quiet", tip: "Draw the old plain exits row above the input line (the Quick Actions Bar replaces it)" });
     at("settings").set({ tip: "Room widget settings" });
     at("bar").on("click", () => { settings = { ...settings, bar: !settings.bar }; saveSettings(); syncBar(); paint(); });
     const field = (e) => String(e && e.value !== undefined && typeof e.value !== "object" ? e.value : "");
@@ -102,8 +102,9 @@ export function start(api) {
 
   function syncBar() {
     if (contrib) contrib.update(exitSection(v ? v.exits : []));
-    bar.sync(v ? v.exits : [], settings.bar && !owned());
-    if (owned()) bar.clear();
+    // the plain row is opt-in; off (or the Quick Actions Bar running) removes one that is already drawn
+    if (settings.bar && !owned()) bar.sync(v ? v.exits : [], true);
+    else bar.clear();
   }
 
   function render() {
