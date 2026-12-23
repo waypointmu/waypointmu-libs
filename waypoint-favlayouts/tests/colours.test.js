@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 // art, not interface: the map's terrain and door colours and the colours a player may give a room
-const ART = new Set(["waypoint-mapper/lib/terrain.js", "waypoint-mapper/lib/scene.js", "waypoint-mapper/lib/ui.js"]);
+const ART = new Set(["waypoint-mapper/lib/terrain.js", "waypoint-mapper/lib/scene.js", "waypoint-mapper/lib/ui.js", "waypoint-mapper/lua/terrain.lua"]);
 const literal = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])|\b(?:rgba?|hsla?)\(/;
 
 function* files(dir) {
@@ -31,6 +31,7 @@ test("no waypoint-* package UI file hardcodes a colour", () => {
       const name = relative(root, p);
       if (ART.has(name)) continue;
       readFileSync(p, "utf8").split("\n").forEach((line, i) => {
+        if (name.endsWith(".lua") && !/["']#[0-9a-fA-F]{3,8}["']/.test(line)) return; // Lua's length operator is #name
         const m = literal.exec(line);
         if (m) bad.push(`${name}:${i + 1}: ${m[0]}`);
       });
