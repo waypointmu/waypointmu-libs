@@ -8,7 +8,6 @@
   "mush": {
    "label": "MUSH family: PennMUSH, CobraMUSH, TinyMUSH, TinyMUX, RhostMUSH",
    "dm": "Pages",
-   "dmCommand": "page",
    "patterns": [
     {
      "id": "penn-join",
@@ -167,7 +166,77 @@
      "note": "I don't recognize that name."
     }
    ],
-   "multiPage": true
+   "multiPage": true,
+   "talk": "@chat {channel}={message}",
+   "pose": "@chat {channel}=:{message}",
+   "page": "page {to}={message}",
+   "listCommand": "@channel/list",
+   "note": "PennMUSH, CobraMUSH and TinyMUSH: @chat <channel>=<message> (poses with a leading colon); verified against the PennMUSH help.",
+   "dmCommand": "page",
+   "probes": {
+    "channels": {
+     "command": "@channel/list",
+     "parser": {
+      "skip": [
+       "^Name\\s+(?:Users|Num)",
+       "^Channel Name",
+       "^CHAT:"
+      ],
+      "re": "^(?<channel>\\S.*?)\\s{2,}(?<users>\\d+)\\s+(?<msgs>\\d+)\\s+\\[(?<access>[^\\]]*)\\]\\s+\\[(?<status>[^\\]]*)\\]\\s+(?<buf>\\d+)\\s*$"
+     },
+     "soft": {
+      "expr": "iter(channels(%#,|),##:[cstatus(##,%#)]:[cusers(##)],|,|)",
+      "shape": "channels3"
+     }
+    },
+    "who": {
+     "command": "who",
+     "parser": {
+      "skip": [
+       "^Player Name",
+       "^\\d+ Players?",
+       "^-{3,}",
+       "^\\s*$"
+      ],
+      "re": "^(?<name>\\S+(?: \\S+){0,2}?)\\s+(?:\\d+d\\s+)?\\d{1,2}:\\d{2}\\s+(?<idle>\\d+[smhd]|\\s*\\d+)\\b"
+     },
+     "soft": {
+      "expr": "iter(lwho(),name(##),%b,|)",
+      "shape": "names"
+     }
+    },
+    "version": {
+     "command": "version",
+     "parser": {
+      "re": "(?<product>PennMUSH|CobraMUSH|TinyMUSH|TinyMUX|RhostMUSH|MUX)\\D{0,40}(?<version>\\d+(?:\\.\\d+)+)"
+     }
+    },
+    "verified": [
+     "channels",
+     "who"
+    ],
+    "verify": [
+     "version"
+    ],
+    "source": "PennMUSH src/extchat.c (chan_list: Name Users Msgs Chan Type Status Buf), CobraMUSH src/game/txt/hlp/cobra_chat.hlp (channel-list legend), PennMUSH src/bsd.c (WHO header), src/cmds.c (version command); softcode: CobraMUSH cobra_chat.hlp (channels(object,delim) = joined, channels(delim) = visible, cstatus(chan,obj) On/Off/Gag, cusers(chan)); lwho() and name() are core functions (verify lwho on CobraMUSH)",
+    "visible": {
+     "soft": {
+      "expr": "channels(|)",
+      "shape": "channels"
+     },
+     "command": "@channel/list",
+     "parser": {
+      "skip": [
+       "^Name\\s+(?:Users|Num)",
+       "^Channel Name",
+       "^CHAT:"
+      ],
+      "re": "^(?<channel>\\S.*?)\\s{2,}(?<users>\\d+)\\s+(?<msgs>\\d+)\\s+\\[(?<access>[^\\]]*)\\]\\s+\\[(?<status>[^\\]]*)\\]\\s+(?<buf>\\d+)\\s*$"
+     }
+    }
+   },
+   "join": "@channel/on {channel}",
+   "leave": "@channel/off {channel}"
   },
   "mud": {
    "label": "MUD families: tell, say and the usual channel verbs",
@@ -259,7 +328,229 @@
      "note": "No one by that name."
     }
    ],
-   "multiPage": false
+   "multiPage": false,
+   "talk": "",
+   "page": "tell {to} {message}",
+   "probes": {
+    "who": {
+     "command": "who",
+     "parser": {
+      "skip": [
+       "^\\s*$"
+      ],
+      "re": "^\\[?\\s*\\d*\\s*[A-Za-z]*\\]?\\s*(?<name>[A-Z][a-z]{2,15})\\b"
+     }
+    },
+    "verify": [
+     "who"
+    ],
+    "source": "assumption: MUD who lists vary widely"
+   }
+  },
+  "mux": {
+   "label": "TinyMUX: comsys with player-defined channel aliases (no direct speak command for players)",
+   "inherits": "mush",
+   "aliasBased": true,
+   "talk": "{alias} {message}",
+   "pose": "{alias} :{message}",
+   "page": "page {to}={message}",
+   "listCommand": "comlist",
+   "listParser": {
+    "skip": [
+     "^Alias\\s+Channel",
+     "^-{3,}",
+     "^\\*{3} "
+    ],
+    "re": "^(?<alias>\\S+)\\s{2,}(?<channel>\\S.*?)\\s{2,}(?<status>on|off|ON|OFF|GAGGED|LCK|Invalid)\\b(?:\\s+(?<title>.*))?$"
+   },
+   "addCommand": "addcom {alias}={channel}",
+   "note": "TinyMUX (mux/game/text/help.txt: addcom <alias>=<channel>, comlist table Alias/Channel/Status/Title, '<alias> <message>', '<alias> :pose'; mux/modules/engine/comsys.cpp: '[Channel] Name says, “...”', joins and leaves). @cemit <channel>=<message> needs channel control, so it is not a talk command. Aliases are learned from comlist, from typed lines, or added with addcom.",
+   "patterns": [
+    {
+     "id": "mux-join",
+     "kind": "channel",
+     "re": "^\\[(?<channel>[^\\[\\]]{1,40})\\] (?<sender>{{NAME}}) has (?<event>joined|left) this channel\\.?$",
+     "event": true,
+     "note": "[Public] Jess has joined this channel. (comsys.cpp, speech.c)"
+    },
+    {
+     "id": "mux-say-curly",
+     "kind": "channel",
+     "re": "^\\[(?<channel>[^\\[\\]]{1,40})\\] (?:\\[(?<title>[^\\]]{1,40})\\] )?(?<sender>{{NAME}}) (?:says|asks|exclaims|say|ask),? [“\"](?<text>.*)[”\"]$",
+     "note": "[Public] Foobar says, “Hello world!” (TinyMUX comsys.cpp)"
+    },
+    {
+     "id": "mux-saystring",
+     "kind": "channel",
+     "re": "^\\[(?<channel>[^\\[\\]]{1,40})\\] (?:\\[(?<title>[^\\]]{1,40})\\] )?(?<sender>{{NAME}}) (?<verb>[a-z]+(?: [a-z]+){0,2}),? [“](?<text>.*)[”]$",
+     "note": "[Public] Foobar yells “Hello” (a saystring replaces 'says,')"
+    },
+    {
+     "id": "rhost-say",
+     "kind": "channel",
+     "re": "^\\[(?<channel>[^\\[\\]]{1,40})\\] (?:\\[(?<title>[^\\]]{1,40})\\] )?(?<sender>{{NAME}}) (?<verb>[a-z]+(?: [a-z]+){0,2}), \"(?<text>.*)\"$",
+     "note": "[Public] Foobar says, \"Hello\" or with a custom say string (Rhost speech.c)"
+    },
+    {
+     "id": "rhost-colon",
+     "kind": "channel",
+     "re": "^\\[(?<channel>[^\\[\\]]{1,40})\\] (?:\\[(?<title>[^\\]]{1,40})\\] )?(?<sender>{{NAME}}): (?<text>.*)$",
+     "note": "[Public] Foobar: Hello (Rhost speech.c, the non-say form)"
+    }
+   ],
+   "probes": {
+    "channels": {
+     "command": "@clist",
+     "parser": {
+      "skip": [
+       "^\\*\\*\\* Channel",
+       "^-{3} Channel",
+       "^\\s*$"
+      ],
+      "re": "^--- (?<channel>\\S.*?)\\s+(?<owner>\\S+)\\s+(?<desc>.*)$"
+     },
+     "soft": {
+      "expr": "iter(channels(,|),##:[comalias(me,##)],|,|)",
+      "shape": "aliases",
+      "note": "channels the player has an alias for"
+     }
+    },
+    "aliases": {
+     "command": "comlist",
+     "parser": {
+      "skip": [
+       "^Alias\\s+Channel",
+       "^-{3,}",
+       "^\\*{3} "
+      ],
+      "re": "^(?<alias>\\S+)\\s{2,}(?<channel>\\S.*?)\\s{2,}(?<status>on|off|ON|OFF|GAGGED|LCK|Invalid)\\b(?:\\s+(?<title>.*))?$"
+     },
+     "soft": {
+      "expr": "iter(channels(,|),##:[comalias(me,##)],|,|)",
+      "shape": "aliases"
+     }
+    },
+    "who": {
+     "command": "who",
+     "parser": {
+      "skip": [
+       "^Player Name",
+       "^\\d+ Players?",
+       "^-{3,}",
+       "^\\s*$"
+      ],
+      "re": "^(?<name>\\S+(?: \\S+){0,2}?)\\s+(?:\\d+d\\s+)?\\d{1,2}:\\d{2}\\s+(?<idle>\\d+[smhd]|\\s*\\d+)\\b"
+     },
+     "soft": {
+      "expr": "iter(lwho(),name(##),%b,|)",
+      "shape": "names"
+     }
+    },
+    "version": {
+     "command": "version",
+     "parser": {
+      "re": "(?<product>PennMUSH|CobraMUSH|TinyMUSH|TinyMUX|RhostMUSH|MUX)\\D{0,40}(?<version>\\d+(?:\\.\\d+)+)"
+     }
+    },
+    "verified": [
+     "channels",
+     "aliases",
+     "who"
+    ],
+    "verify": [
+     "version"
+    ],
+    "source": "TinyMUX game/text/help.txt (@clist, comlist, WHO, VERSION), mux/src/net.cpp (WHO header); softcode: TinyMUX help channels([player][,delim]), comalias(player,channel)",
+    "visible": {
+     "soft": {
+      "expr": "channels(,|)",
+      "shape": "channels"
+     },
+     "command": "@clist",
+     "parser": {
+      "skip": [
+       "^\\*\\*\\* Channel",
+       "^-{3} Channel",
+       "^\\s*$"
+      ],
+      "re": "^--- (?<channel>\\S.*?)\\s+(?<owner>\\S+)\\s+(?<desc>.*)$"
+     }
+    }
+   },
+   "join": "addcom {alias}={channel}",
+   "leave": "delcom {alias}"
+  },
+  "rhost": {
+   "label": "RhostMUSH: built-in +com, with alias-based comsys as a fallback",
+   "inherits": "mux",
+   "aliasBased": true,
+   "talk": "+com {channel}={message}",
+   "pose": "+com {channel}=:{message}",
+   "fallbackTalk": "{alias} {message}",
+   "note": "RhostMUSH (Server/game/txt/help.txt 'channel': +com <channel>=<message>, =:<pose>, =;<pose>, =\"<say>; names are case sensitive; the built-in system can be switched off in favour of another comsys, then aliases (addcom/comlist, Mushcode/comsys) apply). Channel lines: Server/src/speech.c.",
+   "patterns": [],
+   "probes": {
+    "channels": {
+     "command": "+channel",
+     "parser": {
+      "skip": [
+       "^You are currently on"
+      ],
+      "re": "^(?<channel>\\S.*?)\\s*$",
+      "brief": true
+     }
+    },
+    "aliases": {
+     "command": "comlist",
+     "parser": {
+      "skip": [
+       "^Alias\\s+Channel",
+       "^-{3,}",
+       "^\\*{3} "
+      ],
+      "re": "^(?<alias>\\S+)\\s{2,}(?<channel>\\S.*?)\\s{2,}(?<status>on|off|ON|OFF|GAGGED|LCK|Invalid)\\b(?:\\s+(?<title>.*))?$"
+     }
+    },
+    "who": {
+     "command": "who",
+     "parser": {
+      "skip": [
+       "^Player Name",
+       "^\\d+ Players?",
+       "^-{3,}",
+       "^\\s*$"
+      ],
+      "re": "^(?<name>\\S+(?: \\S+){0,2}?)\\s+(?:\\d+d\\s+)?\\d{1,2}:\\d{2}\\s+(?<idle>\\d+[smhd]|\\s*\\d+)\\b"
+     }
+    },
+    "version": {
+     "command": "version",
+     "parser": {
+      "re": "(?<product>PennMUSH|CobraMUSH|TinyMUSH|TinyMUX|RhostMUSH|MUX)\\D{0,40}(?<version>\\d+(?:\\.\\d+)+)"
+     }
+    },
+    "verified": [
+     "aliases"
+    ],
+    "verify": [
+     "channels",
+     "who",
+     "version"
+    ],
+    "source": "RhostMUSH Server/game/txt/help.txt (+channel), Mushcode/comsys (comlist); the +channel list rows and the WHO columns are assumptions to verify on a live game",
+    "visible": {
+     "command": "+channel",
+     "parser": {
+      "skip": [
+       "^You are currently on"
+      ],
+      "re": "^(?<channel>\\S.*?)\\s*$",
+      "brief": true
+     }
+    }
+   },
+   "join": "+channel +{channel}",
+   "leave": "+channel -{channel}"
   }
  }
 }

@@ -60,7 +60,7 @@ export function checkRegex(re) {
   return "";
 }
 
-const ENTITY_KEYS = ["channel", "sender", "recipient", "others", "text", "title", "alias", "event", "state"];
+const ENTITY_KEYS = ["channel", "sender", "recipient", "others", "text", "title", "alias", "event", "state", "verb"];
 
 function build(entry, vars, source) {
   let re = entry.re;
@@ -77,6 +77,7 @@ export function createKnowledge(table, saved) {
   const fams = (table && table.families) || {};
   const std = {};
   for (const [name, f] of Object.entries(fams)) std[name] = (f.patterns || []).map((p) => build(p, vars, "standard"));
+  for (const [name, f] of Object.entries(fams)) if (f.inherits && std[f.inherits]) std[name] = std[name].concat(std[f.inherits]);   // a family that dresses like another adds to its table
   let mode = saved && MODES.includes(saved.mode) ? saved.mode : "auto";
   let mine = [];
   let nextId = 1;

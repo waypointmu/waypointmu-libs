@@ -106,6 +106,7 @@ export function bindings(chat, tab, { tabbed = false, popped = false, problem = 
     threads: { show: tabbed && tab === "tell" && threadsShow },
     matching: pages && pages.mode ? "Text matching: " + pages.mode() + " (change)" : "",
     menu: { open: one && menu },
+    talk: { show: one && !editing && tab !== "tell" && !!command && !["game", "own"].includes(chat.commandSource(tab)), text: "Talk with: " + command + (chat.commandSource(tab) === "learned" ? " (learned)" : "") },
     colours: "Colours: " + colourMode + " (change)",
     display: tab === ALL ? "" : "Prefix: " + display + " (change)",
     picker: { open: tabbed && picker, closed: !(tabbed && picker), none: false },

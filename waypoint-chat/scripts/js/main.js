@@ -7,6 +7,9 @@ import { ALL, createChat, createGate, fitRuns, speak } from "./history.js";
 import { bindings, hueOf } from "./view.js";
 import { createStrip, pick, ago, DM, sayChoices, sayDefault } from "./strip.js";
 import { createDecor } from "./decor.js";
+import { createCapture } from "./capture.js";
+import { createProbe, parseProbe, joinable, joinLeave, GAP as PROBE_GAP } from "./probe.js";
+import { createTyped, suggestAlias, templateToCommand, commandToTemplate, parseAliasLines, aliasLines, parseListLine, defaultCommand } from "./talk.js";
 import { parse as parseColours, styled, MODES as COLOUR_MODES } from "./colours.js";
 import { createThreads } from "./threads.js";
 import { createKnowledge, MODES } from "./knowledge.js";
@@ -27,6 +30,10 @@ export function start(api) {
   const gate = createGate();
   const th = createThreads();                        // the Pages tab by person
   const tstrip = createStrip({ favs: [], keep: null }); // which threads are tabs under the Pages tab
+  const typed = createTyped(), cap = createCapture(), probe = createProbe("ask");
+  let joinedList = null, visibleList = [], knownNames = [], probeTimer = null;
+  let capTimer = null, comlistUntil = 0;
+  let howValue = "", talkOverride = "", pageOverride = "";
   let decor = createDecor(null), colourMode = "keep", addMode = false;
   let sayOn = "", sayOpen = false, toList = [], toSug = [], toBad = new Set(), lastSent = [], thThread = ALL, pickerKind = "channels", matchOpen = false;
   let family = "", oobChat = false;                 // the game's family ("mush", "mud" or ""), and whether the game sends chat as OOB
@@ -83,7 +90,7 @@ export function start(api) {
     ui.saychoices.add(page);
   }
 
-  function saveOpts() { Promise.resolve(cairn.store.set(OPTS_KEY, { colour: colourMode })).catch((e) => api.log("warn", "options not saved: " + e)); }
+  function saveOpts() { Promise.resolve(cairn.store.set(OPTS_KEY, { colour: colourMode, talk: talkOverride, page: pageOverride, ask: probe.policy() })).catch((e) => api.log("warn", "options not saved: " + e)); }
 
   function saveStrip() {
     if (stripSaver !== null) return;
@@ -222,7 +229,17 @@ export function start(api) {
       mute.on("click", () => { chat.toggleMute(r.name); save(); paintTabs(); fill(); });
       ui.plist.add(cairn.Stack({ id: "prow:" + i, dir: "row" }, star, go, mute));
     });
-    ui.pickNone = rows.length === 0;
+    // channels the player can see but has not joined: a Join button each (a normal player action, never automatic)
+    const can = !threads ? joinable(visibleList, joinedList || chat.channels().map((c) => ({ name: c.name }))).filter((c) => !query || c.name.toLowerCase().includes(query.toLowerCase())) : [];
+    if (can.length) {
+      ui.plist.add(cairn.Label({ id: "joinhead", text: "Channels you can join", role: "dim" }));
+      can.forEach((c, i) => {
+        const b = cairn.Button({ id: "join:" + i, text: "Join " + c.name, role: "quiet", tip: "Join " + c.name });
+        b.on("click", () => doJoin(c.name));
+        ui.plist.add(b);
+      });
+    }
+    ui.pickNone = rows.length === 0 && can.length === 0;
   }
 
   function openPicker(kind = "channels") { pickerKind = kind; pickerOpen = true; menuOpen = false; query = ""; if (ui) ui.pickKey = ""; paintTabs(); fill(); }
@@ -258,14 +275,17 @@ export function start(api) {
     cairn.layout.publish(pkg, bindings(chat, channel(), { tabbed: pkg === "Chat", pages: know, to: pageTo }));
     const layout = cairn.layout.loadSource({ xml });
     // cairn reads a button's own style as its fill, so the role is set here
-    for (const b of ["addpeople", "colours", "display", "sayon", "menu", "mute", "popout", "hide", "talk", "fav", "matching", "tabsize", "capture", "reset"]) layout.root.find(id + ":" + b).set({ role: "quiet" });
+    for (const b of ["leave", "chatset", "talkset", "addpeople", "colours", "display", "sayon", "menu", "mute", "popout", "hide", "talk", "fav", "matching", "tabsize", "capture", "reset"]) layout.root.find(id + ":" + b).set({ role: "quiet" });
     const how = layout.root.find(id + ":how");
+    how.on("change", (e) => { howValue = String(e && e.value !== undefined && typeof e.value !== "object" ? e.value : ""); });
     how.on("submit", (e) => {
       const name = channel();
       if (name === ALL) return;
-      chat.setOwn(name, String(e && e.value !== undefined && typeof e.value !== "object" ? e.value : ""));
+      const v = String(e && e.value !== undefined && typeof e.value !== "object" ? e.value : howValue).trim();
+      chat.setOwn(name, v);
       editing.delete(name);
-      problems.delete(name);
+      if (v) problems.set(name, "Saved: talk with " + v); else problems.delete(name);   // a visible confirmation; the message box is right below
+      howValue = "";
       how.set({ value: "" });
       save();
       fill();
@@ -274,10 +294,13 @@ export function start(api) {
     say.on("submit", (e) => {
       const text = String(e && e.value !== undefined && typeof e.value !== "object" ? e.value : "").trim();
       if (!text) return;
-      const name = channel() === ALL ? sayChannel() : channel(), command = name === ALL || !name ? "" : chat.command(name);
+      const name = channel() === ALL ? sayChannel() : channel();
+      let command = name === ALL || !name ? "" : chat.command(name);
+      // Enter never goes nowhere: a command typed in the box above but not yet submitted is taken and kept
+      if (!command && name && name !== ALL && howValue.trim()) { chat.setOwn(name, howValue.trim()); command = chat.command(name); howValue = ""; save(); }
       if (name === "tell" && command) return sendPage(name, command, text, say);
       // what was typed stays in the box unless it went to the game; the line above the box says why
-      if (!command) { if (channel() === ALL && name) problems.set(name, "How do you talk on " + chat.caption(name) + "? Open its tab, menu, Talk here with…"); say.set({ value: text }); fill(); return; }
+      if (!command) { if (name && name !== ALL) problems.set(name, fam().aliasBased ? "No alias for " + chat.caption(name) + ": add one in Chat settings, or run addcom <alias>=" + chat.caption(name) : "Set how to talk on " + chat.caption(name) + " first (the command box above, or Chat settings)"); say.set({ value: text }); fill(); return; }
       try {
         api.send(speak(command, text));
         say.set({ value: "" });
@@ -296,7 +319,7 @@ export function start(api) {
     const field = (e) => String(e && e.value !== undefined && typeof e.value !== "object" ? e.value : "").trim();
     const toin = find("toin");
     const sources = () => [th.list(chat.all()).flatMap((t) => t.title.split(", ")), tstrip.favourites().flatMap((k) => th.to(k).split(", ")),
-      chat.all().filter((it) => it.c === "tell" && it.n).map((it) => it.n).reverse()];
+      chat.all().filter((it) => it.c === "tell" && it.n).map((it) => it.n).reverse(), knownNames];
     // choosing the people also picks (or starts) that person's thread; any name is taken as typed
     const keyThread = () => { if (toList.length) { const names = toList.map((n) => th.person(n)); const key = th.keyOf(names); th.note({ n: names.join(", "), d: "out" }); th.select(key); thThread = key; } };
     const paintTo = () => {
@@ -403,7 +426,7 @@ export function start(api) {
 
   // The text trigger exists while text matching is on: the player's mode, else standard until the game sends chat itself.
   function syncText() {
-    const want = know.wants(oobChat);
+    const want = know.wants(oobChat) || cap.busy() || probe.busy() || Date.now() < comlistUntil;
     if (want && pageTrigger === null) {
       try {
         pageTrigger = cairn.triggers.add({ pattern: "\\S", style: "regex", fn: onTextLine });
@@ -414,9 +437,107 @@ export function start(api) {
     }
   }
 
+  // Asking the game for read-only information, when the player allows it (policy: ask, always, never). Family queries are in the data file.
+  function askGame(kind, opts = {}) {
+    const now = Date.now(), c = probe.can(table, family, kind, now);
+    if (!c.ok) { problems.set(chat.selected, "Chat did not ask the game: " + c.reason); fill(); return false; }
+    const go = () => {
+      for (const line of probe.start(table, family, kind, Date.now(), opts)) { try { api.send(line); } catch (e) { api.log("warn", "probe not sent: " + e); probe.cancel(); return; } }
+      syncText();
+      if (probeTimer === null) {
+        const tick = () => { probeTimer = null; if (probe.expire(Date.now())) { syncText(); fill(); } if (probe.busy()) probeTimer = cairn.timer.after(500, tick); else syncText(); };
+        probeTimer = cairn.timer.after(500, tick);
+      }
+    };
+    if (!c.ask) { go(); return true; }
+    Promise.resolve(cairn.dialog.form({ id: "chat-ask", title: "Let chat ask the game?", description: "Chat would send a read-only command to " + (famOf(family).probes?.[kind]?.soft ? "think the answer to a function" : famOf(family).probes?.[kind]?.command) + " to learn about channels and players. The answer is kept out of the main text.",
+      fields: [], buttons: [{ id: "once", label: "Ask this time", default: true }, { id: "always", label: "Always" }, { id: "never", label: "Never", cancel: true }] })).then((r) => {
+      if (!r || r.button === "never" || r.cancelled) { if (r && r.button === "never") { probe.setPolicy("never"); saveOpts(); } return; }
+      if (r.button === "always") { probe.setPolicy("always"); saveOpts(); }
+      go();
+    }, () => {});
+    return true;
+  }
+  function doJoin(name) {
+    const al = chat.alias(name) || chat.own(name);
+    const cmd = joinLeave(fam(), "join", name, al || (fam().aliasBased && fam().join && fam().join.includes("{alias}") ? suggestAlias(name, chat.channels().map((c) => chat.command(c.name))) : ""));
+    if (!cmd || !cmd.line) { problems.set(chat.selected, "This game needs an alias to join " + name + ": add one in Chat settings"); fill(); return; }
+    try { api.send(cmd.line); } catch (e) { api.log("warn", "not sent: " + e); return; }
+    if (joinedList) joinedList = joinedList.concat([{ name }]);
+    if (ui) ui.pickKey = ""; paintTabs(); fill();
+  }
+  function doLeave(name) {
+    const cmd = joinLeave(fam(), "leave", name, chat.alias(name) || chat.own(name));
+    if (!cmd || !cmd.line) { problems.set(chat.selected, "This game needs the channel's alias to leave it: add it in Chat settings"); fill(); return; }
+    try { api.send(cmd.line); } catch (e) { api.log("warn", "not sent: " + e); return; }
+    if (joinedList) joinedList = joinedList.filter((c) => c.name !== name);
+    fill();
+  }
+  function onProbeDone(done) {
+    const res = parseProbe(table, family, done.kind, done.lines, !!done.soft);
+    if (!res || done.error || (res && res.error)) {
+      // a softcode answer the game refused: the plain command is the fallback, a moment later
+      const spec = famOf(family).probes?.[done.kind];
+      if (done.soft && spec && spec.command) cairn.timer.after(PROBE_GAP + 100, () => { if (probe.can(table, family, done.kind, Date.now()).ok) { for (const line of probe.start(table, family, done.kind, Date.now(), { command: true })) { try { api.send(line); } catch (e) { probe.cancel(); return; } } syncText(); } });
+      return;
+    }
+    if (res.channels && done.kind === "channels") { joinedList = res.channels; for (const c of res.channels) chat.channel(c.name, c.name); }
+    if (res.channels && done.kind === "visible") { visibleList = res.channels; }
+    if (res.aliases) for (const a of res.aliases) { const ch = chat.channels().find((c) => c.name.toLowerCase() === a.channel.toLowerCase()); if (ch && a.alias) chat.setAlias(ch.name, a.alias); }
+    if (res.names) knownNames = res.names;
+    save(); syncText(); if (ui) ui.pickKey = ""; paintTabs(); fill();
+  }
+
+  // Asking TinyMUX (or Rhost's alias fallback) for the aliases: one probe at a time, each answer kept out of the main text
+  function pumpCapture() {
+    if (capTimer !== null) return;
+    const tick = () => {
+      capTimer = null;
+      const now = Date.now();
+      cap.expire(now);
+      const nxt = cap.next(now);
+      if (nxt) { try { api.send(nxt.line); } catch (e) { api.log("warn", "alias probe not sent: " + e); cap.cancel(); } }
+      if (cap.busy()) capTimer = cairn.timer.after(250, tick); else { syncText(); paintTabs(); fill(); }
+    };
+    capTimer = cairn.timer.after(0, tick);
+  }
+  function refreshAliases() {
+    const names = chat.channels().filter((c) => c.name !== DM).map((c) => c.caption);
+    if (!names.length || !cap.start(names)) return 0;
+    syncText();   // the text trigger must be on to catch the answers
+    pumpCapture();
+    return names.length;
+  }
+
+  // a channel list the game printed (TinyMUX/Rhost comlist): each row teaches one alias
+  function learnFromList(plain) {
+    const row = parseListLine(fam().listParser, plain);
+    if (!row) return false;
+    if (Date.now() < comlistUntil) { try { cairn.line.gag(); } catch (e) { /* no gag */ } }   // the table the player asked for is not repeated in the main text
+    const known = chat.channels().find((c) => c.name.toLowerCase() === row.channel.toLowerCase() || c.caption.toLowerCase() === row.channel.toLowerCase());
+    const name = known ? known.name : row.channel;
+    chat.channel(name, row.channel);
+    if (chat.setAlias(name, row.alias)) { save(); paintTabs(); fill(); }
+    return true;
+  }
+
   function onTextLine() {
     const raw = String(cairn.line.text());
     const now = Date.now();
+    // the answer to a question chat asked the game (channels, who ...): kept out of the main text; other lines are never held back
+    if (probe.busy()) {
+      const r = probe.feed(parseColours(raw).plain.replace(/[\r\n]+$/, ""));
+      if (r.gag) { try { cairn.line.gag(); } catch (e) { /* no gag */ } if (r.done) onProbeDone(r.done); return; }
+    }
+    // the answer to an alias probe: learned, and kept out of the main text
+    const ans = cap.busy() ? cap.reply(parseColours(raw).plain.replace(/[\r\n]+$/, "")) : null;
+    if (ans) {
+      try { cairn.line.gag(); } catch (e) { /* no gag */ }
+      const ch = chat.channels().find((c) => c.caption === ans.channel);
+      if (ch && ans.alias && chat.setAlias(ch.name, ans.alias)) save();
+      return;
+    }
+    if (learnFromList(parseColours(raw).plain)) return;
     let got = know.classify(raw, { family, known: knownChannels(), oob: oobChat, now });
     if (!got && know.wants(oobChat)) {
       // a channel whose decoration was learned from its OOB lines is recognised by it, whatever the table says
@@ -443,6 +564,7 @@ export function start(api) {
       if (!item.n) item.n = got.sender || got.recipient || "";
     }
     if (runs) item.r = runs;
+    if (item.c !== DM) learnAlias(item, now);
     if (item.c !== DM) { const dec = decor.read(item.c, item.f, text, raw, now); item.dp = dec.dp; item.tl = dec.tl; if (dec.ti) item.ti = dec.ti; if (dec.un) item.un = true; }
     item.s = "t";   // recognised from plain text: an OOB copy that arrives later replaces it
     if (!chat.add(item, pops.has(item.c))) return;
@@ -510,6 +632,9 @@ export function start(api) {
     const finder = at("find");
     finder.on("change", (e) => { query = String(e && e.value !== undefined && typeof e.value !== "object" ? e.value : ""); paintPicker(); fill(); });
     finder.on("submit", () => { const first = pick(chat, strip, query, Date.now())[0]; if (first) select(first.name); });
+    at("leave").on("click", act((n) => doLeave(chat.caption(n))));
+    at("chatset").on("click", () => { menuOpen = false; openSettings(); });
+    at("talkset").on("click", () => openSettings());
     at("colours").on("click", () => { menuOpen = false; colourMode = COLOUR_MODES[(COLOUR_MODES.indexOf(colourMode) + 1) % COLOUR_MODES.length]; saveOpts(); fill(); });
     at("display").on("click", act((n) => {
       const cur = decor.override(n).mode, next = cur === "auto" ? "all" : cur === "all" ? "custom" : "auto";
@@ -562,6 +687,7 @@ export function start(api) {
     if (runs) item.r = runs;
     // the decoration (hidden: it is the badge) and the speaker's title, learned from the lines themselves
     const dec = m.channel === DM ? { dp: 0, tl: 0, ti: "", un: false } : decor.read(m.channel, m.from || "", text, raw, item.t);
+    if (m.channel !== DM) learnAlias(item, item.t);
     if (m.channel !== DM) { item.dp = dec.dp; item.tl = dec.tl; if (dec.ti) item.ti = dec.ti; if (dec.un) item.un = true; saveStrip(); }
     if (m.channel === "tell" && !chat.page()) learnKind();   // the game's kind may settle after the first lines
     if (!oobChat) { oobChat = true; syncText(); }            // the game sends chat itself: standard text matching steps aside
@@ -578,6 +704,85 @@ export function start(api) {
     save();
   });
 
+  // The world's chat settings: a form (the general dialog API), stored with the world in the package's store.
+  function openSettings() {
+    const f = fam();
+    const spec = {
+      id: "chat-settings", title: "Chat settings", description: "Stored with this world.",
+      fields: [
+        { id: "s1", kind: "section", label: "Talking" },
+        { id: "talk", kind: "text", label: "Talk on channels", value: talkOverride || f.talk || "", hint: "{channel} and {message}; e.g. @chat {channel}={message}" + (f.aliasBased ? ". This game uses aliases: {alias} {message}" : "") },
+        { id: "aliases", kind: "textarea", label: "Channel aliases", value: aliasLines(chat), hint: "One per line: Channel | what you type to talk on it. Learned ones are suggestions." },
+        { id: "page", kind: "text", label: "Page command", value: pageOverride || f.page || "", hint: "{to} and {message}; e.g. page {to}={message} or tell {to} {message}" },
+        ...(f.aliasBased ? [{ id: "probe", kind: "button", label: "Refresh aliases (asks the game: think comalias(me,<channel>))" }] : []),
+        ...(f.addCommand ? [{ id: "addcom", kind: "button", label: "Run " + f.addCommand.split("{alias}").join("<alias>").split("{channel}").join("<channel>") + " for channels without an alias (suggested names)" }] : []),
+        ...(f.listCommand ? [{ id: "list", kind: "button", label: "Run " + f.listCommand + " to learn the aliases" }] : []),
+        { id: "s4", kind: "section", label: "Asking the game" },
+        { id: "ask", kind: "choice", label: "Let chat ask the game for channel information", value: probe.policy(), options: [{ value: "ask", label: "Ask me first" }, { value: "always", label: "Always" }, { value: "never", label: "Never" }], hint: "Read-only commands only; the answers are kept out of the main text. " + probe.note() },
+        { id: "pch", kind: "button", label: "Refresh channels (joined and visible)" },
+        { id: "pwho", kind: "button", label: "Refresh player names (for page suggestions)" },
+        { id: "s2", kind: "section", label: "Recognising chat in text" },
+        { id: "mode", kind: "choice", label: "Detect chat from text", value: know.mode(), options: MODES.map((m) => ({ value: m, label: m })) },
+        { id: "s3", kind: "section", label: "Colours" },
+        { id: "colour", kind: "choice", label: "Colours", value: colourMode, options: COLOUR_MODES.map((m) => ({ value: m, label: m })) },
+      ],
+      buttons: [{ id: "ok", label: "Save", default: true }, { id: "cancel", label: "Cancel", cancel: true }],
+      onChange: (values, id) => {
+        if (id === "pch" || id === "pwho") {
+          const kinds = id === "pch" ? ["channels", "visible"] : ["who"];
+          const ok = askGame(kinds[0]);
+          if (ok && kinds[1]) cairn.timer.after(PROBE_GAP + 200, () => { askGame(kinds[1]); });
+          return { message: ok ? "Asked the game; the answer fills in a moment" : "Chat could not ask: " + probe.note() };
+        }
+        if (id === "probe" && f.aliasBased) {
+          // the player pressed the button: that is the consent. The answers are kept out of the main text.
+          const n = refreshAliases();
+          return { message: n ? "Asking the game about " + n + " channel(s): the aliases fill in as it answers (a few seconds)" : "Nothing to ask yet, or a question is still being answered" };
+        }
+        if (id === "list" && f.listCommand) comlistUntil = Date.now() + 3000;
+        if (id === "addcom" && f.addCommand) {
+          // the player pressed the button: that is the confirmation. Each channel without an alias gets a suggested one.
+          const taken = chat.channels().map((c) => chat.command(c.name));
+          let n = 0;
+          for (const c of chat.channels()) {
+            if (c.name === DM || chat.command(c.name)) continue;
+            const alias = suggestAlias(c.caption, taken); taken.push(alias);
+            try { api.send(f.addCommand.split("{alias}").join(alias).split("{channel}").join(c.caption)); chat.setAlias(c.name, alias); n++; } catch (e) { api.log("warn", "not sent: " + e); }
+          }
+          save();
+          return { message: n ? "Sent addcom for " + n + " channel(s); edit the aliases in the list if you like" : "Every channel already has an alias" };
+        }
+        if (id !== "list" || !f.listCommand) return undefined;
+        try { api.send(f.listCommand); } catch (e) { api.log("warn", "not sent: " + e); }
+        return { message: "Sent " + f.listCommand + ": the aliases fill in as the game answers" };
+      },
+    };
+    Promise.resolve(cairn.dialog.form(spec)).then((r) => {
+      if (!r || r.cancelled || r.button !== "ok") return;
+      const v = r.values || {};
+      talkOverride = String(v.talk || "").trim() === (f.talk || "") ? "" : String(v.talk || "").trim();
+      pageOverride = String(v.page || "").trim() === (f.page || "") ? "" : String(v.page || "").trim();
+      for (const [cap, alias] of parseAliasLines(v.aliases)) {
+        const ch = chat.channels().find((c) => c.caption.toLowerCase() === cap.toLowerCase() || c.name.toLowerCase() === cap.toLowerCase());
+        if (ch) chat.setOwn(ch.name, alias);
+      }
+      if (v.ask) probe.setPolicy(v.ask);
+      if (MODES.includes(v.mode)) know.setMode(v.mode);
+      if (COLOUR_MODES.includes(v.colour)) colourMode = v.colour;
+      applyFamily(); save(); saveKnow(); saveOpts(); syncText(); paintTabs(); fill();
+    }, (e) => api.log("warn", "chat settings: " + e));
+  }
+
+  // the family's entry with what it inherits ("mux" dresses like "mush" for text and pages)
+  const famOf = (n) => { const f = (table.families || {})[n] || {}; return f.inherits ? { ...famOf(f.inherits), ...f } : { ...f }; };
+  const fam = () => famOf(family);
+  // the world's chat settings win; else the family's: "@chat <channel>=" on PennMUSH/CobraMUSH/TinyMUSH, aliases on TinyMUX/Rhost, "tell <name>" on MUDs
+  function applyFamily() {
+    const f = fam();
+    chat.setDm(pageOverride ? templateToCommand(pageOverride) : f.dmCommand || (f.page ? templateToCommand(f.page) : ""));
+    chat.setChannelDefault(talkOverride ? templateToCommand(talkOverride) : defaultCommand(f));
+  }
+
   // A "mush" game (PennMUSH, CobraMUSH, TinyMUX ...) pages; others tell. An older client without the
   // call, or a session that cannot say, keeps "tell".
   function learnKind() {
@@ -586,14 +791,23 @@ export function start(api) {
       // the game's own type (detected or set by the player) decides; a type that cannot be told leaves it to the text
       const set = (g) => {
         if (g && g.family) {
-          family = g.family === "mush" ? "mush" : "mud";
-          chat.setDm((table.families[family] || {}).dmCommand || "");
+          // TinyMUX and RhostMUSH are MUSH-family but talk on player-defined comsys aliases
+          const name = String(g.name || g.type || g.game || g.id || "").toLowerCase();
+          family = g.family === "mush" ? (/rhost/.test(name) ? "rhost" : /mux/.test(name) ? "mux" : "mush") : "mud";
+          applyFamily();
           if (chat.setPage(family === "mush", true)) { paintTabs(); fill(); }
         }
         syncText();
       };
       if (got && typeof got.then === "function") got.then(set, () => {}); else set(got);
     } catch (e) { /* no gameType: "tell" stays */ }
+  }
+
+  // what the player types: "+pub hello", then a Public line carrying "hello", makes "+pub" the channel's alias (a suggestion they can edit)
+  try { cairn.game.on("input", (t) => { typed.typed(String(t), Date.now()); }); } catch (e) { /* no input hook: aliases come from Chat settings and comlist */ }
+  function learnAlias(item, now) {
+    const a = typed.match(item.x, now);
+    if (a && item.c && item.c !== DM && chat.setAlias(item.c, a)) { save(); paintTabs(); fill(); }
   }
 
   onYieldChange("chat", render);
@@ -610,7 +824,7 @@ export function start(api) {
     (e) => api.log("warn", "text matching not available: " + e));
 
   Promise.resolve(cairn.store.get(DECOR_KEY)).then((saved) => { decor = createDecor(saved); fill(); }, () => {});
-  Promise.resolve(cairn.store.get(OPTS_KEY)).then((saved) => { if (saved && COLOUR_MODES.includes(saved.colour)) colourMode = saved.colour; fill(); }, () => {});
+  Promise.resolve(cairn.store.get(OPTS_KEY)).then((saved) => { if (saved && COLOUR_MODES.includes(saved.colour)) colourMode = saved.colour; if (saved && typeof saved.ask === "string") probe.setPolicy(saved.ask); if (saved && typeof saved.talk === "string") talkOverride = saved.talk; if (saved && typeof saved.page === "string") pageOverride = saved.page; applyFamily(); fill(); }, () => {});
   Promise.resolve(cairn.store.get(STRIP_KEY)).then((saved) => { strip.restore(saved); if (ui) { ui.tabKey = ""; paintTabs(); fill(); } }, () => {});
   Promise.resolve(cairn.store.get(THREADS_KEY)).then((saved) => { th.restore(saved); if (saved && saved.strip) tstrip.restore(saved.strip); if (ui) { ui.thKey = ""; paintTabs(); fill(); } }, () => {});
 

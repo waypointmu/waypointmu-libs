@@ -110,3 +110,22 @@ everything) or custom, and Colours: keep, adapt, mono. Colours come from one par
 separators), HTML/Pueblo/MXP markup (decoded, never passed on as markup) and mIRC codes; indices go through the client's theme palette as for the
 main text. The All view hides the decoration (the badge says the channel). Pages: To appears only on All pages (or after "+" on a person's
 thread, to start a group); a person's thread is fixed to them. Say on lists real channels only; "Page someone…" switches to Pages.
+
+### How to talk on channels, and asking the game (0.2.12)
+
+Enter always sends. A channel's talk command is, in order: what the player set, what the game's OOB list says, an alias learned from a
+typed line (`+pub hello`, then a Public line carrying "hello") or from `comlist`, then the family default in `data/chat-families.json`:
+`@chat <channel>=<message>` (PennMUSH, CobraMUSH, TinyMUSH), `+com <channel>=<message>` (RhostMUSH, its built-in comsys; aliases as
+the fallback), aliases only for TinyMUX (`addcom <alias>=<channel>`, then `<alias> <message>`; `@cemit` needs channel control). A default or
+learned command shows as a small "Talk with: ..." line with a Change button. "Chat settings..." (the channel menu, or Change) is a form stored
+with the world: talk template, channel aliases (learned ones marked), page command, text matching mode, colours, and whether chat may
+ask the game.
+
+Asking the game is opt-in per world (Ask me first, Always, Never), read-only, one question at a time, at most one per 5 seconds and 20 per
+hour. The preferred question is one line of softcode: `think WPMUPROBE:<id>:[iter(channels(%#,|),##:[cstatus(##,%#)]:[cusers(##)],|,|)]`
+(PennMUSH and CobraMUSH: `channels(%#,|)` joined, `channels(|)` visible; TinyMUX: `channels(,|)`, `comalias(me,<channel>)`); the answer line is kept
+out of the main text. If the game refuses (`#-1 ...`) the plain command (`@channel/list`, `@clist`, `comlist`, `+channel`, `who`) is run between
+`WPMUBEGIN` and `WPMUEND` markers, and only lines that look like its answer are held back; after 3 seconds without an answer everything shows again.
+Joined channels are the tabs; visible ones you have not joined are listed under "Channels you can join" with a Join button (`@channel/on`,
+`+channel +<name>`, `addcom <alias>=<channel>` with a suggested alias); the channel menu has Leave channel. The data file says which queries
+are verified against the reference sources and which are assumptions (`probes.verified` and `probes.verify`).

@@ -21,6 +21,8 @@
         <button id="hide" text="{@Chat:hide}"/>
         <button id="talk" text="Talk here with…"/>
         <button id="fav" text="{@Chat:fav}"/>
+        <button id="leave" text="Leave channel" tip="Stop listening on this channel (sends the game's leave command)"/>
+        <button id="chatset" text="Chat settings…" tip="How to talk on channels, aliases, page command, text matching, colours"/>
         <button id="matching" text="{@Chat:matching}" tip="How chat is recognised in plain text when the game sends none"/>
         <button id="colours" text="{@Chat:colours}" tip="Keep the game's colours, adapt them to the theme, or none"/>
         <button id="display" text="{@Chat:display}" tip="How this channel's decoration is shown: auto, the whole line, or a custom prefix"/>
@@ -37,6 +39,10 @@
         <button id="reset" text="Clear my patterns"/>
       </hbox>
       <input id="pat" style="say" placeholder="{@Chat:pages.hint}" show-if="{@Chat:pages.show}"/>
+      <hbox id="talkrow" style="actions" show-if="{@Chat:talk.show}">
+        <label id="talkwith" style="dim" weight="1" text="{@Chat:talk.text}"/>
+        <button id="talkset" text="Change…" tip="Chat settings: how to talk on channels, aliases, page command, text matching, colours"/>
+      </hbox>
       <label id="why" style="dim" text="{@Chat:say.why}" show-if="{@Chat:say.note}"/>
       <hbox id="sayrow" style="actions" show-if="{@Chat:sayon.show}">
         <label id="saylabel" style="dim" text="Say on:"/>

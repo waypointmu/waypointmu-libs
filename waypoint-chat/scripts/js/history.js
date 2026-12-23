@@ -13,6 +13,8 @@ export function createChat(cap = 1000) {
   let items = [];               // {t, c, f, x}: time, channel, from, text (no ANSI)
   const channels = new Map();   // name -> caption
   const commands = new Map();   // name -> the command that speaks on it, when the game has said one
+  const aliases = new Map();    // name -> an alias learned from what the player typed (a suggestion until the player accepts it)
+  let chanDefault = "";
   const own = new Map();        // name -> the command the player gave for it; it beats the game's
   const unread = new Map();
   const muted = new Set();
@@ -40,7 +42,21 @@ export function createChat(cap = 1000) {
     },
     channel,
     /** The player's own command for the channel, else the game's, else "": there is no guessing. */
-    command: (name) => own.get(name) || commands.get(name) || (name === "tell" ? (page ? "page" : dm) : ""),
+    command(name) {
+      if (name === "tell") return own.get(name) || commands.get(name) || (page ? "page" : dm);
+      return own.get(name) || commands.get(name) || aliases.get(name) || (page && chanDefault && name && name !== ALL ? chanDefault.split("<channel>").join(name) : "");
+    },
+    /** Where the command comes from: own (the player said), game (the OOB list), learned (an alias seen typed), default (the family's), or "". */
+    commandSource(name) {
+      if (own.get(name)) return "own"; if (commands.get(name)) return "game"; if (aliases.get(name)) return "learned";
+      return this.command(name) ? "default" : "";
+    },
+    /** The family's way to speak on any channel when nothing else is known ("@chat <channel>="); only on MUSH-family games. */
+    setChannelDefault(tpl) { chanDefault = String(tpl || ""); },
+    /** An alias the player typed to speak on the channel ("+pub"); true when it changes. */
+    setAlias(name, alias) { const a = String(alias || "").trim(); if (!name || !a || aliases.get(name) === a) return false; aliases.set(name, a); return true; },
+    alias: (name) => aliases.get(name) || "",
+    own: (name) => own.get(name) || "",
     /** The kept messages, oldest first (not a copy). */
     all: () => items,
     /** The player's answer to "How do you talk on ...?"; an empty one goes back to the game's. */
@@ -132,7 +148,7 @@ export function createChat(cap = 1000) {
       return out.reverse();
     },
     size: () => items.length,
-    save: () => ({ v: 1, items, channels: [...channels], commands: [...commands], own: [...own], muted: [...muted], hidden: [...hidden] }),
+    save: () => ({ v: 1, items, channels: [...channels], commands: [...commands], own: [...own], muted: [...muted], hidden: [...hidden], aliases: [...aliases] }),
     /** Puts saved history before what has arrived since the start. */
     restore(saved, now = 0, window = 1500) {
       if (!saved || saved.v !== 1) return;
@@ -151,6 +167,7 @@ export function createChat(cap = 1000) {
       for (const [n, c] of saved.own || []) if (!own.has(n) && typeof c === "string" && c) own.set(n, c);
       for (const n of saved.muted || []) muted.add(n);
       for (const n of saved.hidden || []) hidden.add(n);
+      for (const [n, a] of saved.aliases || []) if (!aliases.has(n) && typeof a === "string" && a) aliases.set(n, a);
     },
   };
 }
