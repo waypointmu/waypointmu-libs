@@ -23,13 +23,15 @@ export function plain(line) {
 export function isGameNotice(line) { return /^GAME:(?:\s|$)/.test(plain(line)); }
 
 /**
- * The CobraMUSH CNET bulletin board ("General.Announce (#1): 3 unread (1, 2, 3)", heading "Unread Postings on the
- * Global Bulletin Board") is plain game output, never chat. "Name (#dbref): ..." is the board's shape; no MUSH
- * channel line carries a dbref in parentheses before its colon. Applies in every mode, family and for the player's own patterns.
+ * The bulletin board (CobraMUSH CNET, M*U*S*H's +bbread) lists "Name (#N): K unread (1, 2, 3)" and heads it with
+ * "Unread Postings on the Global Bulletin Board": plain game output, never chat. Anchored at the start of the line and
+ * the whole board shape is required (name, dbref in parentheses, colon, "K unread", an optional number list), so a
+ * "<Chan> ..." or "[Chan] ..." line, or a player quoting a dbref, is never taken for it. Applies in every mode and family.
  */
 export function isBoardLine(line) {
   const t = plain(line);
-  return /^[^\s()][^()]{0,60} \(#\d+\):(?:\s|$)/.test(t) || /^Unread Postings on the Global Bulletin Board\b/i.test(t);
+  return /^[^\s<\[][^\r\n]{0,80}? \(#\d+\):\s+\d+ unread\b(?:\s*\([\d,\s]*\))?\s*$/.test(t)
+    || /^[-=\s]*Unread Postings on the Global Bulletin Board[-=\s]*$/i.test(t);
 }
 
 // Template parts: {channel} {sender} {recipient} {text} {title} {alias}, and {*} for anything.

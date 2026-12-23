@@ -93,6 +93,12 @@ export function createStrip({ max = DEFAULT_TABS, favs: startFavs = [DM], keep =
       for (const f of favs) if (counts.has(f) && slots.length < cap()) slots.push(f);
       for (const n of names) if (slots.length < cap() && !slots.includes(n)) slots.push(n);
     },
+    /** These channels are gone: no tab, favourite or use time for them. */
+    forget(names) {
+      const gone = new Set(names);
+      slots = slots.filter((n) => !gone.has(n)); favs = favs.filter((n) => !gone.has(n));
+      for (const n of gone) { used.delete(n); fresh.delete(n); }
+    },
     hasState: () => slots.length > 0,
     save: () => ({ v: 1, size, favs, slots, used: [...used] }),
     restore(s) {

@@ -176,6 +176,10 @@ export function createDecor(saved) {
     /** A regex source for this channel's decoration at the start of a plain line. */
     pattern(channel) { const l = learned(channel); return l ? maskRe(l.text).source : ""; },
     save: () => ({ v: 2, channels: [...chan].map(([c, s]) => [c, { win: s.win, ansi: s.ansi }]), titles: [...titles], override: [...override] }),
+    /** Forgets what was learned for these channels (their decoration, titles, override). */
+    forget(names) {
+      for (const n of names) { chan.delete(n); override.delete(n); for (const k of [...titles.keys()]) if (k.startsWith(n + "\t")) titles.delete(k); }
+    },
     size: () => chan.size,
   };
 }

@@ -75,6 +75,8 @@ export function createThreads() {
         .map((t) => ({ ...t, unread: unread.get(t.key) || 0 }));
     },
     names: (items) => this.list(items).map((t) => t.key),
+    /** Forgets the people and titles guessed from text (they are rebuilt from the lines that remain). */
+    reset() { aliases.clear(); titles.clear(); unread.clear(); selected = ALL; },
     save: () => ({ v: 1, aliases: [...aliases], titles: [...titles].slice(-MAX_THREADS * 2) }),
     restore(s) {
       if (!s || s.v !== 1) return;

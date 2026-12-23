@@ -62,16 +62,30 @@ export function start(api) {
   // Whether this world sends its chat as OOB (GMCP Comm.Channel) is settled early and kept: the first sign
   // (a Comm.Channel value in the session, even a replayed one, or any Comm.Channel message) sets it, and it is
   // stored with the world so the next connect starts in OOB mode before any message arrives.
-  function markOob() {
+  let oobFresh = false, restored = false;   // oobFresh: the game was found to be OOB this session (all guessed text is dropped)
+  function flagOob() {
     if (oobChat) return;
-    oobChat = true;
+    oobChat = true; oobFresh = true;
     saveOpts(); syncText();
   }
+  // The game sends chat OOB: what text guessing made is thrown away, only OOB knowledge stays. `confirm` are channel
+  // names the game itself just named. Runs after every saved store is loaded, so nothing old comes back over it.
+  function settle(confirm = []) {
+    if (!oobChat || !restored) return;
+    const before = chat.size(), all = oobFresh;
+    oobFresh = false;
+    const gone = chat.purgeText({ all, confirm });
+    if (!gone.length && chat.size() === before) return;
+    decor.forget(gone); strip.forget(gone);
+    th.reset(); thThread = ALL; tstrip.forget(tstrip.tabs().concat(tstrip.favourites()));
+    saveStrip(); save(); paintTabs(); fill();
+  }
+  function markOob(confirm = []) { flagOob(); settle(confirm); }
   function detectOob() {
-    try { const v = cairn.gmcp.get("Comm.Channel"); if (v !== undefined && v !== null) markOob(); } catch (e) { /* no gmcp */ }
+    try { const v = cairn.gmcp.get("Comm.Channel"); if (v !== undefined && v !== null) flagOob(); } catch (e) { /* no gmcp */ }
   }
   for (const n of ["Comm.Channel", "Comm.Channel.List", "Comm.Channel.Text", "Comm.Channel.Players"]) {
-    try { cairn.gmcp.on(n, () => markOob()); } catch (e) { /* no gmcp: the first OOB message sets it */ }
+    try { cairn.gmcp.on(n, () => flagOob()); } catch (e) { /* no gmcp: the first OOB message sets it */ }
   }
 
   function saveKnow() {
@@ -686,8 +700,9 @@ export function start(api) {
     let changed = false;
     for (const ch of c.channels) {
       if (ch.command) changed = chat.setCommand(ch.name, String(ch.command)) || changed;
-      changed = chat.channel(ch.name, ch.caption === ch.name ? "" : ch.caption) || changed;
+      changed = chat.channel(ch.name, ch.caption === ch.name ? "" : ch.caption, "o") || changed;
     }
+    if (c.channels.length) markOob(c.channels.map((ch) => ch.name));   // the game declared channels itself: it is an OOB world
     if (c.channels.length || c.messages.length) live = true;
     if (changed) save();
     render();
@@ -707,7 +722,7 @@ export function start(api) {
     if (m.channel !== DM) learnAlias(item, item.t);
     if (m.channel !== DM) { item.dp = dec.dp; item.tl = dec.tl; if (dec.ti) item.ti = dec.ti; if (dec.un) item.un = true; saveStrip(); }
     if (m.channel === "tell" && !chat.page()) learnKind();   // the game's kind may settle after the first lines
-    markOob();                                               // the game sends chat itself: text matching steps aside, and this is remembered
+    markOob([m.channel]);                                    // the game sends chat itself: guessed text is dropped, and this is remembered
     if (dedupe.double("gmcp", text, item.t)) {               // the same message came as a text line: the exact OOB copy replaces it
       if (chat.upgrade(item)) { render(); save(); }
       return;
@@ -838,15 +853,17 @@ export function start(api) {
     render();
   });
 
-  Promise.resolve(cairn.store.get(KNOW_KEY)).then((saved) => { know = createKnowledge(table, saved); syncText(); fill(); },
+  const loading = [];
+  const got = (k) => { const p = Promise.resolve(cairn.store.get(k)); loading.push(p); return p; };
+  got(KNOW_KEY).then((saved) => { know = createKnowledge(table, saved); syncText(); fill(); },
     (e) => api.log("warn", "text matching not available: " + e));
 
-  Promise.resolve(cairn.store.get(DECOR_KEY)).then((saved) => { decor = createDecor(saved); fill(); }, () => {});
-  Promise.resolve(cairn.store.get(OPTS_KEY)).then((saved) => { if (saved && COLOUR_MODES.includes(saved.colour)) colourMode = saved.colour; if (saved && typeof saved.ask === "string") probe.setPolicy(saved.ask); if (saved && typeof saved.talk === "string") talkOverride = saved.talk; if (saved && typeof saved.page === "string") pageOverride = saved.page; if (saved && saved.oob === true && !oobChat) { oobChat = true; syncText(); } applyFamily(); fill(); }, () => {});
-  Promise.resolve(cairn.store.get(STRIP_KEY)).then((saved) => { strip.restore(saved); if (ui) { ui.tabKey = ""; paintTabs(); fill(); } }, () => {});
-  Promise.resolve(cairn.store.get(THREADS_KEY)).then((saved) => { th.restore(saved); if (saved && saved.strip) tstrip.restore(saved.strip); if (ui) { ui.thKey = ""; paintTabs(); fill(); } }, () => {});
+  got(DECOR_KEY).then((saved) => { decor = createDecor(saved); fill(); }, () => {});
+  got(OPTS_KEY).then((saved) => { if (saved && COLOUR_MODES.includes(saved.colour)) colourMode = saved.colour; if (saved && typeof saved.ask === "string") probe.setPolicy(saved.ask); if (saved && typeof saved.talk === "string") talkOverride = saved.talk; if (saved && typeof saved.page === "string") pageOverride = saved.page; if (saved && saved.oob === true && !oobChat) { oobChat = true; syncText(); } applyFamily(); fill(); }, () => {});
+  got(STRIP_KEY).then((saved) => { strip.restore(saved); if (ui) { ui.tabKey = ""; paintTabs(); fill(); } }, () => {});
+  got(THREADS_KEY).then((saved) => { th.restore(saved); if (saved && saved.strip) tstrip.restore(saved.strip); if (ui) { ui.thKey = ""; paintTabs(); fill(); } }, () => {});
 
-  Promise.resolve(cairn.store.get(KEY)).then((saved) => {
+  got(KEY).then((saved) => {
     chat.restore(saved, Date.now());
     // first run with history: the direct messages, then the channels with the most messages
     if (!strip.hasState()) strip.seed(chat.counts());
@@ -858,6 +875,10 @@ export function start(api) {
     learnKind(); detectOob();
     paintTabs(); fill(); syncGag();
   }, (e) => api.log("warn", "history not available: " + e));
+
+  // every saved store is in: a world known to be OOB (stored from an earlier run, or found this run) is cleaned of what
+  // earlier versions or the first lines guessed from text, once, keeping the player's own settings
+  Promise.allSettled(loading).then(() => { restored = true; settle(); });
 
   store.start();
 }

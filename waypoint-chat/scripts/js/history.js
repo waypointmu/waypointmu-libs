@@ -12,6 +12,7 @@ export function clock(ms) {
 export function createChat(cap = 1000) {
   let items = [];               // {t, c, f, x}: time, channel, from, text (no ANSI)
   const channels = new Map();   // name -> caption
+  const origins = new Map();    // name -> "o" (the game's OOB data made or confirmed it) or "t" (only plain text guessed it)
   const commands = new Map();   // name -> the command that speaks on it, when the game has said one
   const aliases = new Map();    // name -> an alias learned from what the player typed (a suggestion until the player accepts it)
   let chanDefault = "";
@@ -26,8 +27,9 @@ export function createChat(cap = 1000) {
   // After a reload the host still holds each message type's last body, which arrives again as new.
   let replay = new Map(), replayUntil = 0;
 
-  function channel(name, caption) {
+  function channel(name, caption, from = "t") {
     if (!name) return false;
+    if (from === "o") origins.set(name, "o"); else if (!origins.has(name)) origins.set(name, "t");
     const had = channels.get(name);
     if (had !== undefined && (!caption || had === caption)) return false;
     channels.set(name, caption || had || name);
@@ -107,7 +109,7 @@ export function createChat(cap = 1000) {
     /** False when the item is only the last saved message, repeated by the host after a reload. */
     add(item, watching) {
       if (item.t < replayUntil && replay.get(item.c) === item.x) { replay.delete(item.c); return false; }
-      channel(item.c);
+      channel(item.c, "", item.s === "t" ? "t" : "o");   // a line recognised from text (s "t") is only a guess; OOB lines carry no s
       items.push(item);
       if (items.length > cap) items = items.slice(-cap);
       if (!muted.has(item.c) && selected !== ALL && selected !== item.c && !watching) {
@@ -119,9 +121,30 @@ export function createChat(cap = 1000) {
     upgrade(item) {
       for (let i = items.length - 1; i >= 0 && i >= items.length - 40; i--) {
         const old = items[i];
-        if (old.s === "t" && (old.x === item.x || old.x.includes(item.x) || item.x.includes(old.x))) { items[i] = { ...item, t: old.t }; channel(item.c); return true; }
+        if (old.s === "t" && (old.x === item.x || old.x.includes(item.x) || item.x.includes(old.x))) { items[i] = { ...item, t: old.t }; channel(item.c, "", "o"); return true; }
       }
       return false;
+    },
+    /** Where the channel came from: "o" (OOB), "t" (text guess only) or "" (unknown). */
+    origin: (name) => origins.get(name) || "",
+    /**
+     * The game turned out to send chat OOB: throw away what plain-text guessing produced. `all` drops every line
+     * recognised from text; otherwise (a load migration) only text lines of the direct messages and of channels that
+     * nothing confirms. A channel is confirmed by OOB origin, by `confirm` (names the game just declared) or by a
+     * setting the player made (own command, mute, hidden). Returns the removed channel names.
+     */
+    purgeText({ all = false, confirm = [] } = {}) {
+      const sure = new Set(confirm);
+      const ok = (n) => n === "tell" || origins.get(n) === "o" || sure.has(n) || own.has(n) || muted.has(n) || hidden.has(n);
+      const gone = [...channels.keys()].filter((n) => !ok(n));
+      const dead = new Set(gone);
+      items = items.filter((it) => !(it.s === "t" && (all || it.c === "tell" || dead.has(it.c))) && !dead.has(it.c));
+      for (const n of gone) {
+        channels.delete(n); origins.delete(n); commands.delete(n); aliases.delete(n); unread.delete(n);
+        if (selected === n) selected = ALL;
+      }
+      for (const n of sure) if (channels.has(n)) origins.set(n, "o");
+      return gone;
     },
     /** The command that talks on the direct-message channel when nothing else says (the family's: "page", "tell <name>"). */
     setDm(command) { dm = String(command || ""); },
@@ -148,7 +171,7 @@ export function createChat(cap = 1000) {
       return out.reverse();
     },
     size: () => items.length,
-    save: () => ({ v: 1, items, channels: [...channels], commands: [...commands], own: [...own], muted: [...muted], hidden: [...hidden], aliases: [...aliases] }),
+    save: () => ({ v: 1, items, channels: [...channels], origins: [...origins], commands: [...commands], own: [...own], muted: [...muted], hidden: [...hidden], aliases: [...aliases] }),
     /** Puts saved history before what has arrived since the start. */
     restore(saved, now = 0, window = 1500) {
       if (!saved || saved.v !== 1) return;
@@ -163,6 +186,9 @@ export function createChat(cap = 1000) {
         return false;
       })).slice(-cap);
       for (const [n, c] of saved.channels || []) if (!channels.has(n)) channels.set(n, c);
+      for (const [n, o] of saved.origins || []) if ((o === "o" || o === "t") && !origins.has(n)) origins.set(n, o);
+      // data saved before origins were kept: a channel is OOB's when any of its lines did not come from text, else a guess
+      for (const n of channels.keys()) if (!origins.has(n)) origins.set(n, items.some((it) => it.c === n && it.s !== "t") ? "o" : "t");
       for (const [n, c] of saved.commands || []) if (!commands.has(n) && typeof c === "string" && c) commands.set(n, c);
       for (const [n, c] of saved.own || []) if (!own.has(n) && typeof c === "string" && c) own.set(n, c);
       for (const n of saved.muted || []) muted.add(n);

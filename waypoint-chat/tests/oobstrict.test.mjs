@@ -50,3 +50,23 @@ test("a family-less, OOB-unknown-yet state does not turn board lines into chat e
   const k = createKnowledge(table, null);
   assert.equal(k.classify("General.Announce (#1): 3 unread (1, 2, 3)", { family: "", known: new Set(), oob: false, now: 1 }), null);
 });
+
+// real lines from a PennMUSH-family, non-OOB world (M*U*S*H) with its own bulletin board
+const MUSH_BOARD = ["-------------- Unread Postings on the Global Bulletin Board ---------------",
+  "Announcements (#1): 21 unread (4, 5, 6, 7)", "M*U*S*H Showcase (#4): 42 unread (1, 2, 3)", "Non-M*U*S*H Ads/Recruiting (#7): 2 unread (3, 4)",
+  "Questions about clients (#10): 89 unread (1, 2, 3, 4, 5)"];
+
+test("M*U*S*H board lines and the dashed heading are board lines; real channel lines are not", () => {
+  for (const l of MUSH_BOARD) assert.equal(isBoardLine(l), true, l);
+  for (const l of ["<Public> Chili has connected.", '<Public> Bob says, "hello (#1): not a board"', "[Public] Bob: see (#1): 3 unread"]) assert.equal(isBoardLine(l), false, l);
+});
+
+test("M*U*S*H fixture: family unknown and mush never yield channels or pages from the board; real lines still classify", () => {
+  for (const family of ["", "mush"]) for (const mode of MODES) {
+    const k = createKnowledge(table, { v: 1, mode, mine: [{ id: "m1", kind: "channel", template: "{channel}: {text}" }] });
+    for (const l of MUSH_BOARD) assert.equal(k.classify(l, { family, now: 1 }), null, family + "|" + mode + "|" + l);
+  }
+  const k = createKnowledge(table, null);
+  assert.equal(k.classify("<Public> Chili has connected.", { family: "mush", now: 1 }).channel, "Public");
+  assert.equal(k.classify('<Public> Bob says, "hello (#1): not a board"', { family: "", now: 1 }).text, "hello (#1): not a board");
+});
