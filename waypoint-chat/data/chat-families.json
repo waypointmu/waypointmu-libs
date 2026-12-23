@@ -2,7 +2,8 @@
  "v": 1,
  "about": "Baked knowledge of how chat looks as plain text in worlds without OOB (GMCP) chat. Each family lists regexes with named groups (channel, sender, text, recipient, others, alias, title, event). kind: channel | page-in | page-out | page-note. known:true patterns are only tried for channels already known. {{NAME}} is a person's name. Add a family or a pattern here; no code change is needed.",
  "vars": {
-  "NAME": "[^\\s\",:()<>\\[\\]]+(?: [^\\s\",:()<>\\[\\]]+){0,2}?"
+  "NAME": "[^\\s\",:()<>\\[\\]]+(?: [^\\s\",:()<>\\[\\]]+){0,2}?",
+  "CH": "<(?<channel>[^<>]{1,40})>"
  },
  "families": {
   "mush": {
@@ -211,21 +212,30 @@
      "id": "penn-join",
      "kind": "channel",
      "re": "^<(?<channel>[^<>]{1,40})> (?<sender>{{NAME}}) has (?<event>joined|left) this channel\\.?$",
-     "note": "<Public> Bob has joined this channel.",
-     "event": true
+     "note": "<Chan> Name has joined|left this channel. channel_send(CB_PRESENCE|CB_POSE) | Penn extchat.c:1279,1300,1368,1406; Cobra extchat.c:1391,1417,1489,1531 (via format_channel_broadcast 3786: \"%s %s %s\" = <Chan> Name msg). Only for a channel already known.",
+     "event": true,
+     "known": true
+    },
+    {
+     "id": "penn-connect",
+     "kind": "channel",
+     "re": "^<(?<channel>[^<>]{1,40})> (?<sender>{{NAME}}) has (?<event>connected|disconnected)\\.$",
+     "note": "<Chan> Name has connected|disconnected. | Penn chat_player_announce extchat.c:3171 with bsd.c:5951,6148 (message is \"has connected.\"); Cobra bsd.c:3002,3117,3203 (\"%s has connected.\") through format_channel_broadcast. A combined line lists channels as <A | B> (Penn extchat.c:3240) and is not handled.",
+     "event": true,
+     "known": true
     },
     {
      "id": "penn-say",
      "kind": "channel",
      "re": "^<(?<channel>[^<>]{1,40})> (?:\\[(?<title>[^\\]]{1,40})\\] )?(?<sender>{{NAME}}) (?:says|asks|exclaims|say|ask|exclaim),? \"(?<text>.*)\"$",
-     "note": "<Public> [Wiz] Bob says, \"hi\""
+     "note": "<Chan> [Title ]Name says, \"msg\" | Penn channel_send CB_SPEECH extchat.c:3880-3893 (title then name, T(\" %s, \\\"%s\\\"\")); Cobra do_chat 1736 (\"%s %s%s%s%s says, \\\"%s\\\"\"). A title is plain text before the name, not bracketed; a custom CHATFORMAT/mogrifier can change the whole line."
     },
     {
      "id": "penn-pose",
      "kind": "channel",
      "re": "^<(?<channel>[^<>]{1,40})> (?:\\[(?<title>[^\\]]{1,40})\\] )?(?<sender>\\S+) (?<text>.+)$",
      "form": "pose",
-     "note": "<Public> Bob waves. (: pose; ; semipose)"
+     "note": "<Chan> [Title ]Name msg (pose, a space) or Name's msg (semipose, no space) | Penn extchat.c:3881-3887 CB_POSE/CB_SEMIPOSE; Cobra do_chat 1712. Not recognisable without a known channel when the form is a semipose; the sender then includes 's."
     },
     {
      "id": "emit-angle",
@@ -233,9 +243,100 @@
      "re": "^<(?<channel>[^<>]{1,40})> (?<text>.*)$",
      "form": "emit",
      "known": true,
-     "note": "@cemit output: <Public> The bell rings."
+     "note": "<Chan> text = @cemit (no speaker) | Penn extchat.c:3871 CB_EMIT; Cobra do_cemit 1821 (\"%s %s\" ChanObjName msg). With /noisy omitted (CB_QUIET) there is no <Chan> prefix and the line cannot be told. Only for a known channel."
+    },
+    {
+     "id": "penn-own-join",
+     "kind": "own-join",
+     "re": "^CHAT: You join channel {{CH}}\\.$",
+     "note": "Your own @channel/join | Penn extchat.c:1364; Cobra extchat.c:1485 (channel shown by ChanObjName, normally <Name>)"
+    },
+    {
+     "id": "penn-own-joined",
+     "kind": "own-join",
+     "re": "^CHAT: (?<sender>{{NAME}}) joins you to channel {{CH}}\\.$",
+     "note": "Someone joined you | Penn extchat.c:1272; Cobra extchat.c:1383"
+    },
+    {
+     "id": "penn-own-leave",
+     "kind": "own-leave",
+     "re": "^CHAT: You leave channel {{CH}}\\.$",
+     "note": "Your own @channel/leave | Penn extchat.c:1408; Cobra extchat.c:1532"
+    },
+    {
+     "id": "penn-own-removed",
+     "kind": "own-leave",
+     "re": "^CHAT: (?<sender>{{NAME}}) removes you from channel {{CH}}\\.$",
+     "note": "Someone removed you | Penn extchat.c:1303; Cobra extchat.c:1420"
+    },
+    {
+     "id": "penn-own-wiped",
+     "kind": "own-leave",
+     "re": "^CHAT: (?<sender>{{NAME}}) has removed all users from <(?<channel>[^<>]{1,40})>\\.$",
+     "note": "The channel was wiped | Penn extchat.c:2571; Cobra extchat.c:2617"
+    },
+    {
+     "id": "penn-n-already",
+     "kind": "chan-note",
+     "re": "^(?:CHAT: )?(?:You are already on channel <(?<channel>[^<>]{1,40})>|{{NAME}} is already on channel <[^<>]{1,40}>)\\.?$",
+     "note": "You are already on the channel | Penn extchat.c:1331 (CHAT: ... period), Cobra 1450 (no period)"
+    },
+    {
+     "id": "penn-n-noton",
+     "kind": "chan-note",
+     "re": "^(?:CHAT: )?You are not on channel <(?<channel>[^<>]{1,40})>\\.?$",
+     "note": "Not on the channel | Penn extchat.c:1391,1975; Cobra 1514,2124"
+    },
+    {
+     "id": "penn-n-hear",
+     "kind": "chan-note",
+     "re": "^You will (?:no longer |now )hear (?:connection )?messages on channel <(?<channel>[^<>]{1,40})>\\.$",
+     "note": "@channel/gag|ungag|mute|unmute | Penn extchat.c:2008-2040 area (CU_QUIET, CU_GAG); Cobra 2136-2185"
+    },
+    {
+     "id": "penn-n-hide",
+     "kind": "chan-note",
+     "re": "^You (?:no longer appear|now appear) on channel <(?<channel>[^<>]{1,40})>'s who list\\.$",
+     "note": "@channel/hide|unhide | Penn extchat.c:2016-2030; Cobra 2161,2168"
+    },
+    {
+     "id": "penn-n-nohide",
+     "kind": "chan-note",
+     "re": "^You are not permitted to hide on channel <(?<channel>[^<>]{1,40})>\\.$",
+     "note": "Hide refused | Penn extchat.c:2010 area; Cobra 2154"
+    },
+    {
+     "id": "penn-n-combine",
+     "kind": "chan-note",
+     "re": "^Connect messages on channel <(?<channel>[^<>]{1,40})> will (?:now be combined with others|no longer be combined with others)\\.$",
+     "note": "@channel/combine | Penn extchat.c:2042-2060"
+    },
+    {
+     "id": "penn-n-title",
+     "kind": "chan-note",
+     "re": "^Title (?:set|cleared) for (?:\\(NoTitles\\) )?channel <(?<channel>[^<>]{1,40})>\\.$",
+     "note": "@channel/title | Penn extchat.c:2102,2126; Cobra 2239"
+    },
+    {
+     "id": "penn-n-refused",
+     "kind": "chan-note",
+     "re": "^(?:CHAT: You can't do that with channel|Sorry, wrong type of thing for channel|Sorry, you're not allowed to speak on channel|Sorry, you're not allowed to @cemit on channel|Sorry, you're not the right type to be on channel) <(?<channel>[^<>]{1,40})>\\.$",
+     "note": "Permission refused on a channel | Penn extchat.c:1212,1242; Cobra 1317,1667,1792,1660"
+    },
+    {
+     "id": "penn-n-echo",
+     "kind": "chan-note",
+     "re": "^(?:To|Cemit to) channel (?<channel>[^:<>]{1,40}): (?<text>.*)$",
+     "note": "The speaker's own echo when not on the channel | Penn extchat.c:3974; Cobra 1723,1737,1826"
+    },
+    {
+     "id": "penn-n-error",
+     "kind": "chan-note",
+     "re": "^(?:CHAT: )?(?:I don't recogni[sz]e that channel|I don't know which channel you mean|No such channel|You must be on that channel to speak on it|You must stop gagging that channel to speak on it|What do you want to say to that channel\\?|Guests (?:are not allowed to (?:join|leave)|may not leave) channels|You are not on any channels)\\.?$",
+     "note": "Errors with no channel named | Penn extchat.c:1337,1344,1512,1553,1556,1562,1247,1384,1935; Cobra equivalents"
     }
-   ]
+   ],
+   "about": "PennMUSH and CobraMUSH channel text, derived from the servers' own format strings (the note on each pattern names the source file:line). kinds: channel (speech, pose, emit, join/leave/connect events), own-join and own-leave (your own membership changes), chan-note (small system notes and errors shown on the channel)."
   },
   "mud": {
    "label": "MUD families: tell, say and the usual channel verbs",

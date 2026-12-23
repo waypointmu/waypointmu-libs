@@ -67,7 +67,8 @@ test("M*U*S*H fixture: family unknown and mush never yield channels or pages fro
     for (const l of MUSH_BOARD) assert.equal(k.classify(l, { family, now: 1 }), null, family + "|" + mode + "|" + l);
   }
   const k = createKnowledge(table, null);
-  assert.equal(k.classify("<Public> Chili has connected.", { family: "penn", now: 1 }).channel, "Public");
+  assert.equal(k.classify("<Public> Chili has connected.", { family: "penn", known: new Set(["Public"]), now: 1 }).event, "connected");
+  assert.equal(k.classify("<Public> Chili has connected.", { family: "penn", now: 1 }), null);   // an event never makes a channel
   assert.equal(k.classify('<Public> Bob says, "hello (#1): not a board"', { family: "", now: 1 }).text, "hello (#1): not a board");
 });
 

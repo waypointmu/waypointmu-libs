@@ -164,7 +164,10 @@ export function createKnowledge(table, saved) {
       const g = m.groups || {};
       // a world whose channel list was learned (probed) is just as strict about channels; its pages still come from text
       if (strict && !oob && !force && p.kind === "channel" && !knownLc.has(String(g.channel || "").trim().toLowerCase())) continue;
-      if (p.known && !knownLc.has(String(g.channel || "").trim().toLowerCase())) continue;
+      if (p.known && !knownLc.has(String(g.channel || "").trim().toLowerCase())) {
+        if (p.event) return null;   // a join, leave or connect line of a channel not known is nothing: it must not fall through to a pose that would make the channel
+        continue;
+      }
       const out = { kind: p.kind, by: p.id, source: p.source, line: text };
       for (const k of ENTITY_KEYS) if (g[k] !== undefined && g[k] !== "") out[k] = String(g[k]).trim();
       if (p.form) out.form = p.form;

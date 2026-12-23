@@ -44,6 +44,7 @@ export function row(chat, tab, it, showAll = false) {
   const [before, who, after] = parts(it);
   const out = { time: clock(it.t), before, who, text: after };
   if (it.un) out.unparsed = true;
+  if (it.sy) out.system = true;   // a small system note of the game (a join, a refusal), not speech
   if (it.r) {
     // the colours are of the message text; with no speaker split off, the whole text carries them
     const from = who ? before.length + (it.x.indexOf(it.f) >= 0 ? it.f.length : 0) : 0;

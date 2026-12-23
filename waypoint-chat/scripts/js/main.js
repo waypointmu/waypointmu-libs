@@ -386,7 +386,7 @@ export function start(api) {
     find("pat").on("submit", (e) => {
       const t = field(e);
       const say = (note) => { if (note) problems.set("tell", note); else problems.delete("tell"); };
-      const ctxl = () => ({ family: textFamily, known: knownChannels(), oob: oobChat, strict: probed.size > 0 });
+      const ctxl = () => ({ family: textFamily, known: textKnown(), oob: oobChat, strict: probed.size > 0 });
       const m = /^(channel|chan|in|out|note)\s+(.+)$/s.exec(t), n = /^(remove|on|off|up|down)\s+(\d+)$/.exec(t);
       let note = "", clear = true;
       if (m) {
@@ -431,6 +431,8 @@ export function start(api) {
   }
 
   let chipsRepaint = () => {};
+  // the channels text may attach to: a world with a learned channel list (not OOB) takes only that list
+  const textKnown = () => (probed.size && !oobChat ? new Set(probed) : knownChannels());
   const knownChannels = () => new Set(chat.channels().flatMap((ch) => [ch.name, ch.caption]));
 
   // The page channel sends with the family's command to the To: names (the selected thread's people when none are set).
@@ -577,6 +579,27 @@ export function start(api) {
     return true;
   }
 
+  // The game's own words about your channels (you joined, you left, a refusal): the channel list follows them, and a small note
+  // appears on the channel. The line stays in the main text too. Never makes a channel that is not known.
+  function ownNote(got, now) {
+    const lc = (x) => String(x || "").trim().toLowerCase();
+    const find = (n) => (n ? [...textKnown(), ...knownChannels()].find((k) => lc(k) === lc(n)) || "" : "");
+    let name = find(got.channel);
+    if (got.kind === "own-join" && got.channel) {
+      name = name || got.channel.trim();
+      chat.channel(name, "", "o");
+      if (probed.size) { probed.add(name); saveOpts(); }
+      scheduleAuto(1000);   // the channel list is read again, silently and rate limited
+    } else if (got.kind === "own-leave" && name) {
+      probed.delete(name); strip.forget([name]); saveOpts(); saveStrip();   // no longer a channel to attach to; its history stays
+      scheduleAuto(1000);
+    }
+    const c = name || (got.channel ? "" : chat.selected);
+    if (!c || c === ALL || c === DM || !chat.channels().some((x) => x.name === c)) { paintTabs(); fill(); return; }
+    chat.add({ t: now, c, f: "", x: got.line, un: true, sy: true, s: "t" }, pops.has(c));
+    live = true; render(); save();
+  }
+
   function onTextLine() {
     const raw = String(cairn.line.text());
     const now = Date.now();
@@ -596,13 +619,14 @@ export function start(api) {
     if (/ has (?:joined|left) this channel\.?\s*$/.test(parseColours(raw).plain)) scheduleAuto(1500);   // the channel list may have changed
     if (isBoardLine(raw)) return;   // the CNET bulletin board is game output, never chat
     if (learnFromList(parseColours(raw).plain)) return;
-    let got = know.classify(raw, { family: textFamily, known: knownChannels(), oob: oobChat, strict: probed.size > 0, now });
+    let got = know.classify(raw, { family: textFamily, known: textKnown(), oob: oobChat, strict: probed.size > 0, now });
     if (!got && know.wants(oobChat) && !isGameNotice(raw)) {
       // a channel whose decoration was learned from its OOB lines is recognised by it, whatever the table says
       const seen = decor.match(raw);
       if (seen && ((!oobChat && !probed.size) || knownChannels().has(seen.channel))) { const text0 = parseColours(raw).plain.replace(/[\r\n]+$/, ""); got = { kind: "channel", channel: seen.channel, sender: (/^(\S+)/.exec(seen.rest) || [])[1] || "", text: seen.rest, line: text0, by: "learned", source: "learned" }; }
     }
     if (!got) return;
+    if (got.kind === "own-join" || got.kind === "own-leave" || got.kind === "chan-note") { ownNote(got, now); return; }
     const text = got.line;
     // OOB data is exact and wins: a line that is also delivered as OOB (before or after) is kept once
     if (dedupe.double("text", got.text || text, now) || dedupe.double("text", text, now)) {

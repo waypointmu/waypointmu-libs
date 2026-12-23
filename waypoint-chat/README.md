@@ -115,12 +115,38 @@ thread, to start a group); a person's thread is fixed to them. Say on lists real
 
 The game's own announcements (`GAME: ... has connected`, shutdown and reboot notices) are never channel chat or pages: they stay in the main output. On CobraMUSH-family worlds a plain `Word: text` line is not a channel line (channels are `<Channel> ...` or `[Channel] ...`); the colon form is kept only for the mud family.
 
-### Channel text styles, and learning the channel list
+### Channel text styles, OOB worlds, and learning the channel list
 
-Channel text is read per codebase: PennMUSH and CobraMUSH use only `<Channel> ...`; TinyMUSH, TinyMUX and RhostMUSH the `[Channel] ...` forms; an unknown MUSH
-type reads the angle form plus bracketed `says` lines. A world that sends chat OOB (Comm.Channel) never gets channels from text, and what text guessed
-before the first OOB message is dropped. A world without OOB chat asks the game for its channel list on connect (within the Asking-the-game consent; Ask
-me first by default) and again after a join or leave; that list, kept per world, is then the only set of channels text may attach to.
+Where a game sends its chat OOB (GMCP `Comm.Channel.*`), that data is exact and is all chat uses: no text matching of any kind decides channels,
+speakers or pages there, and the player's own text patterns are off too. A world is OOB once any Comm.Channel data is seen (remembered per world,
+so the next connect starts that way), and a CobraMUSH world is OOB by its game type from the moment of connect, for the whole session: it never
+falls back to text, and it is not asked for a channel list. When a world turns out to be OOB, what text guessed before (channels, lines, page
+threads, tabs, learned decorations) is dropped.
+
+Without OOB chat, channel text is read per codebase. PennMUSH uses only `<Channel> ...`; TinyMUSH, TinyMUX and RhostMUSH the `[Channel] ...` forms;
+an unknown MUSH type reads the angle form plus bracketed `says` lines. Plain game output such as the bulletin board (`Name (#4): 42 unread (...)`)
+is never chat. A PennMUSH world is asked for its channel list silently on connect (read-only, one line, rate limited; the other families ask
+first by default; Chat settings, "Asking the game", changes it) and again after the player's own join or leave. The learned list, kept per world,
+is then the only set of channels text may attach to. Pages still come from text, since text is the only source of them in such a world.
+
+PennMUSH channel text, from the server source (`src/extchat.c`; CobraMUSH differences noted, patterns in `data/chat-families.json`, family `penn`):
+
+| What | Text | Source |
+|---|---|---|
+| speech | `<Chan> [Title ]Name says, "msg"` | channel_send 3880-3893 |
+| pose / semipose | `<Chan> [Title ]Name msg` / `Name'smsg` | 3881-3887 |
+| @cemit | `<Chan> msg` (no prefix with /silent) | 3871 |
+| others join / leave | `<Chan> Name has joined|left this channel.` | 1279, 1300, 1368, 1406 |
+| connect / disconnect | `<Chan> Name has connected|disconnected.` (combined: `<A | B> ...`, not handled) | 3171, bsd.c 5951, 6148 |
+| you join / leave | `CHAT: You join|leave channel <Chan>.` | 1364, 1408 (CobraMUSH 1485, 1532) |
+| joined / removed by someone | `CHAT: Name joins you to channel <Chan>.` / `removes you from` | 1272, 1303 |
+| gag, mute, hide, combine, title | `You will no longer hear messages on channel <Chan>.` and kin | 2000-2126 |
+| refusals | `CHAT: I don't recognize that channel.` and kin | 1337, 1344, 1512-1562 |
+| not a member speaking | `To channel Chan: ...` / `Cemit to channel Chan: ...` | 3974 (CobraMUSH 1723, 1826) |
+
+Your own join, leave and confirmations show as small notes on the channel (and stay in the main text); joins and leaves of others, and connects,
+are events on channels already known and never make a channel. Not handled: a custom `@chatformat` or mogrifier (it changes the whole line),
+combined connect lines, `Name'smsg` semipose told from a pose, and a speaker whose title has several words.
 
 ### How to talk on channels, and asking the game (0.2.12)
 

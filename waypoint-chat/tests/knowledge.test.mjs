@@ -50,7 +50,7 @@ for (const [name, family, corpus] of [["PennMUSH/CobraMUSH", "penn", MUSH.filter
   test("the " + name + " family classifies its sample lines", () => {
     const k = kn();
     for (const [line, kind, want] of corpus) {
-      const got = at(k, line, { family });
+      const got = at(k, line, { family, known: new Set(["Public"]) });   // penn join/leave events are only for a known channel
       assert.ok(got, "no match: " + line);
       assert.equal(got.kind, kind, line);
       for (const [key, v] of Object.entries(want)) assert.equal(got[key], v, line + " -> " + key);
