@@ -38,8 +38,10 @@ export function start(api) {
     else if (what.contributed) watcher.click(what.contributed.section, what.contributed.item, send);
   }
 
-  // There is no call yet that opens a package's settings page from a script: say where they are.
+  // The Settings entry opens the Package Manager on this package's Settings (cairn.pkg.settings.open); a client
+  // without it (an older one) is told where they are instead.
   function showSettingsHelp() {
+    try { if (cairn.pkg && cairn.pkg.settings.open()) return; } catch (e) { /* an older client: say where */ }
     const line = "Quick Actions Bar settings: Package Manager, Quick Actions Bar, Settings (or /package settings waypointmu/waypoint-quickbar).";
     try { if (typeof wpmu !== "undefined" && wpmu.echo) { wpmu.echo(line); return; } } catch (e) { /* no echo */ }
     api.log("info", line);
