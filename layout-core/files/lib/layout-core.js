@@ -1113,26 +1113,150 @@ function cairnHost(cairn) {
     host.world = { gplus: () => cairn.worlds.gplus() };
   return host;
 }
+// src/widgets.ts
+var WIDGET_KINDS = ["log", "text", "bars", "list", "buttons"];
+
+class WidgetSpecError extends Error {
+  code = "BAD_OPTION";
+}
+var SAFE = /^[A-Za-z0-9_-]+$/;
+function safeId(id2) {
+  return String(id2).replace(/[^A-Za-z0-9_-]/g, "_");
+}
+var layoutId = (id2) => "cw-" + safeId(id2);
+var dataName = (id2) => "CW_" + safeId(id2);
+var windowId = (id2) => "widget." + safeId(id2);
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+}
+function role(kind, s) {
+  const r = s.role === undefined || s.role === "" ? kind : String(s.role);
+  if (!/^[a-z][a-z0-9-]*$/.test(r))
+    throw new WidgetSpecError(`role "${r}" is not a style role name (lower-case letters, digits, -)`);
+  return r;
+}
+function checkColour(c) {
+  if (c !== undefined && c !== "" && !/^[a-z][a-z0-9 -]*$/.test(c)) {
+    throw new WidgetSpecError(`colour "${c}" must be the name of a style role such as "mana" or "danger", not a colour value`);
+  }
+}
+function widgetXml(kind, s) {
+  if (!WIDGET_KINDS.includes(kind))
+    throw new WidgetSpecError(`unknown widget kind ${kind}`);
+  const lid = layoutId(s.id);
+  const dn = dataName(s.id);
+  const title = s.title === undefined || s.title === "" ? s.id : s.title;
+  const r = role(kind, s);
+  const lines = [];
+  const open = (extra) => `    <vbox id="body" weight="1" gap="6px" style="widget ${r}${extra}" label="${esc(title)}">`;
+  switch (kind) {
+    case "log":
+      lines.push(open(""), `      <log id="lines" weight="1" style="messages" label="${esc(title)}" rows="{@${dn}:rows}"/>`, "    </vbox>");
+      break;
+    case "text":
+      lines.push(open(""), `      <label id="text" weight="1" label="${esc(title)}" text="{@${dn}:text}"/>`, "    </vbox>");
+      break;
+    case "bars": {
+      lines.push(open(""), '      <vbox id="bars" gap="4px" style="meters">');
+      const seen = new Set;
+      for (const b of s.bars ?? []) {
+        if (typeof b.id !== "string" || !SAFE.test(b.id))
+          throw new WidgetSpecError(`bar id "${b.id}" must be letters, digits, _ or -`);
+        if (seen.has(b.id))
+          throw new WidgetSpecError(`bar id "${b.id}" is used twice`);
+        seen.add(b.id);
+        checkColour(b.colour);
+        const style = b.colour ? ` style="${esc(b.colour)}"` : "";
+        lines.push(`        <gauge id="bar-${b.id}" text="${esc(b.label ?? b.id)}"${style} value="{@${dn}:bars.${b.id}.value}" max="{@${dn}:bars.${b.id}.max}"/>`);
+      }
+      lines.push("      </vbox>", "    </vbox>");
+      break;
+    }
+    case "list": {
+      lines.push(open(""));
+      const cols = s.columns ?? [];
+      if (cols.length === 0) {
+        lines.push(`      <list id="rows" weight="1" style="members" label="${esc(title)}" rows="{@${dn}:rows}"/>`);
+      } else {
+        lines.push(`      <table id="rows" weight="1" style="members" label="${esc(title)}" rows="{@${dn}:rows}" selectable="true">`);
+        for (const c of cols) {
+          if (typeof c.key !== "string" || !SAFE.test(c.key))
+            throw new WidgetSpecError(`column key "${c.key}" must be letters, digits, _ or -`);
+          lines.push(`        <column key="${c.key}" title="${esc(c.title ?? c.key)}"/>`);
+        }
+        lines.push("      </table>");
+      }
+      lines.push("    </vbox>");
+      break;
+    }
+    case "buttons": {
+      lines.push(open(""));
+      const box = s.dock === "top" || s.dock === "bottom" || s.dock === "float" || s.dock === undefined || s.dock === "" ? "hbox" : "vbox";
+      lines.push(`      <${box} id="items" gap="4px" style="actions">`);
+      (s.items ?? []).forEach((it, i) => {
+        if (typeof it.label !== "string" || it.label === "")
+          throw new WidgetSpecError(`button ${i + 1} needs a label`);
+        const tip = it.tip ? ` tip="${esc(it.tip)}"` : "";
+        lines.push(`        <button id="item-${i + 1}" text="${esc(it.label)}"${tip}/>`);
+      });
+      lines.push(`      </${box}>`, "    </vbox>");
+      break;
+    }
+  }
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<layout xmlns="http://waypointmu.net/gmcp-plus/1" format="1" id="${lid}" version="1.0.0">
+  <screen id="${lid}" title="${esc(title)}">
+${lines.join(`
+`)}
+  </screen>
+</layout>
+`;
+}
+function widgetDoc(kind, s) {
+  switch (kind) {
+    case "log":
+    case "list":
+      return { rows: [] };
+    case "text":
+      return { text: s.text ?? "" };
+    case "bars": {
+      const bars = {};
+      for (const b of s.bars ?? [])
+        bars[b.id] = { value: 0, max: b.max ?? 100 };
+      return { bars };
+    }
+    default:
+      return {};
+  }
+}
 
 // src/index.ts
 var version = "0.1.0";
 export {
+  windowId,
+  widgetXml,
+  widgetDoc,
   version,
   supportsFor,
   stripAnsi,
   shouldYield,
+  safeId,
   resetSession,
   reduceMsdp,
   reduce,
   onYieldChange,
+  layoutId,
   direction,
   detectGmcp,
   defaultYielder,
+  dataName,
   createYielder,
   createStore,
   createModel,
   cairnHost,
   ansiRuns,
+  WidgetSpecError,
+  WIDGET_KINDS,
   ROLES,
   PROFILES,
   MESSAGES

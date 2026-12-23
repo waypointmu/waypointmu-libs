@@ -141,6 +141,23 @@ assigned or `views` contains that role, and the player has not set "use my layou
 host without `wpmu.world.gplus` it is always false. It re-reads on the event `gplus.changed`.
 The override is per package and world, because a library has the storage of the package that uses it.
 
+## Widget templates (0.1.5)
+
+The layout XML behind `cairn.widget.log/text/bars/list/buttons` (cairn-js and cairn-lua), so no caller writes XML by
+hand. Pure functions, no host and no window; the same parts the packages use (style roles, bindings, accessible
+labels), theme tokens only (a bar's `colour` is the name of a style role such as `mana`, never a colour value).
+
+```ts
+import { widgetXml, widgetDoc, layoutId, dataName, windowId } from "layout-core";
+widgetXml("bars", { id: "my-vitals", title: "Vitals", dock: "left", bars: [{ id: "hp", label: "HP" }] }); // layout XML
+widgetDoc("bars", spec);   // the data document its `{@CW_my-vitals:...}` bindings read (publish it as `dataName(id)`)
+```
+
+Kinds: `log`, `text`, `bars`, `list`, `buttons` (`WIDGET_KINDS`). Bad ids, roles, colours, columns and buttons throw
+`WidgetSpecError` (`code: "BAD_OPTION"`). The cairn libraries cannot import layout-core (cairn is below it), so each
+carries a transcription of these functions, tested byte for byte against `tests/golden/widget-templates.json`
+(regenerate with `UPDATE=1 node --test tests/widgets.test.ts`). Nothing that packages import changed.
+
 ## How the store listens
 
 - `wpmu.gmcp.on` for `Room`, `Char`, `Comm`, `Group`, `Party` (in Title, lower and UPPER case, since
