@@ -111,6 +111,10 @@ separators), HTML/Pueblo/MXP markup (decoded, never passed on as markup) and mIR
 main text. The All view hides the decoration (the badge says the channel). Pages: To appears only on All pages (or after "+" on a person's
 thread, to start a group); a person's thread is fixed to them. Say on lists real channels only; "Page someone…" switches to Pages.
 
+### Server notices (0.2.13)
+
+The game's own announcements (`GAME: ... has connected`, shutdown and reboot notices) are never channel chat or pages: they stay in the main output. On CobraMUSH-family worlds a plain `Word: text` line is not a channel line (channels are `<Channel> ...` or `[Channel] ...`); the colon form is kept only for the mud family.
+
 ### How to talk on channels, and asking the game (0.2.12)
 
 Enter always sends. A channel's talk command is, in order: what the player set, what the game's OOB list says, an alias learned from a
