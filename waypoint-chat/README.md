@@ -132,7 +132,7 @@ is then the only set of channels text may attach to. Pages still come from text,
 CobraMUSH worlds are asked for their complete channel list over GMCP once the session is ready (`Comm.Channel.List`, answered like the one sent on connect:
 name, caption and command per channel; allowed by the server after login). This needs the client's `cairn.gmcp.send`; where the host does not offer it
 nothing is sent and a warning is logged (it never falls back to a text command). `Comm.Channel.Format` is left alone, because chat reads
-`Comm.Channel.Text` as lines. Chat settings has "Channel lines only in Chat, not in the main text (CobraMUSH)", off by default: on, it sends
+`Comm.Channel.Text` as lines. Chat settings has "Channel lines only in Chat, not in the main text (CobraMUSH)" (shown only on a client whose cairn can send GMCP; the package asks for no GMCP permission until then), off by default: on, it sends
 `Comm.Channel.Redirect true` (the server then sends channel lines only as chat messages for that connection; the setting ends with the connection),
 and turning it off sends `false`.
 

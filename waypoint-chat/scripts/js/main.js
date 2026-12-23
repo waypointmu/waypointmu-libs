@@ -817,7 +817,7 @@ export function start(api) {
         ...(f.listCommand ? [{ id: "list", kind: "button", label: "Run " + f.listCommand + " to learn the aliases" }] : []),
         { id: "s4", kind: "section", label: "Asking the game" },
         { id: "ask", kind: "choice", label: "Let chat ask the game for channel information", value: probe.policy(), options: [{ value: "ask", label: "Ask me first" }, { value: "always", label: "Always" }, { value: "never", label: "Never" }], hint: "Read-only commands only; the answers are kept out of the main text. " + probe.note() },
-        { id: "redirect", kind: "choice", label: "Channel lines only in Chat, not in the main text (CobraMUSH)", value: redirect ? "on" : "off", options: [{ value: "off", label: "Off: lines also stay in the main text" }, { value: "on", label: "On: only Chat shows them" }], hint: "Asks the game to send channel lines only as chat messages for this connection. It ends with the connection; turning it off here sends the reverse." },
+        ...(typeof cairn.gmcp.send === "function" ? [{ id: "redirect", kind: "choice", label: "Channel lines only in Chat, not in the main text (CobraMUSH)", value: redirect ? "on" : "off", options: [{ value: "off", label: "Off: lines also stay in the main text" }, { value: "on", label: "On: only Chat shows them" }], hint: "Asks the game to send channel lines only as chat messages for this connection. It ends with the connection; turning it off here sends the reverse." }] : []),
         { id: "pch", kind: "button", label: "Refresh channels (joined and visible)" },
         { id: "pwho", kind: "button", label: "Refresh player names (for page suggestions)" },
         { id: "s2", kind: "section", label: "Recognising chat in text" },

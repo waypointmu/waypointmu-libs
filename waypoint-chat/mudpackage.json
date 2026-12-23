@@ -2,7 +2,7 @@
   "format": 1,
   "id": "waypointmu/waypoint-chat",
   "kind": "world",
-  "version": "0.2.13",
+  "version": "0.2.14",
   "title": "Waypoint Chat",
   "description": "The game's channels in one window: a tab for each, unread counts, mute, pop-out windows and history, from GMCP Comm.Channel.",
   "scope": "world",
@@ -43,14 +43,6 @@
     {
       "name": "lines",
       "reason": "To keep a channel you chose to hide out of the main text"
-    },
-    {
-      "name": "gmcp:Comm.Channel.List",
-      "reason": "To ask a CobraMUSH game for the complete list of your channels"
-    },
-    {
-      "name": "gmcp:Comm.Channel.Redirect",
-      "reason": "Only if you turn on \"Channel lines only in Chat\": to ask the game to send channel lines as chat messages only"
     },
     {
       "name": "send",
