@@ -8,7 +8,7 @@ import { createKnowledge, isBoardLine } from "../scripts/js/knowledge.js";
 const table = JSON.parse(fs.readFileSync(new URL("../data/chat-families.json", import.meta.url), "utf8"));
 const BOARD = ["General.Announce (#1): 3 unread (1, 2, 3)", "Space.Announce (#8): 1 unread (1)", "Unread Postings on the Global Bulletin Board",
   "\x1b[1mGeneral.Announce (#1): 3 unread (1, 2, 3)\x1b[0m", "21:05 Space.Announce (#8): 1 unread (1)"];
-const FAMILIES = ["", "mush", "mux", "rhost", "mud"];
+const FAMILIES = ["", "penn", "mush", "mux", "rhost", "mud"];
 const MODES = ["auto", "standard", "both", "mine", "off"];
 
 test("isBoardLine: the board shape and heading, not real chat", () => {
@@ -27,7 +27,7 @@ test("the mud-paren rule runs only for a positive mud family", () => {
   const line = "Bob (Gossip): hello there";
   const k = () => createKnowledge(table, null);
   assert.equal(k().classify(line, { family: "mud", now: 1 }).channel, "Gossip");
-  for (const family of ["", "mush", "mux", "rhost"]) assert.equal(k().classify(line, { family, now: 1 }), null, family);
+  for (const family of ["", "penn", "mush", "mux", "rhost"]) assert.equal(k().classify(line, { family, now: 1 }), null, family);
 });
 
 test("unknown family still reads the common MUSH channel forms", () => {
@@ -62,11 +62,24 @@ test("M*U*S*H board lines and the dashed heading are board lines; real channel l
 });
 
 test("M*U*S*H fixture: family unknown and mush never yield channels or pages from the board; real lines still classify", () => {
-  for (const family of ["", "mush"]) for (const mode of MODES) {
+  for (const family of ["", "penn", "mush"]) for (const mode of MODES) {
     const k = createKnowledge(table, { v: 1, mode, mine: [{ id: "m1", kind: "channel", template: "{channel}: {text}" }] });
     for (const l of MUSH_BOARD) assert.equal(k.classify(l, { family, now: 1 }), null, family + "|" + mode + "|" + l);
   }
   const k = createKnowledge(table, null);
-  assert.equal(k.classify("<Public> Chili has connected.", { family: "mush", now: 1 }).channel, "Public");
+  assert.equal(k.classify("<Public> Chili has connected.", { family: "penn", now: 1 }).channel, "Public");
   assert.equal(k.classify('<Public> Bob says, "hello (#1): not a board"', { family: "", now: 1 }).text, "hello (#1): not a board");
+});
+
+test("channel text styles are per codebase: Penn/Cobra angle only, Tiny/Mux/Rhost bracket, unknown angle + full-says brackets", () => {
+  const ang = '<Public> Bob says, "hi"', brk = '[Public] Bob says, "hi"', k = () => createKnowledge(table, null);
+  for (const f of ["penn"]) { assert.equal(k().classify(ang, { family: f, now: 1 }).channel, "Public"); assert.equal(k().classify(brk, { family: f, now: 1 }), null); }
+  for (const f of ["mush", "mux", "rhost"]) { assert.equal(k().classify(brk, { family: f, now: 1 }).channel, "Public"); assert.equal(k().classify(ang, { family: f, now: 1 }), null); }
+  assert.equal(k().classify(ang, { family: "", now: 1 }).channel, "Public");
+  assert.equal(k().classify(brk, { family: "", now: 1 }).channel, "Public");
+  // unknown: no bare bracket emits or poses
+  assert.equal(k().classify("[Public] Bob waves.", { family: "", known: new Set(["Public"]), now: 1 }), null);
+  assert.equal(k().classify("[Public] Bob waves.", { family: "mush", known: new Set(["Public"]), now: 1 }).form, "pose");
+  // pages work in every MUSH family
+  for (const f of ["", "penn", "mush", "mux", "rhost"]) assert.equal(k().classify("Bob pages: hi", { family: f, now: 1 }).kind, "page-in", f);
 });

@@ -6,7 +6,7 @@ import { MODES, checkRegex, compileTemplate, createKnowledge, plain } from "../s
 
 const table = JSON.parse(fs.readFileSync(new URL("../data/chat-families.json", import.meta.url), "utf8"));
 const kn = (saved) => createKnowledge(table, saved);
-const at = (k, line, ctx = {}) => k.classify(line, { family: "mush", now: 0, ...ctx });
+const at = (k, line, ctx = {}) => k.classify(line, { family: "penn", now: 0, ...ctx });
 
 // Real-looking sample lines per family: [line, kind, expected parts]
 const MUSH = [
@@ -46,7 +46,7 @@ const MUD = [
   ["Bob (Newbie): hi", "channel", { channel: "Newbie", sender: "Bob", text: "hi" }],
 ];
 
-for (const [name, family, corpus] of [["MUSH", "mush", MUSH], ["MUD", "mud", MUD]]) {
+for (const [name, family, corpus] of [["PennMUSH/CobraMUSH", "penn", MUSH.filter((r) => !r[0].startsWith("["))], ["TinyMUSH", "mush", MUSH.filter((r) => r[0].startsWith("[") || !/^<|Public/.test(r[0]) && !/^<(?:Public|Code)/.test(r[0]))], ["MUD", "mud", MUD]]) {
   test("the " + name + " family classifies its sample lines", () => {
     const k = kn();
     for (const [line, kind, want] of corpus) {
@@ -69,10 +69,11 @@ test("ANSI colour, %x codes, a timestamp and trailing blanks are looked through"
 
 test("generic forms are tried only for channels that are known", () => {
   const k = kn();
-  const a = at(k, "[Trade] The bell rings.", { known: new Set() });
+  const a = at(k, "[Trade] The bell rings.", { known: new Set(), family: "mush" });
   assert.notEqual(a && a.form, "emit");
-  const b = at(k, "[Trade] The bell rings.", { known: new Set(["trade"]) });
+  const b = at(k, "[Trade] The bell rings.", { known: new Set(["trade"]), family: "mush" });
   assert.ok(b && b.channel === "Trade");
+  assert.equal(at(k, "<Trade> The bell rings.", { known: new Set(["trade"]) }).channel, "Trade");   // Penn/Cobra: the angle emit
   // "Word: text" is not a channel form on CobraMUSH-family servers (channels are <Chan> or [Chan]);
   // the mud family still has it, and only for known channels
   assert.equal(at(k, "Trade: sold out", { known: new Set(["Trade"]), family: "mush" }), null);
@@ -151,7 +152,7 @@ test("regex safety: length, back references, nested repeats, no text part, bad s
 
 test("the test box says what a line is, which pattern matched and what was tried", () => {
   const k = kn();
-  const e = k.explain('<Public> Bob says, "hi"', { family: "mush" });
+  const e = k.explain('<Public> Bob says, "hi"', { family: "penn" });
   assert.equal(e.result.kind, "channel"); assert.equal(e.result.by, "penn-say");
   assert.ok(e.tried.length >= 2 && e.tried.at(-1).hit);
   assert.equal(k.explain("nothing to see", { family: "mush" }).result, null);

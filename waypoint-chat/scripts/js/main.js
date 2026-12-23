@@ -36,7 +36,7 @@ export function start(api) {
   let howValue = "", talkOverride = "", pageOverride = "";
   let decor = createDecor(null), colourMode = "keep", addMode = false;
   let sayOn = "", sayOpen = false, toList = [], toSug = [], toBad = new Set(), lastSent = [], thThread = ALL, pickerKind = "channels", matchOpen = false;
-  let family = "", oobChat = false;                 // the game's family ("mush", "mud" or ""), and whether the game sends chat as OOB
+  let family = "", textFamily = "", oobChat = false;                 // the game's family ("mush", "mud" or ""), and whether the game sends chat as OOB
   let table = { families: {} };
   try { table = JSON.parse(api.read("data/chat-families.json")); } catch (e) { api.log("warn", "chat families not read: " + e); }
   let know = createKnowledge(table, null);   // the baked table and the player's patterns
@@ -383,7 +383,7 @@ export function start(api) {
     find("pat").on("submit", (e) => {
       const t = field(e);
       const say = (note) => { if (note) problems.set("tell", note); else problems.delete("tell"); };
-      const ctxl = () => ({ family, known: knownChannels(), oob: oobChat });
+      const ctxl = () => ({ family: textFamily, known: knownChannels(), oob: oobChat });
       const m = /^(channel|chan|in|out|note)\s+(.+)$/s.exec(t), n = /^(remove|on|off|up|down)\s+(\d+)$/.exec(t);
       let note = "", clear = true;
       if (m) {
@@ -568,7 +568,7 @@ export function start(api) {
     }
     if (isBoardLine(raw)) return;   // the CNET bulletin board is game output, never chat
     if (learnFromList(parseColours(raw).plain)) return;
-    let got = know.classify(raw, { family, known: knownChannels(), oob: oobChat, now });
+    let got = know.classify(raw, { family: textFamily, known: knownChannels(), oob: oobChat, now });
     if (!got && know.wants(oobChat) && !isGameNotice(raw)) {
       // a channel whose decoration was learned from its OOB lines is recognised by it, whatever the table says
       const seen = decor.match(raw);
@@ -826,6 +826,9 @@ export function start(api) {
           // TinyMUX and RhostMUSH are MUSH-family but talk on player-defined comsys aliases
           const name = String(g.name || g.type || g.game || g.id || "").toLowerCase();
           family = g.family === "mush" ? (/rhost/.test(name) ? "rhost" : /mux/.test(name) ? "mux" : "mush") : "mud";
+          // the codebase decides how channels look as text: PennMUSH/CobraMUSH angle, TinyMUSH/TinyMUX/Rhost bracket; else unknown
+          const kind = String(g.type || "").toLowerCase() + " " + name;
+          textFamily = g.family !== "mush" ? "mud" : /rhost/.test(kind) ? "rhost" : /mux/.test(kind) ? "mux" : /penn|cobra/.test(kind) ? "penn" : /tinymush/.test(kind) ? "mush" : "";
           applyFamily();
           if (chat.setPage(family === "mush", true)) { paintTabs(); fill(); }
         }

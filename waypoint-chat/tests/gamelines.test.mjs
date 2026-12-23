@@ -21,19 +21,19 @@ test("isGameNotice: the GAME: prefix, after a timestamp or colour codes", () => 
 test("a GAME: line is never classified as channel chat, whatever channels are known", () => {
   for (const known of [["Director", "Public"], ["Director", "GAME"]]) for (const oob of [false, true]) {
     const k = createKnowledge(table, null);
-    assert.equal(k.classify(LINE, { family: "mush", known: new Set(known), oob, now: 1 }), null, known.join() + " oob=" + oob);
+    assert.equal(k.classify(LINE, { family: "penn", known: new Set(known), oob, now: 1 }), null, known.join() + " oob=" + oob);
   }
 });
 
 test("a player's own channel pattern does not turn a GAME: line into chat either, and it is not offered as unsorted", () => {
   const k = createKnowledge(table, { v: 1, mode: "both", mine: [{ id: "m1", kind: "channel", template: "{channel}: {text}" }] });
-  assert.equal(k.classify(LINE, { family: "mush", known: new Set(), oob: false, now: 1 }), null);
+  assert.equal(k.classify(LINE, { family: "penn", known: new Set(), oob: false, now: 1 }), null);
   assert.deepEqual(k.unsorted(), []);
-  assert.equal(k.classify("Public: hello", { family: "mush", known: new Set(), oob: false, now: 2 }).channel, "Public");
+  assert.equal(k.classify("Public: hello", { family: "penn", known: new Set(), oob: false, now: 2 }).channel, "Public");
 });
 
 test("real channel lines still classify", () => {
   const k = createKnowledge(table, null);
-  const got = k.classify('<Director> Nveid says, "GAME: is a word"', { family: "mush", known: new Set(["Director"]), now: 1 });
+  const got = k.classify('<Director> Nveid says, "GAME: is a word"', { family: "penn", known: new Set(["Director"]), now: 1 });
   assert.equal(got.channel, "Director");
 });

@@ -6,29 +6,9 @@
  },
  "families": {
   "mush": {
-   "label": "MUSH family: PennMUSH, CobraMUSH, TinyMUSH, TinyMUX, RhostMUSH",
+   "label": "MUSH family, bracket channels: TinyMUSH (and the page rules the family shares)",
    "dm": "Pages",
    "patterns": [
-    {
-     "id": "penn-join",
-     "kind": "channel",
-     "re": "^<(?<channel>[^<>]{1,40})> (?<sender>{{NAME}}) has (?<event>joined|left) this channel\\.?$",
-     "note": "<Public> Bob has joined this channel.",
-     "event": true
-    },
-    {
-     "id": "penn-say",
-     "kind": "channel",
-     "re": "^<(?<channel>[^<>]{1,40})> (?:\\[(?<title>[^\\]]{1,40})\\] )?(?<sender>{{NAME}}) (?:says|asks|exclaims|say|ask|exclaim),? \"(?<text>.*)\"$",
-     "note": "<Public> [Wiz] Bob says, \"hi\""
-    },
-    {
-     "id": "penn-pose",
-     "kind": "channel",
-     "re": "^<(?<channel>[^<>]{1,40})> (?:\\[(?<title>[^\\]]{1,40})\\] )?(?<sender>\\S+) (?<text>.+)$",
-     "form": "pose",
-     "note": "<Public> Bob waves. (: pose; ; semipose)"
-    },
     {
      "id": "tiny-say",
      "kind": "channel",
@@ -42,14 +22,6 @@
      "form": "pose",
      "known": true,
      "note": "[Public] Bob waves."
-    },
-    {
-     "id": "emit-angle",
-     "kind": "channel",
-     "re": "^<(?<channel>[^<>]{1,40})> (?<text>.*)$",
-     "form": "emit",
-     "known": true,
-     "note": "@cemit output: <Public> The bell rings."
     },
     {
      "id": "emit-square",
@@ -229,6 +201,41 @@
    },
    "join": "@channel/on {channel}",
    "leave": "@channel/off {channel}"
+  },
+  "penn": {
+   "label": "PennMUSH and CobraMUSH: channels are only the angle form <Channel> ...",
+   "inherits": "mush",
+   "inheritPatterns": "nonchannel",
+   "patterns": [
+    {
+     "id": "penn-join",
+     "kind": "channel",
+     "re": "^<(?<channel>[^<>]{1,40})> (?<sender>{{NAME}}) has (?<event>joined|left) this channel\\.?$",
+     "note": "<Public> Bob has joined this channel.",
+     "event": true
+    },
+    {
+     "id": "penn-say",
+     "kind": "channel",
+     "re": "^<(?<channel>[^<>]{1,40})> (?:\\[(?<title>[^\\]]{1,40})\\] )?(?<sender>{{NAME}}) (?:says|asks|exclaims|say|ask|exclaim),? \"(?<text>.*)\"$",
+     "note": "<Public> [Wiz] Bob says, \"hi\""
+    },
+    {
+     "id": "penn-pose",
+     "kind": "channel",
+     "re": "^<(?<channel>[^<>]{1,40})> (?:\\[(?<title>[^\\]]{1,40})\\] )?(?<sender>\\S+) (?<text>.+)$",
+     "form": "pose",
+     "note": "<Public> Bob waves. (: pose; ; semipose)"
+    },
+    {
+     "id": "emit-angle",
+     "kind": "channel",
+     "re": "^<(?<channel>[^<>]{1,40})> (?<text>.*)$",
+     "form": "emit",
+     "known": true,
+     "note": "@cemit output: <Public> The bell rings."
+    }
+   ]
   },
   "mud": {
    "label": "MUD families: tell, say and the usual channel verbs",

@@ -92,7 +92,9 @@ export function createKnowledge(table, saved) {
   const fams = (table && table.families) || {};
   const std = {};
   for (const [name, f] of Object.entries(fams)) std[name] = (f.patterns || []).map((p) => build(p, vars, "standard"));
-  for (const [name, f] of Object.entries(fams)) if (f.inherits && std[f.inherits]) std[name] = std[name].concat(std[f.inherits]);   // a family that dresses like another adds to its table
+  // a family that dresses like another adds to its table; inheritPatterns "nonchannel" takes only its pages, whispers and notes
+  // (PennMUSH/CobraMUSH use the angle channel form only, never the bracket one of the others)
+  for (const [name, f] of Object.entries(fams)) if (f.inherits && std[f.inherits]) std[name] = std[name].concat(f.inheritPatterns === "nonchannel" ? std[f.inherits].filter((p) => p.kind !== "channel") : std[f.inherits]);
   let mode = saved && MODES.includes(saved.mode) ? saved.mode : "auto";
   let mine = [];
   let nextId = 1;
@@ -117,10 +119,13 @@ export function createKnowledge(table, saved) {
   function active(eff, family) {
     const list = [];
     if (eff === "standard" || eff === "both" || eff === "auto") {
-      // an unknown family never runs every family's rules (the mud family's "Name (Channel): text" would take board
-      // lines for chat): it gets only the MUSH forms (<Chan> ..., [Chan] ...); mud rules run only for a positive "mud"
-      const names = std[family] ? [family] : std.mush ? ["mush"] : [];
-      for (const n of names) list.push(...std[n]);
+      if (std[family]) list.push(...std[family]);
+      else {
+        // unknown family: the angle form, and of the bracket forms only the full 'says ...' shape (no bare emits or poses);
+        // the mud rules never run here ("Name (Channel): text" is not a MUSH channel form)
+        list.push(...(std.penn || []));
+        list.push(...(std.mush || []).filter((p) => p.kind === "channel" && !p.known && !p.form && !p.event));
+      }
     }
     if (eff === "mine" || eff === "both" || eff === "auto") list.push(...comp().filter((p) => p.on));
     return list;
