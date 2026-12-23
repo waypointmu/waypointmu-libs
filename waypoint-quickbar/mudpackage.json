@@ -2,7 +2,7 @@
   "format": 1,
   "id": "waypointmu/waypoint-quickbar",
   "kind": "world",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "title": "Quick Actions Bar",
   "description": "One bar above the input line: common commands (Look, Inventory, Who for the game's family), a compass with arrows for the room's directions, its named exits, and sections other packages contribute. Dividers, rounded blocks or pills, an overflow menu; its settings are the package's standard settings.",
   "scope": "world",

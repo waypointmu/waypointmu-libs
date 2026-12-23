@@ -228,3 +228,42 @@ test("row height: the settings choose a density or a custom height in 22-60 px, 
   assert.deepEqual([h.type, h.min, h.max, h.default], ["int", 22, 60, 30]);
   assert.deepEqual(m.settings.find((x) => x.key === "rowHeight").choices, ["compact", "normal", "comfortable", "touch", "custom"]);
 });
+
+import { HEIGHT_MARKS, heightOf, heightSettings, previewOf, settingsFormSpec, writesFor } from "../scripts/js/settingsform.js";
+
+test("settings form: one slider for the height, named heights are marks, custom ones write rowHeight custom", () => {
+  assert.equal(heightOf({ rowHeight: "touch" }), 44);
+  assert.equal(heightOf({ rowHeight: "custom", customHeight: 50 }), 50);
+  assert.equal(heightOf({ rowHeight: "custom", customHeight: 99 }), 60);
+  assert.deepEqual(heightSettings(38), { rowHeight: "comfortable", customHeight: 38 });
+  assert.deepEqual(heightSettings(33), { rowHeight: "custom", customHeight: 33 });
+  assert.deepEqual(heightSettings(5), { rowHeight: "custom", customHeight: 22 });
+  assert.deepEqual(writesFor("height", 44), [["rowHeight", "touch"], ["customHeight", 44]]);
+  assert.deepEqual(writesFor("style", "pills"), [["style", "pills"]]);
+  assert.equal(HEIGHT_MARKS.length, 4);
+});
+
+test("settings form: sections Look, Show and Commands; the spec's keys are the manifest's settings", () => {
+  const spec = settingsFormSpec({ rowHeight: "comfortable", style: "blocks" });
+  assert.deepEqual(spec.fields.filter((f) => f.kind === "section").map((f) => f.label), ["Look", "Show", "Commands"]);
+  const range = spec.fields.find((f) => f.id === "height");
+  assert.equal(range.kind, "range");
+  assert.equal(range.value, 38);
+  assert.equal(range.min, 22);
+  assert.equal(range.max, 60);
+  const keys = spec.fields.filter((f) => f.id && !["height", "preview"].includes(f.id)).map((f) => f.id);
+  for (const k of keys) assert.ok(SETTING_KEYS.includes(k), k);
+  assert.equal(spec.fields.find((f) => f.id === "style").value, "blocks");
+  assert.equal(spec.package, "waypointmu/waypoint-quickbar");
+});
+
+test("settings form: the preview is the bar at the chosen look and height: Look, Inventory, Who and an exit", () => {
+  const p = previewOf({ rowHeight: "custom", customHeight: 50, style: "pills" });
+  assert.equal(p.height, 50);
+  assert.equal(p.variant, "pills");
+  const labels = p.items.filter((i) => i.label).map((i) => i.label);
+  for (const want of ["Look", "Inventory", "Who"]) assert.ok(labels.includes(want), want + " in " + labels);
+  assert.ok(labels.some((l) => /north/i.test(l)));
+  assert.equal(previewOf({ rowHeight: "touch" }).density, "touch");
+  assert.ok(p.items.every((i) => !i.menu));
+});

@@ -8,6 +8,7 @@ import { cairnHost, createStore, supportsFor } from "layout-core";
 import { watch } from "waypoint-contrib";
 import { POINT, BAR_ID, settingsFrom, settingsFromFlat, familyOf, sectionsOf, buildBar, exitsFromRoom } from "./model.js";
 import { createBar } from "./bar.js";
+import { settingsFormSpec, previewOf, writesFor } from "./settingsform.js";
 
 export function start(api) {
   const store = createStore({ host: cairnHost(cairn) });
@@ -38,13 +39,32 @@ export function start(api) {
     else if (what.contributed) watcher.click(what.contributed.section, what.contributed.item, send);
   }
 
-  // The Settings entry opens the Package Manager on this package's Settings (cairn.pkg.settings.open); a client
-  // without it (an older one) is told where they are instead.
-  function showSettingsHelp() {
+  // The Settings entry pops up the bar's own settings dialog (cairn.dialog.form: a height slider with a live preview of the
+  // bar); a client without form dialogs gets the package's generic settings dialog (cairn.pkg.settings.open), and an older
+  // one is told where the settings are.
+  const flatSettings = () => { const s = pkgSettings(); try { return (typeof s === "function" ? s() : s) || {}; } catch (e) { return {}; } };
+  function generic() {
     try { if (cairn.pkg && cairn.pkg.settings.open()) return; } catch (e) { /* an older client: say where */ }
     const line = "Quick Actions Bar settings: Package Manager, Quick Actions Bar, Settings (or /package settings waypointmu/waypoint-quickbar).";
     try { if (typeof wpmu !== "undefined" && wpmu.echo) { wpmu.echo(line); return; } } catch (e) { /* no echo */ }
     api.log("info", line);
+  }
+  function showSettingsHelp() {
+    let shown;
+    try {
+      const spec = settingsFormSpec(flatSettings(), family);
+      spec.onChange = (values, field) => {
+        let err = "";
+        const s = pkgSettings();
+        for (const [key, v] of writesFor(field, values[field])) {
+          try { s.set(key, v); } catch (e) { err = String((e && e.message) || e); }
+        }
+        loadSettings();
+        return { errors: { [field]: err }, fields: { preview: previewOf(flatSettings(), family) } };
+      };
+      shown = cairn.dialog.form(spec);
+    } catch (e) { return generic(); } // no form dialogs in this client
+    shown.then(undefined, (e) => { if (!/already open/i.test(String((e && e.message) || e))) generic(); });
   }
 
   function render() {
