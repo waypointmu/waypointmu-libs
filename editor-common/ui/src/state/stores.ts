@@ -47,7 +47,7 @@ export const useSettings = create<SettingsState>((set) => ({
   set: (settings) => set({ settings, loaded: true }),
 }));
 
-/** What the page shows: nothing yet, the Object Editor's editor, or the Offline Code Editor's workbench. */
+/** What the page shows: nothing yet, the Object Editor's editor, or a workbench. */
 export type AppView = 'terminal' | 'editor' | 'workbench';
 export type DialogId = 'worlds' | 'settings' | null;
 

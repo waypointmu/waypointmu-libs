@@ -1,6 +1,8 @@
 # Parting the Offline Code Editor out of the Object Editor
 
-Status: done on branch `split-offline-editor` (libs repo only). Nothing here is released or wired into the
+Note: the `offline-editor` package described below was removed from this repo (see ad69e91; it was replaced by the client's built-in File Manager and IDE). This page is kept as history.
+
+Status when it was written: done on branch `split-offline-editor` (libs repo only). Nothing here is released or wired into the
 client, web client or installer yet; the follow-up list is at the end.
 
 ## Before

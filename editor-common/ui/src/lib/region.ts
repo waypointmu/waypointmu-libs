@@ -6,7 +6,7 @@
 // Rules (editor-common/FORMAT.md, "Context menu"):
 //  * a selection is extended to whole lines and to whole commands (the first line, at column 0, and
 //    its indented continuation lines);
-//  * a source with line rules of its own (the Offline Code Editor's UMPP files) hands in `rules`:
+//  * a source with line rules of its own (UMPP files, for instance) hands in `rules`:
 //    which lines are the first line of a command, which continue one, and whether a rewritten
 //    command may stay where it was. Without rules every non-blank line is a command line.
 import { formatCollapse, formatExpand } from './format/index.ts';

@@ -3,7 +3,6 @@
 // whole client and carries out what the screen asks with the editor's operations (src/ops), which read and
 // change the game through quiet reads. It is a client-level, official package: one realm for every world, and the
 // screen's messages say which world they are for (wpmu.sessions names it; the engine refuses anyone else).
-// The Offline Code Editor (mushcode files, preprocessed and uploaded) is its own package: ../offline-editor.
 import { createEditor } from './src/ops/index.ts';
 import { screenServer } from '../editor-common/ops/screen.ts';
 

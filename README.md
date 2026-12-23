@@ -14,6 +14,8 @@ library with `kind: "library"` and points at its `owner.json`.
 | `mudlet-lua` | Mudlet's Lua library (Mudlet-5.1.2) with its translations, unmodified; 5.1.2 | GPL-2.0-or-later, plus MIT third-party files |
 | `help` | the help both clients show: Markdown topics, rendered by each client (`help/README.md`) | GPL-3.0-or-later |
 
+Note: the `offline-editor` package was removed from this repo (history keeps it); the client's built-in File Manager and IDE replace it.
+
 ## Releasing a library version
 
 ```

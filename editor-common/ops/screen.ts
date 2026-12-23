@@ -11,7 +11,7 @@ export const STORED = 'screen';
 export interface ScreenOptions {
   /** The extension's operations by method name; each takes the world first and never rejects. */
   ops: unknown;
-  /** The log prefix: "object editor", "offline code editor". */
+  /** The log prefix: "object editor". */
   label: string;
 }
 

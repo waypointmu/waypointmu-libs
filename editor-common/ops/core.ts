@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// What both extensions' operations (the object editor's reads, the offline editor's upload) share of the
+// What both extensions' operations (the object editor's reads) share of the
 // contract with their screens: the codes a failure carries and the styled text a capture returns.
 
 export type Color = number | string; // 0-15 theme ANSI, 16-255 xterm palette, "#rrggbb" truecolor
