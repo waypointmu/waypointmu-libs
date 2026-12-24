@@ -41,7 +41,10 @@ export function isGameNotice(line) { return /^GAME:(?:\s|$)/.test(plain(line)); 
  */
 export function isBoardLine(line) {
   const t = plain(line);
-  return /^[^\s<\[][^\r\n]{0,80}? \(#\d+\):\s+\d+ unread\b(?:\s*\([\d,\s]*\))?\s*$/.test(t)
+  // "Name (#N): K unread (1, 2, 3)": the whole board listing, any indent, with or without the space before the dbref
+  return /^\s*[^\s<\[][^\r\n]{0,80}?\s?\(#\d+\):\s+\d+ unread\b(?:\s*\([\d,\s]*\))?\s*$/.test(t)
+    // "Boardname(#34): text": a name with a dbref then a colon is a board or object listing, never "Name (Channel): text"
+    || /^\s*[^\s<\[()#:][^\r\n():<>\[\]]{0,60}?\s?\(#\d+\):(?:\s|$)/.test(t)
     || /^[-=\s]*Unread Postings on the Global Bulletin Board[-=\s]*$/i.test(t);
 }
 

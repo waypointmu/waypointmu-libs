@@ -352,7 +352,7 @@
     {
      "id": "mud-paren",
      "kind": "channel",
-     "re": "^(?<sender>{{NAME}}) \\((?<channel>[^)]{1,30})\\): (?<text>.*)$",
+     "re": "^(?<sender>{{NAME}}) \\((?<channel>[^)#][^)]{0,29})\\): (?<text>.*)$",
      "note": "Bob (Gossip): hi"
     },
     {
