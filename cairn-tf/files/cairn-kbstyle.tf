@@ -18,7 +18,9 @@
 ;;;;
 ;;;; Change it:   /keyboard pc     /keyboard mac     /keyboard tf     /keyboard auto     /keyboard (shows it)
 ;;;; Rebind one:  /bind ^A = /dokey home    (in your startup file; it loads after this one, so it wins)
-;;;; %wpmu_os names the operating system (windows, darwin, linux, or js for the browser).
+;;;; %wpmu_os names the operating system (windows, darwin, linux, or js for the browser). An engine without it
+;;;; (older than 0.4.9) is told apart by the environment (OS=Windows_NT, HOME under /Users or /home); when that
+;;;; does not say either, TinyFugue's keys are left exactly as they are.
 
 ;;; What each style takes off TinyFugue's keys.
 /set kbstyle_pc=^A ^F ^Y
@@ -35,9 +37,17 @@
     /let _s=%{keyboard_style}%; \
     /let _tf=$[lib_dir("tf-lib")]%; \
     /if ( _s !~ "pc" & _s !~ "mac" & _s !~ "tf" ) \
-        /if ( wpmu_os =~ "js" ) /let _s=web%; \
-        /elseif ( wpmu_os =~ "darwin" ) /let _s=mac%; \
-        /else /let _s=pc%; \
+        /let _o=%{wpmu_os}%; \
+        /if ( _o =~ "" ) \
+            /if ( OS =~ "Windows_NT" ) /let _o=windows%; \
+            /elseif ( strstr(HOME, "/Users/") >= 0 ) /let _o=darwin%; \
+            /elseif ( strstr(HOME, "/home/") >= 0 | strstr(HOME, "/root") >= 0 ) /let _o=linux%; \
+            /endif%; \
+        /endif%; \
+        /if ( _o =~ "js" ) /let _s=web%; \
+        /elseif ( _o =~ "darwin" ) /let _s=mac%; \
+        /elseif ( _o =~ "windows" | _o =~ "linux" ) /let _s=pc%; \
+        /else /let _s=tf%; \
         /endif%; \
     /endif%; \
     /if ( keyboard_profile =~ "pc" | keyboard_profile =~ "web" ) \
