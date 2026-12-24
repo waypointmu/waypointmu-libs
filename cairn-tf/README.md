@@ -8,7 +8,8 @@ else about start-up is TF in these files, so it changes with a library release, 
 | File | Loaded by | Holds |
 |---|---|---|
 | `stdlib.wpmu-tui.tf` | wpmu | the terminal's entry point: the shared start-up, then `cairn-kbbind.tf` |
-| `stdlib.wpmu-gui.tf` | the WaypointMU Client | the window's entry point: the shared start-up (no key bindings: the window has its own menus and shortcuts) |
+| `stdlib.wpmu-gui.tf` | the WaypointMU Client | the window's entry point: the shared start-up, then `cairn-kbstyle.tf` (no panel keys: the window has its own menus and shortcuts) |
+| `cairn-kbstyle.tf` | `stdlib.wpmu-gui.tf`, after tf-lib | the Client's keyboard style (`/keyboard auto\|pc\|mac\|tf`): on a PC and in a browser it takes the keys that collide with editing shortcuts (`^A` select all, `^F` find, `^Y` redo; in a browser every emacs Ctrl letter) off tf-lib's bindings. wpmu never loads it. Needs the engine's `%wpmu_os` |
 | `stdlib.wpmu.tf` | both entry points, first | library checks and consent (`/lib offer`), tf-lib's `stdlib.tf`, the saved worlds, the startup files, activation, the daily update check |
 | `cairn-connect.tf` | `stdlib.wpmu.tf`, after tf-lib | `/lconnect` (`/connect -L`: open a world on this computer) and `/rconnect` (`/connect -r`: open it on a relay) |
 | `cairn-worlds.tf` | `stdlib.wpmu.tf`, after tf-lib | `/addworld` typed with no arguments opens the new-world form (wpmu) or the World manager (the Client); `/listworlds -g` opens the world manager, and in the Client so does `/listworlds` typed with no arguments; otherwise, and from scripts, both are TF's (`/@addworld`, `/@listworlds`). Uses the clients' `wpmu_typed()` and `wpmu_dialog()` |
