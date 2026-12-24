@@ -1,6 +1,6 @@
 ---
 title: The width the game is told (NAWS)
-topics: NAWS, naws, wrap, wrapsize, /wrap, screen width, window size, the width the game is told, game width, columns, wrap width, +who width
+topics: NAWS, naws, wrap, wrapsize, screen width, window size, the width the game is told, game width, columns, wrap width, +who width
 section: Scripting language
 order: 182
 ---
@@ -21,7 +21,10 @@ window's own width.
 
 The height is always the window's. A change of `%wrap` or `%wrapsize` tells the game at once (TinyFugue does the same: `ch_wrap`
 re-sends the size to every world). Attached to a relay, a width you set replaces the width `%squatter_naws` would have picked from the
-attached panes, for every world on the relay, until you clear it; with none set the panes decide as described in [[Attaching to a headless wpmu]].
+attached panes, for every world on the relay, until you clear it; with none set the panes decide.
+<!-- tui -->
+The panes' part is described in [[Attaching to a headless wpmu]].
+<!-- end -->
 On the relay's own terminal `%wrapsize` follows the terminal width less one by itself; setting it back to that number is the same as not
 setting it.
 
