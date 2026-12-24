@@ -12,7 +12,7 @@ import { createProbe, parseProbe, joinable, joinLeave, autoChannels, channelName
 import { createTyped, suggestAlias, templateToCommand, commandToTemplate, parseAliasLines, aliasLines, parseListLine, defaultCommand } from "./talk.js";
 import { parse as parseColours, styled, MODES as COLOUR_MODES } from "./colours.js";
 import { createThreads } from "./threads.js";
-import { createKnowledge, isGameNotice, isBoardLine, textFamilyOf, isCobra, MODES } from "./knowledge.js";
+import { createKnowledge, isGameNotice, isBoardLine, textFamilyOf, gameKindOf, isCobra, MODES } from "./knowledge.js";
 import { cobraMessages } from "./cobra.js";
 import { createDedupe, pageLine, lastPager } from "./pages.js";
 import { parseTo, addNames, suggest, build, prefill } from "./recipients.js";
@@ -894,10 +894,10 @@ export function start(api) {
       const set = (g) => {
         if (g && g.family) {
           // TinyMUX and RhostMUSH are MUSH-family but talk on player-defined comsys aliases
-          const name = String(g.name || g.type || g.game || g.id || "").toLowerCase();
-          family = g.family === "mush" ? (/rhost/.test(name) ? "rhost" : /mux/.test(name) ? "mux" : "mush") : "mud";
+          const kind = gameKindOf(g);
+          family = kind.family;
           // the codebase decides how channels look as text: PennMUSH/CobraMUSH angle, TinyMUSH/TinyMUX/Rhost bracket; else unknown
-          textFamily = textFamilyOf(g);
+          textFamily = kind.text;
           if (isCobra(g)) {
             // CobraMUSH sends all its channel data OOB: its type alone makes this an OOB world, now, for the session (no text matching, no probe, no fallback)
             cobra = true; flagOob(true);

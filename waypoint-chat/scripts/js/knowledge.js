@@ -4,13 +4,33 @@
 // beside it. OOB data is exact and always wins: this file only classifies lines. No host calls.
 
 export const MODES = ["auto", "standard", "both", "mine", "off"];
-/** How a connection's game type reads for text: "penn" (PennMUSH, CobraMUSH: <Chan>), "mush" (TinyMUSH), "mux", "rhost" (bracket forms), "mud", or "" when a MUSH type is not known. */
-export function textFamilyOf(g) {
-  if (!g || !g.family) return "";
-  if (g.family !== "mush") return "mud";
-  const kind = String(g.type || "").toLowerCase() + " " + String(g.name || g.game || g.id || "").toLowerCase();
-  return /rhost/.test(kind) ? "rhost" : /mux/.test(kind) ? "mux" : /penn|cobra/.test(kind) ? "penn" : /tinymush/.test(kind) ? "mush" : "";
+/** The words that name a game's codebase: its type, menu name, id, and what the engine's detection saw (the signal, e.g. "MSSP CODEBASE=PennMUSH 1.8.8p0", and the detected type under a choice). */
+function kindWords(g) {
+  return [g.type, g.name, g.game, g.id, g.detected, g.signal].map((x) => String(x || "").toLowerCase()).join(" ");
 }
+/** The MU* codebase the words name: "rhost", "mux", "penn" (PennMUSH, CobraMUSH: <Chan>), "mush" (TinyMUSH), or "". */
+function codebaseOf(words) {
+  return /\brhost/.test(words) ? "rhost" : /\b(?:tiny)?mux\b/.test(words) ? "mux" : /\bpenn(?:mush)?\b|cobra/.test(words) ? "penn" : /tinymush/.test(words) ? "mush" : "";
+}
+/**
+ * What a connection's game type is for chat: { family, text }. family is "mush" (any MU*: pages, @chat), "mud" (a MUD of another
+ * family: tell), or "". text is the codebase's way of showing channels: see textFamilyOf. A type with no family but a MU* codebase
+ * named by its name, id or the detection's signal (a relay's partial answer) is a MU*, not a plain MUD; a family the type states wins.
+ */
+export function gameKindOf(g) {
+  if (!g) return { family: "", text: "" };
+  const own = codebaseOf(String(g.type || "").toLowerCase() + " " + String(g.name || g.game || g.id || "").toLowerCase());
+  const seen = own || codebaseOf(kindWords(g));
+  if (g.family === "mush" || (!g.family && seen)) {
+    const text = own || seen;
+    return { family: text === "rhost" ? "rhost" : text === "mux" ? "mux" : "mush", text };
+  }
+  if (!g.family) return { family: "", text: "" };
+  return { family: "mud", text: "mud" };
+}
+
+/** How a connection's game type reads for text: "penn" (PennMUSH, CobraMUSH: <Chan>), "mush" (TinyMUSH), "mux", "rhost" (bracket forms), "mud", or "" when a MUSH type is not known. */
+export function textFamilyOf(g) { return gameKindOf(g).text; }
 
 /** CobraMUSH sends all its channel data as OOB (Comm.Channel.*): its type alone makes the world an OOB world. */
 export const isCobra = (g) => !!g && g.family === "mush" && /cobra/.test(String(g.type || "").toLowerCase() + " " + String(g.name || "").toLowerCase());
