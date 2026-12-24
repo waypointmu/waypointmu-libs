@@ -26,10 +26,11 @@
 /set kbstyle_pc=^A ^F ^Y
 /set kbstyle_web=^A ^B ^D ^E ^F ^K ^N ^P ^T ^U ^W ^Y
 
-;;; /kbstyle_unbind <keys>: take keys off TinyFugue's bindings (only called once tf-lib has bound them).
+;;; /kbstyle_unbind <keys>: take keys off TinyFugue's bindings (only called once tf-lib has bound them). A key tf-lib does
+;;; not bind (^W and ^Y in some versions) is left alone: /unbind of one prints "No binding for" at every start.
 /def -i kbstyle_unbind = \
     /while ( {#} ) \
-        /unbind %{1}%; \
+        /if ( ismacro(strcat("-b'", {1}, "'")) ) /unbind %{1}%; /endif%; \
         /shift%; \
     /done
 
