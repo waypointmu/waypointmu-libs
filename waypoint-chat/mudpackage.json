@@ -2,7 +2,7 @@
   "format": 1,
   "id": "waypointmu/waypoint-chat",
   "kind": "world",
-  "version": "0.2.15",
+  "version": "0.2.16",
   "title": "Waypoint Chat",
   "description": "The game's channels in one window: a tab for each, unread counts, mute, pop-out windows and history, from GMCP Comm.Channel.",
   "scope": "world",
