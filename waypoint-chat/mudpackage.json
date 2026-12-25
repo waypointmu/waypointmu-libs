@@ -2,7 +2,7 @@
   "format": 1,
   "id": "waypointmu/waypoint-chat",
   "kind": "world",
-  "version": "0.2.18",
+  "version": "0.2.19",
   "title": "Waypoint Chat",
   "description": "The game's channels in one window: a tab for each, unread counts, mute, pop-out windows and history, from GMCP Comm.Channel.",
   "scope": "world",
@@ -47,6 +47,14 @@
     {
       "name": "send",
       "reason": "To send what you type in the chat box, with the channel's own command"
+    },
+    {
+      "name": "waypointmu-engine/gmcp:Comm.Channel.List",
+      "reason": "To ask a CobraMUSH game for the full list of your channels, so every one of them gets a tab"
+    },
+    {
+      "name": "waypointmu-engine/gmcp:Comm.Channel.Redirect",
+      "reason": "To tell a CobraMUSH game to send channel lines only to Chat, when you turn that option on (or back off)"
     }
   ],
   "entries": [

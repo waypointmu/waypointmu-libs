@@ -124,6 +124,7 @@ export function start(api) {
     ui.saychoices.add(page);
   }
 
+  // gmcp-sends: Comm.Channel.List, Comm.Channel.Redirect (cobra.js says which; each is declared in mudpackage.json as waypointmu-engine/gmcp:<name>; scripts/check-packages.mjs checks it)
   // Sends one GMCP message to the game. The package's cairn.gmcp has `send` only where the host provides it; without it nothing is sent (never a text command in its place).
   function sendGmcp(name, data) {
     try {
@@ -901,7 +902,7 @@ export function start(api) {
           if (isCobra(g)) {
             // CobraMUSH sends all its channel data OOB: its type alone makes this an OOB world, now, for the session (no text matching, no probe, no fallback)
             cobra = true; flagOob(true);
-            if (cobraLog === null) cobraLog = cairn.timer.after(30000, () => { if (!oobData) api.log("debug", "CobraMUSH world: no Comm.Channel data has arrived 30 s after login"); });
+            if (cobraLog === null) cobraLog = cairn.timer.after(30000, () => { if (!oobData) api.log("info", "CobraMUSH world: no Comm.Channel data has arrived 30 s after login"); });
           }
           applyFamily();
           if (chat.setPage(family === "mush", true)) { paintTabs(); fill(); }

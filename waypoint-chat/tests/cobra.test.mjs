@@ -33,3 +33,10 @@ test("channel lines only in Chat is off by default and sends Redirect true only 
 test("Comm.Channel.Format is never sent (the widget reads Text as lines)", () => {
   for (const o of [{ cobra: true }, { cobra: true, redirect: true }, { cobra: true, change: true }]) assert.equal(cobraMessages(o).some((m) => /Format/.test(m.name)), false);
 });
+
+test("every GMCP message chat can send is declared in the manifest (the engine refuses an undeclared send)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const m = JSON.parse(readFileSync(new URL("../mudpackage.json", import.meta.url), "utf8"));
+  const names = m.permissions.map((p) => p.name);
+  for (const n of [LIST, REDIRECT]) assert.ok(names.includes("waypointmu-engine/gmcp:" + n), n + " is not declared");
+});

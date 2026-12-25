@@ -37,6 +37,10 @@ A world package in JavaScript: the game's channels in one window, from GMCP `Com
 
 Permissions: `lines`, to hide those lines; `send`, for the line you speak on. It sends nothing else.
 
+## Permissions
+
+Besides `lines` and `send`, chat declares `waypointmu-engine/gmcp:Comm.Channel.List` (ask a CobraMUSH game for the full channel list) and `waypointmu-engine/gmcp:Comm.Channel.Redirect` (the opt-in redirect). The engine refuses a GMCP send a package of the standard has not declared. `scripts/check-packages.mjs` (run it before publishing) checks this for every package.
+
 ## Files
 
 | Path | What it is |
