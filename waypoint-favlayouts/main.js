@@ -228,7 +228,7 @@ export const windowOf = (id) => (typeof id === "string" && id.startsWith("win:")
 /**
  * What the player's widget list (wpmu.widgets.list: [{id, name, package, installed, on, ...}]) says about each
  * package window a layout places. A window is matched to a widget by its id, or by its package's last
- * name (win:waypoint-chat <-> waypointmu/waypoint-chat). A window nothing in the list matches is not judged
+ * name (win:waypoint-chat <-> c/waypointmu/waypoint-chat). A window nothing in the list matches is not judged
  * (the list may name it differently): only a match that is not installed or not on is reported.
  * Returns [{id, label, why: "not installed" | "off"}]. Such a window is still kept in its region: the shell holds
  * the tabs of windows it is not offering, so it comes back there when the package appears.

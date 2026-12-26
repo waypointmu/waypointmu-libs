@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "id": "waypointmu/waypoint-quickbar",
+  "id": "c/waypointmu/waypoint-quickbar",
   "kind": "world",
   "version": "0.1.6",
   "title": "Quick Actions Bar",
@@ -25,7 +25,7 @@
       "contributes": {
         "accepts": [
           {
-            "point": "waypointmu/waypoint-quickbar/section",
+            "point": "c/waypointmu/waypoint-quickbar/section",
             "what": "sections of buttons: {title, order, items: [{id, label, command, dir?, hue?, active?}]}"
           }
         ]
@@ -46,15 +46,15 @@
   ],
   "requires": [
     {
-      "id": "waypointmu/layout-core",
+      "id": "c/waypointmu/layout-core",
       "version": "^0.1.4"
     },
     {
-      "id": "waypointmu/waypoint-contrib",
+      "id": "c/waypointmu/waypoint-contrib",
       "version": "^0.1.0"
     },
     {
-      "id": "waypointmu/waypoint-art-kit",
+      "id": "c/waypointmu/waypoint-art-kit",
       "version": "^0.1.0"
     }
   ],

@@ -1,4 +1,4 @@
-# Waypoint Room (`waypointmu/waypoint-room`)
+# Waypoint Room (`c/waypointmu/waypoint-room`)
 
 A world package in JavaScript with two parts, both drawn from the GMCP an ordinary game sends:
 

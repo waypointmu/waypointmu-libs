@@ -13,19 +13,19 @@
               {
                 "fr": 1,
                 "tabs": [
-                  "pkg:waypointmu/waypoint-chat/waypoint-chat"
+                  "pkg:c/waypointmu/waypoint-chat/waypoint-chat"
                 ],
-                "shown": "pkg:waypointmu/waypoint-chat/waypoint-chat"
+                "shown": "pkg:c/waypointmu/waypoint-chat/waypoint-chat"
               }
             ]
           }
         },
         "panels": {
-          "pkg:waypointmu/waypoint-mapper/map": {
+          "pkg:c/waypointmu/waypoint-mapper/map": {
             "hidden": true,
             "hiddenByUser": true
           },
-          "pkg:waypointmu/waypoint-vitals/waypoint-vitals": {
+          "pkg:c/waypointmu/waypoint-vitals/waypoint-vitals": {
             "hidden": true,
             "hiddenByUser": true
           }
@@ -41,19 +41,19 @@
               {
                 "fr": 1,
                 "tabs": [
-                  "pkg:waypointmu/waypoint-chat/waypoint-chat"
+                  "pkg:c/waypointmu/waypoint-chat/waypoint-chat"
                 ],
-                "shown": "pkg:waypointmu/waypoint-chat/waypoint-chat"
+                "shown": "pkg:c/waypointmu/waypoint-chat/waypoint-chat"
               }
             ]
           }
         },
         "panels": {
-          "pkg:waypointmu/waypoint-mapper/map": {
+          "pkg:c/waypointmu/waypoint-mapper/map": {
             "hidden": true,
             "hiddenByUser": true
           },
-          "pkg:waypointmu/waypoint-vitals/waypoint-vitals": {
+          "pkg:c/waypointmu/waypoint-vitals/waypoint-vitals": {
             "hidden": true,
             "hiddenByUser": true
           }

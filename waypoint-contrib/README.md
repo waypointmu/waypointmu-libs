@@ -5,7 +5,7 @@ the owner draws it. Library, no permissions, over the world's event bus (`wpmu.e
 
 ```js
 import { provide, watch } from "waypoint-contrib";
-const h = provide("waypointmu/waypoint-quickbar/section", "exits", { title: "Exits", order: 20, items: [...] }, { provider: "me/pkg" });
+const h = provide("c/waypointmu/waypoint-quickbar/section", "exits", { title: "Exits", order: 20, items: [...] }, { provider: "dev/me/pkg" });
 h.update(section); h.remove(); h.consumer();           // consumer(): is a package watching?
 const w = watch(POINT, (sections) => draw(sections)); // w.list(), w.click(section, itemId, send), w.stop()
 ```

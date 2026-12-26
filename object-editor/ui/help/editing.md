@@ -9,7 +9,7 @@ The Object Editor lets you work on objects and their attributes in a game as if 
 
 ## Getting it
 
-The editor is a package, `waypointmu/object-editor`, not part of the client. Install it with `/package install waypointmu/object-editor` while a MU* world is in front, and switch it on in other worlds with `/package -e waypointmu/object-editor`. The first time it opens in a world the client asks whether it may show its screen there. Its screen runs in a sandbox with no network access. It is available in the WaypointMU Client on macOS; not yet on Windows or Linux, and not in the terminal client.
+The editor is a package, `c/waypointmu/object-editor`, not part of the client. Install it with `/package install c/waypointmu/object-editor` while a MU* world is in front, and switch it on in other worlds with `/package -e c/waypointmu/object-editor`. The first time it opens in a world the client asks whether it may show its screen there. Its screen runs in a sandbox with no network access. It is available in the WaypointMU Client on macOS; not yet on Windows or Linux, and not in the terminal client.
 
 ## Which games it is for
 

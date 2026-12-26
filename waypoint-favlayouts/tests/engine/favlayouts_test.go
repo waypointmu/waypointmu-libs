@@ -17,7 +17,7 @@ import (
 	"github.com/waypointmu/waypointmu/ui/wm"
 )
 
-const favPkg = "waypointmu/waypoint-favlayouts"
+const favPkg = "c/waypointmu/waypoint-favlayouts"
 
 // A game's widget and two packages', in snap regions, sized, two of them tabbed, one folded.
 const arrangedBridge = `{"v":1,"mode":"snap","locked":false,"input":"text","floats":{},"closed":[],"collapsed":["win:chat"],

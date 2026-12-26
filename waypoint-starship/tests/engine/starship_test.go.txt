@@ -39,7 +39,7 @@ func playShip(t *testing.T, feed string, rooms int, decks []float64, alert bool)
 	if err != nil {
 		t.Fatal(err)
 	}
-	id := "waypointmu/waypoint-starship"
+	id := "c/waypointmu/waypoint-starship"
 	p.Std = &PackageInfo{ID: id, World: "w", Dir: dir, Allowed: func(string) bool { return true }}
 	var lerr error
 	u.rs.World("w").Load(pkgOf(id), p, func(_ *Realm, err error) { lerr = err })

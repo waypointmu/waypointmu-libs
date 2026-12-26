@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "id": "waypointmu/waypoint-starship",
+  "id": "c/waypointmu/waypoint-starship",
   "kind": "world",
   "version": "0.1.1",
   "title": "Waypoint Starship",
@@ -13,7 +13,7 @@
     { "platform": "waypointmu-engine", "versions": "*", "sandbox": "enforced" }
   ],
   "requires": [
-    { "id": "waypointmu/layout-core", "version": "^0.1.4" }
+    { "id": "c/waypointmu/layout-core", "version": "^0.1.4" }
   ],
   "permissions": [
     { "name": "input", "reason": "the /ship commands: look at another deck, switch red alert lighting" }

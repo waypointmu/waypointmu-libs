@@ -13,23 +13,23 @@
               {
                 "fr": 0.44,
                 "tabs": [
-                  "pkg:waypointmu/waypoint-mapper/map"
+                  "pkg:c/waypointmu/waypoint-mapper/map"
                 ],
-                "shown": "pkg:waypointmu/waypoint-mapper/map"
+                "shown": "pkg:c/waypointmu/waypoint-mapper/map"
               },
               {
                 "fr": 0.33,
                 "tabs": [
-                  "pkg:waypointmu/waypoint-vitals/waypoint-vitals"
+                  "pkg:c/waypointmu/waypoint-vitals/waypoint-vitals"
                 ],
-                "shown": "pkg:waypointmu/waypoint-vitals/waypoint-vitals"
+                "shown": "pkg:c/waypointmu/waypoint-vitals/waypoint-vitals"
               },
               {
                 "fr": 0.23,
                 "tabs": [
-                  "pkg:waypointmu/waypoint-chat/waypoint-chat"
+                  "pkg:c/waypointmu/waypoint-chat/waypoint-chat"
                 ],
-                "shown": "pkg:waypointmu/waypoint-chat/waypoint-chat"
+                "shown": "pkg:c/waypointmu/waypoint-chat/waypoint-chat"
               }
             ]
           }
@@ -45,23 +45,23 @@
               {
                 "fr": 0.18,
                 "tabs": [
-                  "pkg:waypointmu/waypoint-mapper/map"
+                  "pkg:c/waypointmu/waypoint-mapper/map"
                 ],
-                "shown": "pkg:waypointmu/waypoint-mapper/map"
+                "shown": "pkg:c/waypointmu/waypoint-mapper/map"
               },
               {
                 "fr": 0.6,
                 "tabs": [
-                  "pkg:waypointmu/waypoint-vitals/waypoint-vitals"
+                  "pkg:c/waypointmu/waypoint-vitals/waypoint-vitals"
                 ],
-                "shown": "pkg:waypointmu/waypoint-vitals/waypoint-vitals"
+                "shown": "pkg:c/waypointmu/waypoint-vitals/waypoint-vitals"
               },
               {
                 "fr": 0.22,
                 "tabs": [
-                  "pkg:waypointmu/waypoint-chat/waypoint-chat"
+                  "pkg:c/waypointmu/waypoint-chat/waypoint-chat"
                 ],
-                "shown": "pkg:waypointmu/waypoint-chat/waypoint-chat"
+                "shown": "pkg:c/waypointmu/waypoint-chat/waypoint-chat"
               }
             ]
           }

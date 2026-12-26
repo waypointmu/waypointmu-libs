@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "id": "waypointmu/waypoint-showcase",
+  "id": "c/waypointmu/waypoint-showcase",
   "kind": "world",
   "version": "0.1.0",
   "title": "Waypoint Showcase",
@@ -24,19 +24,19 @@
   ],
   "requires": [
     {
-      "id": "waypointmu/layout-core",
+      "id": "c/waypointmu/layout-core",
       "version": "^0.1.0"
     },
     {
-      "id": "waypointmu/waypoint-mapper",
+      "id": "c/waypointmu/waypoint-mapper",
       "version": "^0.1.0"
     },
     {
-      "id": "waypointmu/waypoint-vitals",
+      "id": "c/waypointmu/waypoint-vitals",
       "version": "^0.1.0"
     },
     {
-      "id": "waypointmu/waypoint-chat",
+      "id": "c/waypointmu/waypoint-chat",
       "version": "^0.1.0"
     }
   ]

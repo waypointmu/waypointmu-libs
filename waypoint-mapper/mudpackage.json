@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "id": "waypointmu/waypoint-mapper",
+  "id": "c/waypointmu/waypoint-mapper",
   "kind": "world",
   "version": "0.2.2",
   "title": "Waypoint Mapper",
@@ -15,9 +15,9 @@
     { "platform": "waypointmu-engine", "versions": "*", "sandbox": "enforced" }
   ],
   "requires": [
-    { "id": "waypointmu/layout-core", "version": "^0.1.4" },
+    { "id": "c/waypointmu/layout-core", "version": "^0.1.4" },
     {
-      "id": "waypointmu/waypoint-art-kit",
+      "id": "c/waypointmu/waypoint-art-kit",
       "version": "^0.1.0"
     }
   ],

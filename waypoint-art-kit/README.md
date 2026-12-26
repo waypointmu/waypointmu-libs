@@ -2,7 +2,7 @@ Open in WaypointMU Studio: Cmd+O (Open package folder), and choose `waypointmu-l
 Click `preview/01-map-waypointmu.mudart` first, then go down the `preview/` list (02-05 are the same map in the other themes, 06-09 are the widgets and the labelled kits).
 To look only, do not press Build: the two kit files get their named colour slots from `src/build.py`, and Studio's Build would rewrite them without.
 
-# Waypoint Art Kit (`waypointmu/waypoint-art-kit`)
+# Waypoint Art Kit (`c/waypointmu/waypoint-art-kit`)
 
 The shared art for our map, widgets and other packages. One set of drawings: colours are slots and themes are
 states, set from code. Never add a recoloured copy of a drawing.

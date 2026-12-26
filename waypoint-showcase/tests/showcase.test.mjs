@@ -20,7 +20,7 @@ test("the manifest has no code of its own and requires the widgets", () => {
   assert.equal(manifest.kind, "world");
   assert.equal(manifest.entries, undefined);
   const ids = manifest.requires.map((r) => r.id);
-  for (const p of ["layout-core", "waypoint-mapper", "waypoint-vitals", "waypoint-chat"]) assert.ok(ids.includes("waypointmu/" + p), p);
+  for (const p of ["layout-core", "waypoint-mapper", "waypoint-vitals", "waypoint-chat"]) assert.ok(ids.includes("c/waypointmu/" + p), p);
 });
 
 test("the project is in the solution", () => {
@@ -48,7 +48,7 @@ test("layouts are layout export documents whose windows the scene's packages ope
       const slots = profile[front].edges.right.slots;
       assert.ok(slots.length > 0);
       for (const key of slots.flatMap((x) => x.tabs)) {
-        const m = /^pkg:waypointmu\/([^/]+)\/([^/]+)$/.exec(key);
+        const m = /^pkg:c\/waypointmu\/([^/]+)\/([^/]+)$/.exec(key);
         assert.ok(m, key);
         assert.ok(s.with.includes(m[1]), `${key} is not loaded by ${s.title}`);
         assert.ok(readFileSync(join(solution, m[1], source[m[2]]), "utf8").includes(`id: "${m[2]}"`), key);

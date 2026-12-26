@@ -1,4 +1,4 @@
-# Waypoint Starship (`waypointmu/waypoint-starship`)
+# Waypoint Starship (`c/waypointmu/waypoint-starship`)
 
 A starship automapper demo. Walk the ISV Meridian and a window named **Deck plan** maps her deck by deck: 66 rooms on
 decks 1 Bridge, 3 Operations, 5 Habitat, 8 Shuttlebay and 11 Engineering, joined by turbolifts and Jefferies-tube

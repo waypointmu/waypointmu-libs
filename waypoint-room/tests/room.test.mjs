@@ -206,7 +206,7 @@ import { exitSection, POINT } from "../scripts/js/contribute.js";
 test("contribution: the exits as data for the Quick Actions Bar, directions carry their short form", () => {
   const x = exits(feed(["Room.Info", { exits: { n: 1, "Admin's Nexus": 2, Vault: { id: 3, flags: ["locked"] } } }]).room);
   const s = exitSection(x);
-  assert.equal(POINT, "waypointmu/waypoint-quickbar/section");
+  assert.equal(POINT, "c/waypointmu/waypoint-quickbar/section");
   assert.deepEqual(s.items.map((i) => [i.id, i.dir]), [["n", "n"], ["Admin-s-Nexus", undefined], ["Vault", undefined]]);
   assert.equal(s.items[2].disabled, true);
   assert.equal(s.items[2].hint, "locked");

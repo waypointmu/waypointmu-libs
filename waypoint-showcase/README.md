@@ -1,4 +1,4 @@
-# Waypoint Showcase (`waypointmu/waypoint-showcase`)
+# Waypoint Showcase (`c/waypointmu/waypoint-showcase`)
 
 Development only; it is not published. It previews the map, vitals and chat packages together in a full client view
 in Studio. It has no code of its own: `preview.json` names the packages to load, a saved layout and a simulated game

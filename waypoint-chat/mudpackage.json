@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "id": "waypointmu/waypoint-chat",
+  "id": "c/waypointmu/waypoint-chat",
   "kind": "world",
   "version": "0.2.19",
   "title": "Waypoint Chat",
@@ -31,11 +31,11 @@
   ],
   "requires": [
     {
-      "id": "waypointmu/layout-core",
+      "id": "c/waypointmu/layout-core",
       "version": "^0.1.4"
     },
     {
-      "id": "waypointmu/waypoint-art-kit",
+      "id": "c/waypointmu/waypoint-art-kit",
       "version": "^0.1.0"
     }
   ],
