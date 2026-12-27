@@ -45,7 +45,7 @@ export function start(api) {
   const flatSettings = () => { const s = pkgSettings(); try { return (typeof s === "function" ? s() : s) || {}; } catch (e) { return {}; } };
   function generic() {
     try { if (cairn.pkg && cairn.pkg.settings.open()) return; } catch (e) { /* an older client: say where */ }
-    const line = "Quick Actions Bar settings: Package Manager, Quick Actions Bar, Settings (or /package settings waypointmu/waypoint-quickbar).";
+    const line = "Quick Actions Bar settings: Package Manager, Quick Actions Bar, Settings (or /package settings c/waypointmu/waypoint-quickbar).";
     try { if (typeof wpmu !== "undefined" && wpmu.echo) { wpmu.echo(line); return; } } catch (e) { /* no echo */ }
     api.log("info", line);
   }

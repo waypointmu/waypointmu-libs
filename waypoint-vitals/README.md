@@ -1,4 +1,4 @@
-# Waypoint Vitals (`waypointmu/waypoint-vitals`)
+# Waypoint Vitals (`c/waypointmu/waypoint-vitals`)
 
 A world package in JavaScript: one window with health, mana and moves, the character's status line,
 what you are fighting and your group, drawn from the GMCP an ordinary game sends.

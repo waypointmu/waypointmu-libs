@@ -15,7 +15,7 @@ function bus() {
   };
 }
 bus.warned = [];
-const P = "waypointmu/waypoint-quickbar/section";
+const P = "c/waypointmu/waypoint-quickbar/section";
 
 test("points are publisher/package/name", () => {
   assert.ok(validPoint(P));
@@ -38,7 +38,7 @@ test("items are cleaned: ids, labels, enums; a divider needs only an id", () => 
 test("a provider's section reaches a consumer that was there first and one that comes later (hello)", () => {
   const h = bus(); const seen = [];
   const w = watch(P, (l) => seen.push(l.map((s) => s.id)), { host: h });
-  const p = provide(P, "exits", { title: "Exits", order: 10, items: [{ id: "n", label: "N", command: "n" }] }, { host: h, provider: "waypointmu/waypoint-room" });
+  const p = provide(P, "exits", { title: "Exits", order: 10, items: [{ id: "n", label: "N", command: "n" }] }, { host: h, provider: "c/waypointmu/waypoint-room" });
   assert.deepEqual(seen.at(-1), ["exits"]);
   const late = []; watch(P, (l) => late.push(l.length), { host: h });
   assert.equal(late.at(-1), 1);
@@ -75,11 +75,11 @@ test("isolation: a throwing provider callback or consumer callback hurts nobody"
 
 test("a consumer refuses malformed sections, ones from an unaccepted provider, and more than 16", () => {
   const h = bus();
-  const w = watch(P, () => {}, { host: h, accept: (provider) => provider.startsWith("waypointmu/") });
-  h.events.raise("contrib:" + P + ":set", { provider: "waypointmu/x", id: "bad", section: { items: "no" } });
+  const w = watch(P, () => {}, { host: h, accept: (provider) => provider.startsWith("c/waypointmu/") });
+  h.events.raise("contrib:" + P + ":set", { provider: "c/waypointmu/x", id: "bad", section: { items: "no" } });
   h.events.raise("contrib:" + P + ":set", { provider: "evil/x", id: "s", section: { title: "t", items: [] } });
   assert.deepEqual(w.list(), []);
-  for (let i = 0; i < 20; i++) h.events.raise("contrib:" + P + ":set", { provider: "waypointmu/x", id: "s" + i, section: { title: "t", items: [] } });
+  for (let i = 0; i < 20; i++) h.events.raise("contrib:" + P + ":set", { provider: "c/waypointmu/x", id: "s" + i, section: { title: "t", items: [] } });
   assert.equal(w.list().length, 16);
   w.stop();
   assert.equal(w.list().length, 0);

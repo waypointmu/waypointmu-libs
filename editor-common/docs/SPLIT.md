@@ -7,7 +7,7 @@ client, web client or installer yet; the follow-up list is at the end.
 
 ## Before
 
-One package, `waypointmu/object-editor-client` (`object-editor/`), one page (`ui/` built to `editor.html`),
+One package, `c/waypointmu/object-editor-client` (`object-editor/`), one page (`ui/` built to `editor.html`),
 two screens registered by `entry.ts`: `object-editor` (online, needs a MU* world) and `offline-code-editor`
 (Tools > Offline Code Editor, opens the same page with `--offline`, works with no world: the UMPP workbench
 that edits mushcode files, preprocesses them and uploads the result).
@@ -18,8 +18,8 @@ Three folders next to each other:
 
 | folder | what it is | ships |
 |---|---|---|
-| `object-editor/` | the online editor only. Package id `waypointmu/object-editor-client` (unchanged), screen `object-editor`. | yes, as before |
-| `offline-editor/` | the UMPP workbench. New package id `waypointmu/offline-editor-client`, screen `offline-code-editor` (same id, title and menu path `Tools > Offline Code Editor`), its own page, its own `entry.ts`. | yes, new package |
+| `object-editor/` | the online editor only. Package id `c/waypointmu/object-editor-client` (unchanged), screen `object-editor`. | yes, as before |
+| `offline-editor/` | the UMPP workbench. New package id `c/waypointmu/offline-editor-client`, screen `offline-code-editor` (same id, title and menu path `Tools > Offline Code Editor`), its own page, its own `entry.ts`. | yes, new package |
 | `editor-common/` | source both of the above import by relative path. Not a package: no manifest, nothing built or shipped on its own. | no |
 
 The same layout is kept inside each (`ui/src`, `ui/tests`, `src/ops`, `tests`), so a file keeps its path

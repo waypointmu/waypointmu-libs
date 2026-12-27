@@ -68,11 +68,11 @@ test("the Room.Info fallback: directions and named exits with aliases, doors and
   assert.deepEqual(exitsFromRoom(null), []);
 });
 
-const contributed = [{ provider: "waypointmu/waypoint-room", id: "exits", title: "Exits", order: 10, items: [{ id: "n", label: "north", command: "n", dir: "n" }, { id: "Cobranet", label: "Cobranet", command: "Cobranet" }] }];
+const contributed = [{ provider: "c/waypointmu/waypoint-room", id: "exits", title: "Exits", order: 10, items: [{ id: "n", label: "north", command: "n", dir: "n" }, { id: "Cobranet", label: "Cobranet", command: "Cobranet" }] }];
 
 test("sections: commands, compass, exits, then other contributions, sorted; nothing known hides the exit groups", () => {
-  const sec = sectionsOf({ settings: S, family: "mush", contributed: [...contributed, { provider: "waypointmu/waypoint-chat", id: "pages", title: "Pages", order: 30, items: [{ id: "pg", label: "Pages (2)", command: "+pages" }] }] });
-  assert.deepEqual(sec.map((s) => s.id), ["commands", "compass", "exits", "waypointmu-waypoint-chat.pages"]);
+  const sec = sectionsOf({ settings: S, family: "mush", contributed: [...contributed, { provider: "c/waypointmu/waypoint-chat", id: "pages", title: "Pages", order: 30, items: [{ id: "pg", label: "Pages (2)", command: "+pages" }] }] });
+  assert.deepEqual(sec.map((s) => s.id), ["commands", "compass", "exits", "c-waypointmu-waypoint-chat.pages"]);
   assert.deepEqual(sectionsOf({ settings: S, family: "mud" }).map((s) => s.id), ["commands"]);
   assert.deepEqual(sectionsOf({ settings: settingsFrom({ commands: { show: false } }), family: "mud" }), []);
   const fall = sectionsOf({ settings: S, family: "mud", fallbackExits: exitsFromRoom({ exits: { e: 1 } }) });
@@ -144,7 +144,7 @@ test("the owner's CobraMUSH room: the bar spec passes the shell's checks (labels
     assert.equal(spec.items.find((i) => i.id === "settings").label, "Settings");
     assert.equal(spec.items.find((i) => i.id === "commands.who").label, "Who");
   }
-  const long = buildBar({ sections: sectionsOf({ settings: S, family: "mush", contributed: [{ provider: "waypointmu/waypoint-room", id: "exits", title: "Exits", order: 20, items: [{ id: "x", label: "An exit name that is much longer than twenty-four characters", command: "go" }] }] }), settings: S }).spec;
+  const long = buildBar({ sections: sectionsOf({ settings: S, family: "mush", contributed: [{ provider: "c/waypointmu/waypoint-room", id: "exits", title: "Exits", order: 20, items: [{ id: "x", label: "An exit name that is much longer than twenty-four characters", command: "go" }] }] }), settings: S }).spec;
   assert.deepEqual(validatorTakes(long), []);
   const it = long.items.find((i) => i.id === "exits.x");
   assert.equal([...it.label].length, 24);
@@ -198,9 +198,9 @@ test("room and bar together over one bus: the room's exits become the compass an
   const told = [];
   let handle = null;
   // the room starts first, the bar later (and the other way round below)
-  handle = provide("waypointmu/waypoint-quickbar/section", "exits", exitSection([]), { host: h, provider: "waypointmu/waypoint-room", onConsumer: (v) => told.push([v, typeof handle.consumer]) });
+  handle = provide("c/waypointmu/waypoint-quickbar/section", "exits", exitSection([]), { host: h, provider: "c/waypointmu/waypoint-room", onConsumer: (v) => told.push([v, typeof handle.consumer]) });
   let got = [];
-  watch("waypointmu/waypoint-quickbar/section", (l) => { got = l; }, { host: h });
+  watch("c/waypointmu/waypoint-quickbar/section", (l) => { got = l; }, { host: h });
   await Promise.resolve();
   assert.deepEqual(told, [[true, "function"]]);
   assert.equal(handle.consumer(), true);
@@ -254,7 +254,7 @@ test("settings form: sections Look, Show and Commands; the spec's keys are the m
   const keys = spec.fields.filter((f) => f.id && !["height", "preview"].includes(f.id)).map((f) => f.id);
   for (const k of keys) assert.ok(SETTING_KEYS.includes(k), k);
   assert.equal(spec.fields.find((f) => f.id === "style").value, "blocks");
-  assert.equal(spec.package, "waypointmu/waypoint-quickbar");
+  assert.equal(spec.package, "c/waypointmu/waypoint-quickbar");
 });
 
 test("settings form: the preview is the bar at the chosen look and height: Look, Inventory, Who and an exit", () => {

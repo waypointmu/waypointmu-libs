@@ -3,7 +3,7 @@
 // The bar is an ordered list of SECTIONS (commands, compass, exits, and any a package contributes through
 // waypoint-contrib); this file turns them and the player's settings into the item list the shell draws.
 
-export const POINT = "waypointmu/waypoint-quickbar/section";
+export const POINT = "c/waypointmu/waypoint-quickbar/section";
 export const BAR_ID = "quickbar";
 export const MAX_ITEMS = 64;
 export const MAX_EXITS = 24;

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The room's exits as a section for the Quick Actions Bar (or any package that watches the point): data only. The bar owns the
 // look: a standard direction (`dir`) it draws as a compass arrow, a named exit as a button.
-export const POINT = "waypointmu/waypoint-quickbar/section";
-export const PROVIDER = "waypointmu/waypoint-room";
+export const POINT = "c/waypointmu/waypoint-quickbar/section";
+export const PROVIDER = "c/waypointmu/waypoint-room";
 
 /** `list` is view.js's exits(): { id, label, command, hint, disabled, dir }. */
 export function exitSection(list) {

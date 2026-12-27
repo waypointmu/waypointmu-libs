@@ -1,4 +1,4 @@
-# Waypoint Mapper (`waypointmu/waypoint-mapper`)
+# Waypoint Mapper (`c/waypointmu/waypoint-mapper`)
 
 The map package for WaypointMU: a JavaScript world package that maps the rooms a game reports and draws them in a
 window named Map, through the client's `mapview` widget. It reads GMCP through the shared library `layout-core`.

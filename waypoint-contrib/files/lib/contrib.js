@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // waypoint-contrib: a package contributes a SECTION (a few items with ids, an order, a title, a hot state) to a POINT
-// that another package owns (the Quick Actions Bar owns "waypointmu/waypoint-quickbar/section"). It rides on the
+// that another package owns (the Quick Actions Bar owns "c/waypointmu/waypoint-quickbar/section"). It rides on the
 // world's event bus (wpmu.events.raise / on, which every package realm of a world shares), so it needs no permission
 // of its own and no engine hook, and works in the same way for any package that owns a surface.
 //
@@ -22,7 +22,7 @@
 // Trust: the provider name in a message is the package that says so; the engine does not yet check it (see README,
 // "What is enforced"). The consumer therefore only draws what passes `validSection` and never runs provider code.
 
-const POINT_RE = /^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9._-]*$/;
+const POINT_RE = /^(?:dev|mu|srv|c)\/[a-z0-9][a-z0-9._-]{0,63}\/[a-z0-9][a-z0-9._-]{0,63}\/[a-z0-9][a-z0-9._-]*$/;
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const ITEM_ID_RE = /^[A-Za-z0-9._-]{1,64}$/;
 const MAX_ITEMS = 24;
@@ -92,7 +92,7 @@ function safe(h, what, fn, arg) {
  */
 export function provide(point, id, section, opts = {}) {
   const h = host(opts.host);
-  if (!validPoint(point)) throw new Error("waypoint-contrib: point " + JSON.stringify(point) + " is <publisher>/<package>/<name>");
+  if (!validPoint(point)) throw new Error("waypoint-contrib: point " + JSON.stringify(point) + " is <kind>/<owner>/<package>/<name>");
   if (!ID_RE.test(String(id))) throw new Error("waypoint-contrib: section id: letters, digits . _ -, up to 64");
   const provider = String(opts.provider || (h && h.pkg && h.pkg.id) || "unknown");
   let runs = new Map();
@@ -158,7 +158,7 @@ export function provide(point, id, section, opts = {}) {
  */
 export function watch(point, cb, opts = {}) {
   const h = host(opts.host);
-  if (!validPoint(point)) throw new Error("waypoint-contrib: point " + JSON.stringify(point) + " is <publisher>/<package>/<name>");
+  if (!validPoint(point)) throw new Error("waypoint-contrib: point " + JSON.stringify(point) + " is <kind>/<owner>/<package>/<name>");
   const accept = typeof opts.accept === "function" ? opts.accept : () => true;
   const by = new Map();
   const list = () => [...by.values()].sort((a, b) => a.order - b.order || (a.provider + "/" + a.id < b.provider + "/" + b.id ? -1 : 1));

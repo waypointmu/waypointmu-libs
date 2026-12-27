@@ -1,4 +1,4 @@
-# Waypoint Chat (`waypointmu/waypoint-chat`)
+# Waypoint Chat (`c/waypointmu/waypoint-chat`)
 
 A world package in JavaScript: the game's channels in one window, from GMCP `Comm.Channel.List` and `Comm.Channel.Text`.
 

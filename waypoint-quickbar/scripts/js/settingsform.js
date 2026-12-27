@@ -47,7 +47,7 @@ export function settingsFormSpec(flat, family = "mud") {
   const f = flat || {};
   const commands = Array.from({ length: COMMAND_SLOTS }, (_, i) => text("command" + (i + 1), "Command " + (i + 1), f, i === 0 ? { hint: "Label | command | icon, one per line; all empty: the game's standard ones" } : {}));
   return {
-    id: "quickbar-settings", package: "waypointmu/waypoint-quickbar", title: "waypointmu/waypoint-quickbar settings",
+    id: "quickbar-settings", package: "c/waypointmu/waypoint-quickbar", title: "c/waypointmu/waypoint-quickbar settings",
     description: "Changes apply as you make them.", live: true,
     fields: [
       { kind: "section", label: "Look" },

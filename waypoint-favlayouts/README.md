@@ -47,7 +47,7 @@ The client keeps one arrangement per world (`wpmu.ui.arrangement`). The named la
 
 - `main.js`: the extension. Uses `wpmu.ui.arrangement`, `wpmu.worlds`, `wpmu.world.gplus`, `wpmu.ui.menu.section`, `wpmu.screen`, `wpmu.store.kv`.
 - `layouts.html`: the window, a sandboxed package screen with no dependencies.
-- Permissions: `ui:arrangement`, `ui:worlds`, `ui:client`, `ui:screen`, `ui:widgets` (optional: only the widget set needs it), asked once each at start. `ui:worlds` is for the client's own extensions only (signed `waypointmu/*` AND shipped with the client or installed for everyone), and a screen needs a `waypointmu/*` signature or a folder linked in developer mode. Without `ui:client` the layouts still work but are not in the menus.
+- Permissions: `ui:arrangement`, `ui:worlds`, `ui:client`, `ui:screen`, `ui:widgets` (optional: only the widget set needs it), asked once each at start. `ui:worlds` is for the client's own extensions only (signed `c/waypointmu/*` AND shipped with the client or installed for everyone), and a screen needs a `c/waypointmu/*` signature or a folder linked in developer mode. Without `ui:client` the layouts still work but are not in the menus.
 
 ## Running and testing
 
@@ -59,11 +59,11 @@ sh tests/engine/run.sh /path/to/waypointmu-client
 
 The engine test is laid over the client checkout with `go test -overlay`; nothing is written into it.
 
-To try it in the client: `/package developer on`, `/package link <this folder>`, `/package -g -e waypointmu/waypoint-favlayouts`.
+To try it in the client: `/package developer on`, `/package link <this folder>`, `/package -g -e c/waypointmu/waypoint-favlayouts`.
 
 ## Menus
 
-Layouts are in the brand launcher (the WaypointMU button, on every platform: as a divider block headed "Layouts" (its explicit `heading`), `order` 20; the section also carries the layout manager, Save and Load), Quick access and the macOS Window menu (the same section). The launcher contribution point is `wpmu.ui.menu.section` with `order`, `group` and `icon` (see the engine's docs/guide/abi/chrome.md); this package sets all three (and `heading`; a block has none by default). Order 20 sits among the built-in blocks, which needs `ui:chrome.arrange` or a waypointmu/* signature: this package is signed for waypointmu/*, so it needs no prompt; unsigned, its block would sort after the built-in ones and removes nothing itself: the engine drops the section when the package is switched off. A package with only fixed entries could instead declare `"launcher": [{id, label, icon, command}]` in its manifest. The shell's Layout button has its own menu (snap regions, Snap/Free, Lock, Input bar, Show action bar, Show overlays, Allow overlays to dim the text, Reset layout): none of those items is repeated here, and Save/Load/Update are not in that menu.
+Layouts are in the brand launcher (the WaypointMU button, on every platform: as a divider block headed "Layouts" (its explicit `heading`), `order` 20; the section also carries the layout manager, Save and Load), Quick access and the macOS Window menu (the same section). The launcher contribution point is `wpmu.ui.menu.section` with `order`, `group` and `icon` (see the engine's docs/guide/abi/chrome.md); this package sets all three (and `heading`; a block has none by default). Order 20 sits among the built-in blocks, which needs `ui:chrome.arrange` or a c/waypointmu/* signature: this package is signed for c/waypointmu/*, so it needs no prompt; unsigned, its block would sort after the built-in ones and removes nothing itself: the engine drops the section when the package is switched off. A package with only fixed entries could instead declare `"launcher": [{id, label, icon, command}]` in its manifest. The shell's Layout button has its own menu (snap regions, Snap/Free, Lock, Input bar, Show action bar, Show overlays, Allow overlays to dim the text, Reset layout): none of those items is repeated here, and Save/Load/Update are not in that menu.
 
 ## Audit, 2026-12-22 (0.4.2)
 

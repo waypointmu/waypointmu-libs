@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "id": "waypointmu/waypoint-vitals",
+  "id": "c/waypointmu/waypoint-vitals",
   "kind": "world",
   "version": "0.1.2",
   "title": "Waypoint Vitals",
@@ -17,8 +17,8 @@
     { "platform": "waypointmu-engine", "versions": "*", "sandbox": "enforced" }
   ],
   "requires": [
-    { "id": "waypointmu/layout-core", "version": "^0.1.4" },
-    { "id": "waypointmu/waypoint-art-kit", "version": "^0.1.0" }
+    { "id": "c/waypointmu/layout-core", "version": "^0.1.4" },
+    { "id": "c/waypointmu/waypoint-art-kit", "version": "^0.1.0" }
   ],
   "entries": [
     { "lang": "js", "file": "scripts/js/main.js", "priority": 1,

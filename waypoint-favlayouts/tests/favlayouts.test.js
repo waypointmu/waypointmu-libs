@@ -398,9 +398,9 @@ test("regions and package windows: found by id, tabs of unknown packages are kep
   assert.deepEqual(f.regionsOf(a), { "right-top": ["win:waypoint-chat", "win:waypoint-room"] });
   assert.deepEqual(f.widgetIds(a), ["win:waypoint-chat", "win:waypoint-mapper", "win:waypoint-room", "win:waypoint-vitals"]);
   const list = [
-    { id: "waypoint-chat", name: "Chat", package: "waypointmu/waypoint-chat", installed: true, on: true },
-    { id: "w-room", name: "Room", package: "waypointmu/waypoint-room", installed: true, on: false },
-    { id: "waypoint-vitals", name: "Vitals", package: "waypointmu/waypoint-vitals", installed: false, on: false },
+    { id: "waypoint-chat", name: "Chat", package: "c/waypointmu/waypoint-chat", installed: true, on: true },
+    { id: "w-room", name: "Room", package: "c/waypointmu/waypoint-room", installed: true, on: false },
+    { id: "waypoint-vitals", name: "Vitals", package: "c/waypointmu/waypoint-vitals", installed: false, on: false },
   ];
   assert.deepEqual(f.unavailableWindows(a, list).map((u) => [u.id, u.why]), [["win:waypoint-room", "off"], ["win:waypoint-vitals", "not installed"]]);
   assert.deepEqual(f.unavailableWindows(a, null), []);
@@ -411,9 +411,9 @@ test("regions and package windows: found by id, tabs of unknown packages are kep
 });
 
 const WL = [
-  { id: "waypoint-chat", name: "Chat", package: "waypointmu/waypoint-chat", installed: true, on: true },
-  { id: "waypoint-room", name: "Room", package: "waypointmu/waypoint-room", installed: true, on: false },
-  { id: "waypoint-vitals", name: "Vitals", package: "waypointmu/waypoint-vitals", installed: false, on: false },
+  { id: "waypoint-chat", name: "Chat", package: "c/waypointmu/waypoint-chat", installed: true, on: true },
+  { id: "waypoint-room", name: "Room", package: "c/waypointmu/waypoint-room", installed: true, on: false },
+  { id: "waypoint-vitals", name: "Vitals", package: "c/waypointmu/waypoint-vitals", installed: false, on: false },
 ];
 
 test("a layout can record the widget set; putting it back asks before switching anything on", async () => {
@@ -427,7 +427,7 @@ test("a layout can record the widget set; putting it back asks before switching 
   assert.equal(kv.layouts.worlds.w.Without.extras, undefined);
   assert.deepEqual(kv.layouts.worlds.w.With.gui, tree("text"), "the input mode is saved");
   // the player turned Room on in another layout, then loads this one with Room wanted
-  kv.layouts.worlds.w.With.extras.widgets.on.push({ id: "waypoint-room", name: "Room", package: "waypointmu/waypoint-room" }, { id: "waypoint-vitals", name: "Vitals", package: "waypointmu/waypoint-vitals" });
+  kv.layouts.worlds.w.With.extras.widgets.on.push({ id: "waypoint-room", name: "Room", package: "c/waypointmu/waypoint-room" }, { id: "waypoint-vitals", name: "Vitals", package: "c/waypointmu/waypoint-vitals" });
   const c2 = client({ gplus: null, fields: {}, kv, widgets: WL, arr: tree("full") });
   await (f.useCairn(await freshCairn()), f.start());
   c2.handlers.message({ op: "load", name: "With" }, "w");
