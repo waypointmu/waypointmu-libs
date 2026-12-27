@@ -79,7 +79,10 @@ export function connectFrame(post: (m: FrameMessage) => void, storage: FrameStor
   const publish = (): void => {
     if (!state) return;
     const shown = state.worlds.filter((w) => ready.has(w.id));
-    const fg = shown.some((w) => w.id === state?.fg) ? state.fg : (shown[0]?.id ?? null);
+    // the window's foreground world stays it, even one the screen is not for or has not heard from yet:
+    // another world is never put in its place
+    const known = [...state.worlds, ...(state.others ?? [])].some((w) => w.id === state?.fg);
+    const fg = known ? state.fg : (shown[0]?.id ?? null);
     useSessions.setState({
       sessions: Object.fromEntries(shown.map((w) => [w.id, w])),
       order: shown.map((w) => w.id),

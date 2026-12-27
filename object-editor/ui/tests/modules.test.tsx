@@ -33,7 +33,14 @@ describe('game modules', () => {
       mud: sess('mud', { gameType: 'other' }),
       pm: sess('pm', { gameType: 'pennmush', gameFamily: 'mush' }),
     };
-    expect(pickEditorSession({ fg: 'mud', order: ['mud', 'pm'], sessions })).toBe('pm');
+    expect(pickEditorSession({ fg: 'pm', order: ['mud', 'pm'], sessions })).toBe('pm');
+    // no other world's editor stands in for the foreground one
+    expect(pickEditorSession({ fg: 'mud', order: ['mud', 'pm'], sessions })).toBeNull();
+    expect(pickEditorSession({ fg: 'elsewhere', order: ['pm'], sessions: { pm: sessions.pm } })).toBeNull();
+    // without a foreground world, or with an ended one, the first editor world
+    expect(pickEditorSession({ fg: null, order: ['mud', 'pm'], sessions })).toBe('pm');
+    const ended = { ...sessions, mud: { ...sessions.mud, state: 'ended' as const } };
+    expect(pickEditorSession({ fg: 'mud', order: ['mud', 'pm'], sessions: ended })).toBe('pm');
     expect(pickEditorSession({ fg: 'mud', order: ['mud'], sessions: { mud: sessions.mud } })).toBeNull();
     expect(
       pickEditorSession({ fg: 'pm', order: ['pm'], sessions: { pm: { ...sessions.pm, state: 'ended' } } }),

@@ -11,15 +11,22 @@ import type { EditCommand } from './command';
 import { OBJECT_EDITOR, hasModule, sessionHasModule } from '../modules';
 
 /**
- * The world the editor works on: the foreground session while it is connected, else the first
- * connected one. Only worlds of a game type the Object Editor module covers (the MU* family) count.
+ * The world the editor works on: the foreground session while it is connected, else (no foreground
+ * world, or it has ended) the first connected one. Only worlds of a game type the Object Editor module
+ * covers (the MU* family) count. A live foreground world of another kind gets none: another world's
+ * objects are never shown in its place.
  */
 export function pickEditorSession(s: Pick<SessionsState, 'fg' | 'order' | 'sessions'>): string | null {
   const live = (id: string | null): boolean =>
     !!id && !!s.sessions[id] && s.sessions[id].state !== 'ended' && hasModule(OBJECT_EDITOR, s.sessions[id]);
   if (live(s.fg)) return s.fg;
+  // in front and not ended, but not an editor world (the screen is told of no session for it)
+  if (s.fg && s.sessions[s.fg]?.state !== 'ended') return null;
   return s.order.find((id) => live(id)) ?? null;
 }
+
+export const NOT_AN_EDITOR_WORLD =
+  'The Object Editor is for MU* games (PennMUSH, CobraMUSH, TinyMUX, TinyMUSH...). The foreground world is not one, or its type is not known yet.';
 
 export const activeEditorSession = (): string | null => pickEditorSession(useSessions.getState());
 
@@ -28,12 +35,7 @@ export function enterEditor(): void {
   const sid = activeEditorSession();
   // the editor is opened from a MU* world; from another kind of game it does not exist
   if (!sid || !sessionHasModule(OBJECT_EDITOR, useSessions.getState().fg)) {
-    useUi
-      .getState()
-      .toast(
-        'info',
-        'The Object Editor is for MU* games (PennMUSH, CobraMUSH, TinyMUX, TinyMUSH...). The foreground world is not one, or its type is not known yet.',
-      );
+    useUi.getState().toast('info', NOT_AN_EDITOR_WORLD);
     return;
   }
   useUi.getState().setView('editor');

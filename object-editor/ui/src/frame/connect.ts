@@ -1,7 +1,13 @@
 // The Object Editor's side of the frame: it opens as the editor view of the first MU* world that
 // has answered, and tells the window when the user leaves it.
 import { parseEditCommand } from '../lib/editor/command';
-import { closeActiveEditorTab, activeEditorSession, enterEditor, runEditCommand } from '../lib/editor/view';
+import {
+  NOT_AN_EDITOR_WORLD,
+  closeActiveEditorTab,
+  activeEditorSession,
+  enterEditor,
+  runEditCommand,
+} from '../lib/editor/view';
 import { restoreWorkspace, startPersistence } from '../state/editorStore';
 import type { Controller } from '../state/controller-context';
 import { useUi } from '../../../../editor-common/ui/src/state/stores';
@@ -11,6 +17,9 @@ import { createEditEngine } from './editEngine';
 import type { FrameMessage } from '../../../../editor-common/ui/src/frame/protocol';
 import type { FrameStorage } from '../../../../editor-common/ui/src/frame/storage';
 
+// said once each time the window puts a world of another kind in front of the editor
+let refused = false;
+
 const hooks: FrameHooks = {
   engine: createEditEngine,
   start: startPersistence,
@@ -19,6 +28,14 @@ const hooks: FrameHooks = {
     if (cmd) void runEditCommand(cmd);
   },
   show: (host) => {
+    const state = host.state();
+    const other = !!state?.visible && !!state.others?.some((w) => w.id === state.fg);
+    if (other && !refused) {
+      useUi.getState().toast('info', NOT_AN_EDITOR_WORLD);
+      host.post({ type: 'close' });
+    }
+    refused = other;
+    if (other) return;
     // the editor leaves by itself without a world, so it is shown only once one has answered
     if (!host.state()?.visible || host.readyCount() === 0 || useUi.getState().view !== 'terminal') return;
     if (!activeEditorSession()) return;

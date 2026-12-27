@@ -5,6 +5,7 @@ import { act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { connect } from '../src/frame/connect';
 import { createEditEngine } from '../src/frame/editEngine';
+import { NOT_AN_EDITOR_WORLD } from '../src/lib/editor/view';
 import { appKey } from '../../../editor-common/ui/src/frame/keys';
 import type { FrameMessage, HostState } from '../../../editor-common/ui/src/frame/protocol';
 import { FrameStorage, worldsFor } from '../../../editor-common/ui/src/frame/storage';
@@ -78,6 +79,18 @@ describe('frame wiring', () => {
     act(() => frame.onHost(state({ visible: false })));
     expect(useUi.getState().view).toBe('terminal');
     expect(of('close')).toHaveLength(1);
+  });
+
+  it('leaves, and says why, when a world of another kind comes to the front', () => {
+    act(() => frame.onHost(state()));
+    act(() => frame.onHost({ type: 'message', world: 'b', data: { t: 'hello', storage: {} } }));
+    sent.length = 0;
+    const other = state({ fg: 'm', others: [{ id: 'm', name: 'm', host: 'h', port: 1 }] });
+    act(() => frame.onHost(other));
+    act(() => frame.onHost(other));
+    expect(useSessions.getState().fg).toBe('m');
+    expect(of('close')).toHaveLength(1);
+    expect(of('toast')).toEqual([{ type: 'toast', level: 'info', text: NOT_AN_EDITOR_WORLD }]);
   });
 
   it('passes toasts and dialogs to the window, and switches worlds through it', () => {
