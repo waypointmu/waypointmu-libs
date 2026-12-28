@@ -267,3 +267,8 @@ test("settings form: the preview is the bar at the chosen look and height: Look,
   assert.equal(previewOf({ rowHeight: "touch" }).density, "touch");
   assert.ok(p.items.every((i) => !i.menu));
 });
+
+test("exits stay on a row that scrolls, so a narrow screen reaches them", () => {
+  const spec = buildBar({ sections: sectionsOf({ settings: S, family: "mud", contributed }), settings: S }).spec;
+  assert.equal(spec.items.find((i) => i.id === "exits.Cobranet").fold, undefined);
+});

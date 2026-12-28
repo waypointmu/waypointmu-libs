@@ -230,7 +230,7 @@ export function sectionsOf({ settings, family, contributed = [], fallbackExits =
   if (!exitItems.length) exitItems = fallbackExits;
   const { compass, named } = splitExits(exitItems);
   if (settings.compass.show && compass.length) out.push({ id: "compass", title: "Directions", order: ORDER.compass, group: "compass", hue: "tertiary", own: true, items: compass });
-  if (settings.exits.show && named.length) out.push({ id: "exits", title: "Exits", order: ORDER.exits, group: "exits", hue: "accent", own: true, fold: true, items: named.slice(0, MAX_EXITS) });
+  if (settings.exits.show && named.length) out.push({ id: "exits", title: "Exits", order: ORDER.exits, group: "exits", hue: "accent", own: true, fold: settings.exits.layout === "wrap", items: named.slice(0, MAX_EXITS) });
   for (const s of rest) out.push({ id: s.provider.replace(/[^A-Za-z0-9._-]+/g, "-") + "." + s.id, title: s.title, order: s.order, group: "x-" + safeId(s.provider + "." + s.id, new Set(), 30), hue: "", own: false, provider: s.provider, source: s, items: s.items });
   return out.sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : 1));
 }

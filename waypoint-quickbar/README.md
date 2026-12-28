@@ -35,7 +35,9 @@ the item spec). Everything visual is the shell's **generic button-row renderer**
 * Targets are at least 38 px high (44 px on a touch pointer); hover lifts the outline, pressed moves 1 px, focus shows the
   theme's focus ring, transitions are short and switched off under reduced motion; forced-colours has fallbacks.
 * **Responsive**: wide shows icon and label; narrower hides labels of buttons that have an icon (the label stays the
-  accessible name); narrower still folds the named exits into the ... menu; a long exit list scrolls with fading edges or wraps.
+  accessible name); a long row
+  scrolls sideways with fading edges, so the named exits stay on it; with many exits set to wrap, a narrow row folds them
+  into the ... menu instead.
 * **Keyboard**: the bar is one toolbar: Tab enters and leaves, arrow keys, Home and End move between buttons (disabled
   ones are skipped); the ... menu opens with Enter, arrows move, Escape closes and returns focus.
 * Colour is never the only signal: icons, labels, the active item's underline and glow, the dashed outline of a locked exit.
