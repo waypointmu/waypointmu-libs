@@ -22,7 +22,7 @@ export function start(api) {
     publish();
     const layout = cairn.layout.loadSource({ xml: api.read("widgets/vitals.layout.xml") });
     const mine = cairn.wm.window({ id: "waypoint-vitals", title: "Vitals", role: "vitals", surface: "dock", dock: "right", size: { w: "26%", h: "40%" } }, layout.root);
-    mine.on("close", () => { if (win && win.mine === mine) { win.layout.dispose?.(); win = null; dismissed = true; } });
+    mine.on("close", () => { if (win && win.mine === mine) { win.layout.destroy(); win = null; dismissed = true; } });
     win = { mine, layout };
     layout.refresh();
   }
@@ -35,7 +35,9 @@ export function start(api) {
     stop();
     const w = win;
     win = null;
-    if (w) { w.mine.close(); w.layout.dispose?.(); }
+    // the layout goes first, while its window is still there: one that is left keeps following its data
+    // and patches a tree that has gone (a front end need not send the window's "close")
+    if (w) { w.layout.destroy(); w.mine.close(); }
   }
 
   function frame() {

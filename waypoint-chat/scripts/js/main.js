@@ -687,12 +687,12 @@ export function start(api) {
 
   function popOut(name) {
     const had = pops.get(name);
-    if (had) { pops.delete(name); had.win.close(); had.layout.dispose?.(); paintTabs(); fill(); return; }
+    if (had) { pops.delete(name); had.layout.destroy(); had.win.close(); paintTabs(); fill(); return; }
     const id = "chatpop" + ++seq, pkg = "Chat." + id;
     const layout = load(id, pkg, () => name);
     const w = cairn.wm.window({ id: "waypoint-chat.pop." + name.replace(/[^\w-]+/g, "-"), title: chat.caption(name), role: "chat",
       surface: "float", size: { w: "32%", h: "35%" } }, layout.root);
-    w.on("close", () => { if (pops.get(name)?.win === w) { pops.delete(name); layout.dispose?.(); paintTabs(); fill(); } });
+    w.on("close", () => { if (pops.get(name)?.win === w) { pops.delete(name); layout.destroy(); paintTabs(); fill(); } });
     pops.set(name, { win: w, layout, pkg });
     chat.seen(name);
     paintTabs();
@@ -746,7 +746,7 @@ export function start(api) {
     paintTabs();
     const win = cairn.wm.window({ id: "waypoint-chat", title: "Chat", role: "chat", surface: "dock", dock: "right", size: { w: "30%", h: "55%" } }, layout.root);
     ui.win = win;
-    win.on("close", () => { if (ui && ui.win === win) { ui.layout.dispose?.(); ui = null; dismissed = true; syncGag(); } });
+    win.on("close", () => { if (ui && ui.win === win) { ui.layout.destroy(); ui = null; dismissed = true; syncGag(); } });
     fill();
     syncGag();
   }
@@ -754,8 +754,10 @@ export function start(api) {
   function hide() {
     const was = ui, open = [...pops.values()];
     ui = null; pops.clear();
-    for (const p of open) { p.win.close(); p.layout.dispose?.(); }
-    if (was) { was.win.close(); was.layout.dispose?.(); }
+    // the layout goes first, while its window is still there: one that is left keeps following its data
+    // and patches a tree that has gone (a front end need not send the window's "close")
+    for (const p of open) { p.layout.destroy(); p.win.close(); }
+    if (was) { was.layout.destroy(); was.win.close(); }
     syncGag();
   }
 

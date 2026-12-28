@@ -2,7 +2,7 @@
   "format": 1,
   "id": "c/waypointmu/waypoint-vitals",
   "kind": "world",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "title": "Waypoint Vitals",
   "description": "Health, mana and moves, character status, your target and your group, drawn from the GMCP an ordinary game sends.",
   "scope": "world",

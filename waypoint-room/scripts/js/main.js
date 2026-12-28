@@ -89,7 +89,7 @@ export function start(api) {
     at("prefix").on("submit", (e) => { settings = settingsFrom({ ...settings, prefix: field(e).replace(/^\s+/, "") }); saveSettings(); syncBar(); at("prefix").set({ value: "" }); note = "Exit prefix: \"" + settings.prefix + "\""; paint(); });
     at("itemcmd").on("submit", (e) => { settings = settingsFrom({ ...settings, itemCmd: field(e) }); saveSettings(); at("itemcmd").set({ value: "" }); note = "Item click sends: " + settings.itemCmd + " <item>"; paint(); });
     const mine = cairn.wm.window({ id: "waypoint-room", title: "Room", role: "room", surface: "dock", dock: "right", size: { w: "26%", h: "50%" } }, layout.root);
-    mine.on("close", () => { if (win && win.mine === mine) { win.layout.dispose?.(); win = null; dismissed = true; } });
+    mine.on("close", () => { if (win && win.mine === mine) { win.layout.destroy(); win = null; dismissed = true; } });
     win.mine = mine;
     paint();
   }
@@ -97,7 +97,9 @@ export function start(api) {
   function hide() {
     const w = win;
     win = null;
-    if (w) { w.mine.close(); w.layout.dispose?.(); }
+    // the layout goes first, while its window is still there: one that is left keeps following the room
+    // and patches a tree that has gone (a front end need not send the window's "close")
+    if (w) { w.layout.destroy(); w.mine.close(); }
   }
 
   function syncBar() {
