@@ -40,6 +40,8 @@
         /shift%; \
     /done
 
+;;; TF warns when a macro takes a builtin's name. This one does so on purpose: gag that one warning.
+/def -i -ag -h"CONFLICT connect" cairn_quiet_connect
 /def -i connect = \
     /let _new=$(/cairn_spaced %*)%; \
     /if ( _new !~ "" ) \
@@ -47,6 +49,7 @@
     /else \
         /@connect %*%; \
     /endif
+/undef cairn_quiet_connect
 
 ;;; tf-lib's /world, with the same look-up.
 /def -i world = \
