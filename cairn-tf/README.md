@@ -13,6 +13,7 @@ else about start-up is TF in these files, so it changes with a library release, 
 | `stdlib.wpmu.tf` | both entry points, first | library checks and consent (`/lib offer`), tf-lib's `stdlib.tf`, the saved worlds, the startup files, activation, the daily update check |
 | `cairn-connect.tf` | `stdlib.wpmu.tf`, after tf-lib | `/lconnect` (`/connect -L`: open a world on this computer) and `/rconnect` (`/connect -r`: open it on a relay) |
 | `cairn-worlds.tf` | `stdlib.wpmu.tf`, after tf-lib | `/addworld` typed with no arguments opens the new-world form (wpmu) or the World manager (the Client); `/listworlds -g` opens the world manager, and in the Client so does `/listworlds` typed with no arguments; otherwise, and from scripts, both are TF's (`/@addworld`, `/@listworlds`). Uses the clients' `wpmu_typed()` and `wpmu_dialog()` |
+| `cairn-charset.tf` | `stdlib.wpmu.tf`, after tf-lib | answers a game's character set menu at connect (UTF-8, else KOI8-R, else GBK) and sets that encoding; `/set wpmu_charset_menu=off` turns it off. Does nothing on a client without `/charset_menu` |
 | `cairn-kbbind.tf` | `stdlib.wpmu-tui.tf` | the panel keys (`^Xn`/`^Xp`, `^O`, the `^X` family to `/winnav`, including `^X t`/`^X T` for tabs and `^X a` for attention, `^X e` to `/emoji pick`) |
 
 The commands these files use (`/lib`, `/wpask`, `/wpstate`, `/wpmu_boot`, `/ext`) and the `lib_*` functions
