@@ -316,8 +316,32 @@ export function start(api) {
     }
   });
 
+  // The rooms passed through while nobody was watching come as one batch (client API 64) and raise no
+  // events. They are put on the map and drawn once; nothing is walked, recorded or said for them.
+  let away = false, ready = false, waiting = [];
+  function takeAway(rooms) {
+    if (!ready) { waiting.push(...rooms); return; }   // the saved map is still loading
+    if (!rooms.length || shouldYield("map")) return;
+    let placed = false;
+    away = true;
+    try {
+      for (const data of rooms) store.feed("Room.Info", data);
+    } finally {
+      away = false;
+    }
+    if (tracker.here() !== null) { ui.open(); redraw(); placed = true; }
+    if (placed && map.rev) persist.touch();
+  }
+  optional("history", () => {
+    if (typeof wpmu === "undefined" || !wpmu.history) return;
+    wpmu.history.on((h) => {
+      try { takeAway(h.gmcp.filter((g) => g.package.toLowerCase() === "room.info").map((g) => g.data)); } catch (e) { warn(e); }
+    }, { gmcp: ["Room.Info"] });
+  });
+
   function onRoom(seen) {
     if (!seen || shouldYield("map")) return;
+    if (away) { tracker.room(seen); return; }
     const before = tracker.here();
     const res = tracker.room(seen);
     if (!res) return;
@@ -341,5 +365,7 @@ export function start(api) {
     store.on("players", () => { if (tracker.here() !== null) redraw(); });
     store.on("group", () => { if (tracker.here() !== null) redraw(); });
     store.start();
+    ready = true;
+    takeAway(waiting.splice(0));
   }, warn);
 }

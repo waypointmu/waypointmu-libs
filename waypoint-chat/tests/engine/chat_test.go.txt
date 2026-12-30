@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -561,5 +562,110 @@ func TestWaypointChatAsksHowToTalk(t *testing.T) {
 	}
 	if got := submit("chat:say", "anyone?"); len(got) != 1 || !strings.HasSuffix(got[0], "shh anyone?") {
 		t.Fatalf("after the answer: %q", got)
+	}
+}
+
+// history is what a relay replayed, as the engine hands it to wpmu.history.on (client API 64).
+func (g *wpRig) history(channel string, texts ...string) {
+	g.t.Helper()
+	msgs := []any{}
+	for _, x := range texts {
+		msgs = append(msgs, map[string]any{"package": "Comm.Channel.Text", "data": map[string]any{"channel": channel, "talker": "Bram", "text": x}})
+	}
+	if err := g.h.do(func() {
+		g.h.bus.Raise(g.h.world, "history.load", map[string]any{"world": g.h.world, "gap": false, "truncated": false, "lines": []any{}, "gmcp": msgs})
+	}); err != nil {
+		g.t.Fatal(err)
+	}
+}
+
+func TestWaypointChatTakesAHistoryBatch(t *testing.T) {
+	g := wpLoad(t)
+	g.history("gossip", "first from before", "second from before", "third from before")
+	g.wait("first from before", "third from before", `text="gossip"`)
+	// the store still holds the newest body and may hand it over again: it is not said twice
+	g.say("gossip", "third from before")
+	g.say("gossip", "a live one")
+	s := g.wait("a live one")
+	if n := strings.Count(s, "third from before"); n != 1 {
+		t.Fatalf("%d copies of the newest old message:\n%s", n, s)
+	}
+}
+
+// WP_MEASURE=3000: the cost of that many messages as live events and as one batch.
+func TestWaypointChatMeasureHistory(t *testing.T) {
+	n, _ := strconv.Atoi(os.Getenv("WP_MEASURE"))
+	if n == 0 {
+		t.Skip("WP_MEASURE is not set")
+	}
+	text := func(i int) string { return fmt.Sprintf("Bram gossips: message number %d of the night", i) }
+	run := func(name string, f func(g *wpRig)) {
+		g := wpLoad(t)
+		g.gmcp("Comm.Channel.List", `[{"name":"gossip","caption":"Gossip"}]`)
+		g.wait(`text="Gossip"`)
+		g.r.take()
+		g.r.mu.Lock()
+		before := len(g.r.events)
+		g.r.mu.Unlock()
+		start := time.Now()
+		f(g)
+		g.wait(fmt.Sprintf("message number %d of", n-1))
+		took := time.Since(start)
+		g.r.mu.Lock()
+		events, bytes := len(g.r.events)-before, 0
+		for _, e := range g.r.events[before:] {
+			bytes += len(e)
+		}
+		g.r.mu.Unlock()
+		t.Logf("%s: %d messages, %v, %d events to the window, %d bytes of them", name, n, took.Round(time.Millisecond), events, bytes)
+	}
+	run("live events", func(g *wpRig) {
+		for i := range n {
+			g.say("gossip", text(i))
+		}
+	})
+	run("history batch", func(g *wpRig) {
+		all := make([]string, n)
+		for i := range all {
+			all[i] = text(i)
+		}
+		g.history("gossip", all...)
+	})
+}
+
+// On a game with no OOB chat, what was said while away is in the text lines.
+func TestWaypointChatTakesAHistoryOfLines(t *testing.T) {
+	g := wpLoad(t)
+	lines := []any{}
+	for _, x := range []string{`Bram pages: were you there?`, `You paged Bram with 'yes'.`, `The sun sets over the hills.`} {
+		lines = append(lines, map[string]any{"text": x})
+	}
+	if err := g.h.do(func() {
+		g.h.bus.Raise(g.h.world, "history.load", map[string]any{"world": g.h.world, "gap": false, "truncated": false, "lines": lines, "gmcp": []any{}})
+	}); err != nil {
+		t.Fatal(err)
+	}
+	s := g.wait("were you there?")
+	if strings.Contains(s, "sun sets") {
+		t.Fatalf("game output in chat:\n%s", s)
+	}
+	if n := strings.Count(s, "were you there?"); n != 1 {
+		t.Fatalf("the page is there %d times:\n%s", n, s)
+	}
+}
+
+// A line that is also in the batch as OOB is kept once.
+func TestWaypointChatHistoryLineAndCopy(t *testing.T) {
+	g := wpLoad(t)
+	msg := map[string]any{"package": "Comm.Channel.Text", "data": map[string]any{"channel": "tell", "talker": "Bram", "text": "Bram pages: only once"}}
+	if err := g.h.do(func() {
+		g.h.bus.Raise(g.h.world, "history.load", map[string]any{"world": g.h.world, "gap": false, "truncated": false,
+			"lines": []any{map[string]any{"text": "Bram pages: only once"}}, "gmcp": []any{msg}})
+	}); err != nil {
+		t.Fatal(err)
+	}
+	s := g.wait("only once")
+	if n := strings.Count(s, "only once"); n != 1 {
+		t.Fatalf("there %d times:\n%s", n, s)
 	}
 }

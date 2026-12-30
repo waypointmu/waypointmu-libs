@@ -50,9 +50,11 @@ export function start(api) {
   const editing = new Set();  // channels whose command the player is changing
   let ui = null, live = false, dismissed = false;   // ui: { win, layout, tabKey, pills }
   let saver = null, trigger = null, loaded = false, dirty = false, seq = 0;
+  let batching = false;   // a history batch is being taken in: draw and save once, at its end
 
   function save() {
     dirty = true;
+    if (batching) return;
     if (forgotten && chat.size() === 0) return;
     if (!loaded || saver !== null) return; // nothing is written over history that is still loading
     saver = cairn.timer.after(800, () => {
@@ -141,6 +143,7 @@ export function start(api) {
   function saveOpts() { Promise.resolve(cairn.store.set(OPTS_KEY, { colour: colourMode, talk: talkOverride, page: pageOverride, oob: oobData || undefined, redirect: redirect || undefined, ask: policySaved ? probe.policy() : undefined, askChosen: policySaved && probe.policy() === "ask" ? true : undefined, chans: probed.size ? [...probed] : undefined })).catch((e) => api.log("warn", "options not saved: " + e)); }
 
   function saveStrip() {
+    if (batching) return;
     if (stripSaver !== null) return;
     stripSaver = cairn.timer.after(800, () => {
       stripSaver = null;
@@ -161,7 +164,7 @@ export function start(api) {
 
   // The strip: All, the primary channels, then one "More (N)" button with what the rest have unread.
   function paintTabs() {
-    if (!ui) return;
+    if (!ui || batching) return;
     const all = chat.channels().map((ch) => ch.name);
     strip.fill(all);
     const names = [ALL, ...strip.tabs()];
@@ -294,6 +297,7 @@ export function start(api) {
   function closePicker() { pickerOpen = false; paintTabs(); fill(); }
 
   function fill() {
+    if (batching) return;
     if (ui) {
       const b = bindings(chat, chat.selected, { tabbed: true, popped: pops.has(chat.selected), menu: menuOpen, picker: pickerOpen, strip, threadsShow: true, sayOn: sayChannel(), sayOpen, sayChoices: sayList().length + 1, addMode, colourMode, display: decor.override(chat.selected).mode, ...opts(chat.selected) });
       if (pickerOpen) b.picker.none = !!ui.pickNone;
@@ -616,6 +620,75 @@ export function start(api) {
     live = true; render(); save();
   }
 
+  // What a line of text says, to chat: null when it is not chat.
+  function recognise(raw, now) {
+    const got = know.classify(raw, { family: textFamily, known: textKnown(), oob: oobChat, strict: probed.size > 0, now });
+    if (got || !know.wants(oobChat) || isGameNotice(raw)) return got;
+    // a channel whose decoration was learned from its OOB lines is recognised by it, whatever the table says
+    const seen = decor.match(raw);
+    if (!seen || !((!oobChat && !probed.size) || knownChannels().has(seen.channel))) return null;
+    const line = parseColours(raw).plain.replace(/[\r\n]+$/, "");
+    return { kind: "channel", channel: seen.channel, sender: (/^(\S+)/.exec(seen.rest) || [])[1] || "", text: seen.rest, line, by: "learned", source: "learned" };
+  }
+
+  // The item chat keeps for a recognised line.
+  function itemOf(got, raw, now) {
+    const text = got.line;
+    const pr = parseColours(raw, { mode: colourMode }), runs = styled(pr.runs) ? fitRuns(pr.runs, text) : undefined;
+    let item;
+    if (got.kind === "channel") item = { t: now, c: got.channel || "chat", f: got.sender || "", x: text };
+    else {
+      const out = got.kind === "page-out", note = got.kind === "page-note";
+      if (got.alias) th.learnAlias(got.sender, got.alias);
+      item = { t: now, c: "tell", f: out || note ? "" : th.person(got.sender || ""), x: text, d: out ? "out" : note ? "note" : "in",
+        n: out ? got.recipient || "" : note ? got.recipient || lastSent.join(", ") : th.person(got.sender || "") };
+      if (got.others) item.g = got.others;
+      if (out && got.recipient) item.n = got.recipient;
+      if (!item.n) item.n = got.sender || got.recipient || "";
+    }
+    if (runs) item.r = runs;
+    if (item.c !== DM) {
+      learnAlias(item, now);
+      const dec = decor.read(item.c, item.f, text, raw, now);
+      item.dp = dec.dp; item.tl = dec.tl; if (dec.ti) item.ti = dec.ti; if (dec.un) item.un = true;
+    }
+    item.s = "t";   // recognised from plain text: an OOB copy that arrives later replaces it
+    return item;
+  }
+
+  // What the relay kept while we were away, all at once: nothing is asked of the game, nothing gagged, one redraw.
+  // The GMCP copies go first, so a line that is one of them is left out.
+  function takeHistory(h) {
+    batching = true;
+    try {
+      const msgs = h.gmcp.slice(-CAP), copies = new Map();
+      const key = (x) => String(x).replace(/\s+/g, " ").trim();
+      for (const g of msgs) {
+        const x = key(parseColours(String((g.data && g.data.text) ?? ""), { mode: colourMode }).plain);
+        copies.set(x, (copies.get(x) || 0) + 1);
+        store.feed("Comm.Channel.Text", g.data);
+      }
+      const copy = (x) => { const n = copies.get(key(x)); if (!n) return false; copies.set(key(x), n - 1); return true; };
+      if (!know.wants(oobChat)) return;
+      for (const l of h.lines || []) {
+        const raw = String(l.text), now = Date.now(), plain = parseColours(raw).plain;
+        if (isBoardLine(raw) || parseListLine(fam().listParser, plain)) continue;
+        const got = recognise(raw, now);
+        if (!got || got.kind === "own-join" || got.kind === "own-leave" || got.kind === "chan-note") continue;
+        if (copy(got.text || got.line) || copy(got.line)) continue;
+        const item = itemOf(got, raw, now);
+        if (!chat.add(item, pops.has(item.c))) continue;
+        if (item.c === DM) { pageArrived(item, now); chat.evidence(got.line); }
+        else strip.activity(item.c, now, { muted: chat.muted(item.c), ...ctx() });
+        live = true;
+      }
+    } finally {
+      batching = false;
+      chat.expectAgain(Date.now());   // the newest body of each is still in the store, which may hand it over again
+      saveStrip(); save(); paintTabs(); fill(); render();
+    }
+  }
+
   function onTextLine() {
     const raw = String(cairn.line.text());
     const now = Date.now();
@@ -635,12 +708,7 @@ export function start(api) {
     if (/ has (?:joined|left) this channel\.?\s*$/.test(parseColours(raw).plain)) scheduleAuto(1500);   // the channel list may have changed
     if (isBoardLine(raw)) return;   // the CNET bulletin board is game output, never chat
     if (learnFromList(parseColours(raw).plain)) return;
-    let got = know.classify(raw, { family: textFamily, known: textKnown(), oob: oobChat, strict: probed.size > 0, now });
-    if (!got && know.wants(oobChat) && !isGameNotice(raw)) {
-      // a channel whose decoration was learned from its OOB lines is recognised by it, whatever the table says
-      const seen = decor.match(raw);
-      if (seen && ((!oobChat && !probed.size) || knownChannels().has(seen.channel))) { const text0 = parseColours(raw).plain.replace(/[\r\n]+$/, ""); got = { kind: "channel", channel: seen.channel, sender: (/^(\S+)/.exec(seen.rest) || [])[1] || "", text: seen.rest, line: text0, by: "learned", source: "learned" }; }
-    }
+    const got = recognise(raw, now);
     if (!got) return;
     if (got.kind === "own-join" || got.kind === "own-leave" || got.kind === "chan-note") { ownNote(got, now); return; }
     const text = got.line;
@@ -649,22 +717,7 @@ export function start(api) {
       if (got.kind === "channel" ? chat.hidden(got.channel) : chat.hidden("tell")) cairn.line.gag();
       return;
     }
-    const pr = parseColours(raw, { mode: colourMode }), runs = styled(pr.runs) ? fitRuns(pr.runs, text) : undefined;
-    let item;
-    if (got.kind === "channel") item = { t: now, c: got.channel || "chat", f: got.sender || "", x: text };
-    else {
-      const out = got.kind === "page-out", note = got.kind === "page-note";
-      if (got.alias) th.learnAlias(got.sender, got.alias);
-      item = { t: now, c: "tell", f: out || note ? "" : th.person(got.sender || ""), x: text, d: out ? "out" : note ? "note" : "in",
-        n: out ? got.recipient || "" : note ? got.recipient || lastSent.join(", ") : th.person(got.sender || "") };
-      if (got.others) item.g = got.others;
-      if (out && got.recipient) item.n = got.recipient;
-      if (!item.n) item.n = got.sender || got.recipient || "";
-    }
-    if (runs) item.r = runs;
-    if (item.c !== DM) learnAlias(item, now);
-    if (item.c !== DM) { const dec = decor.read(item.c, item.f, text, raw, now); item.dp = dec.dp; item.tl = dec.tl; if (dec.ti) item.ti = dec.ti; if (dec.un) item.un = true; }
-    item.s = "t";   // recognised from plain text: an OOB copy that arrives later replaces it
+    const item = itemOf(got, raw, now);
     if (!chat.add(item, pops.has(item.c))) return;
     if (item.c === DM && item.d === "note") { for (const n of (got.recipient ? [got.recipient] : lastSent)) if (!/is (?:away|idle)/.test(text)) toBad.add(n.toLowerCase()); chipsRepaint(); }
     if (item.c === DM) pageArrived(item, now);
@@ -762,6 +815,7 @@ export function start(api) {
   }
 
   function render() {
+    if (batching) return;
     if (!live || dismissed || shouldYield("chat")) { if (ui || pops.size) hide(); return; }
     if (!ui) open(); else { paintTabs(); fill(); }
   }
@@ -800,7 +854,7 @@ export function start(api) {
     if (!chat.add(item, pops.has(m.channel))) return;
     if (m.channel === DM) { if (chat.evidence(text)) { paintTabs(); fill(); } pageArrived(item, item.t); }
     if (strip.activity(m.channel, item.t, { muted: chat.muted(m.channel), ...ctx() })) saveStrip(); else if (chat.unread(m.channel)) saveStrip();
-    if (chat.hidden(m.channel) && trigger !== null) gate.expect(text, item.t);
+    if (chat.hidden(m.channel) && trigger !== null && !batching) gate.expect(text, item.t);   // no line trigger runs for old lines
     live = true;
     render();
     save();
@@ -977,6 +1031,15 @@ export function start(api) {
   // every saved store is in: a world known to be OOB (stored from an earlier run, or found this run) is cleaned of what
   // earlier versions or the first lines guessed from text, once, keeping the player's own settings
   Promise.allSettled(loading).then(() => { restored = true; settle(); });
+
+  // What the game said while nobody was watching comes as one batch (client API 64), and raises no events:
+  // every message is filed, and the windows are drawn and the history saved once. Older clients have no
+  // wpmu.history and send it all as ordinary messages.
+  if (typeof wpmu !== "undefined" && wpmu.history) {
+    // (after the saved stores: a package that started late is given the batch at once)
+    wpmu.history.on((h) => { if (restored) takeHistory(h); else Promise.allSettled(loading).then(() => takeHistory(h)); },
+      { lines: true, gmcp: ["Comm.Channel.Text"] });
+  }
 
   store.start();
 }

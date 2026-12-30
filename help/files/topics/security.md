@@ -60,7 +60,7 @@ In wpmu a waiting question shows as rows just above the status line, for the wor
 
 ## Script limits
 
-Every call into Lua or JavaScript (a trigger, a handler, a timer tick, loading a file) runs under limits. Your TinyFugue macros have no time limit, only the language's own `max_iter` and `max_recur`, as in TinyFugue.
+Every call into Lua or JavaScript (a trigger, a handler, a timer tick, loading a file) runs under limits. Your TfScript macros have no time limit, only the language's own `max_iter` and `max_recur`, as in TinyFugue.
 
 | setting | default | limits |
 |---|---|---|
@@ -97,7 +97,7 @@ A call that goes over a hard limit is stopped and reported; the client and your 
 /scripts                  show what is off
 ```
 
-It stops scripts, packages and extensions; your TinyFugue macros keep running. See [[/scripts]].
+It stops scripts, packages and extensions; your TfScript macros keep running. See [[/scripts]].
 
 ## What is checked before code arrives
 

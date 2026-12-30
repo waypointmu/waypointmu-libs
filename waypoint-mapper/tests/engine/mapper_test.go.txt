@@ -7,6 +7,7 @@ package js
 // Evennia demo tour into it. Run by tests/engine/run.sh.
 
 import (
+	"fmt"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -532,5 +533,26 @@ func TestMapperBigMapInEngine(t *testing.T) {
 	// an area above the page size is sent as the part around the player
 	if (total <= 2500 && n != total) || n == 0 || n > 49*49 {
 		t.Fatalf("drawn %d; log:\n%s", n, strings.Join(again.logs, "\n"))
+	}
+}
+
+// Rooms passed through while away arrive as one history batch (client API 64): they are on the map,
+// nothing is walked or sent for them.
+func TestMapperTakesAHistoryBatch(t *testing.T) {
+	m := newMapperRig(t, t.TempDir())
+	room := func(n int, exits map[string]any) map[string]any {
+		return map[string]any{"package": "Room.Info", "data": map[string]any{"num": n, "name": fmt.Sprintf("Away room %d", n), "area": "Away", "exits": exits}}
+	}
+	m.bus.Raise("s-w", "history.load", map[string]any{"world": "w", "gap": false, "truncated": false, "lines": []any{},
+		"gmcp": []any{room(1, map[string]any{"e": 2}), room(2, map[string]any{"w": 1, "e": 3}), room(3, map[string]any{"w": 2})}})
+	m.wait(2 * time.Second)
+	b, _ := json.Marshal(m.list("rooms"))
+	for _, name := range []string{"Away room 1", "Away room 2", "Away room 3"} {
+		if !strings.Contains(string(b), name) {
+			t.Fatalf("%s is not on the map: %s", name, b)
+		}
+	}
+	if len(m.sent) != 0 {
+		t.Fatalf("sent %v", m.sent)
 	}
 }

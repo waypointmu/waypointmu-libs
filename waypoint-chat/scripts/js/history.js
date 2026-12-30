@@ -117,6 +117,11 @@ export function createChat(cap = 1000) {
       }
       return true;
     },
+    /** The newest message of each channel may be handed over once more (a history batch was just taken in). */
+    expectAgain(now, window = 1500) {
+      replay = new Map(items.map((it) => [it.c, it.x]));
+      replayUntil = now + window;
+    },
     /** The game's OOB copy of a message that was first recognised from plain text: it replaces it (OOB is exact). */
     upgrade(item) {
       for (let i = items.length - 1; i >= 0 && i >= items.length - 40; i--) {
