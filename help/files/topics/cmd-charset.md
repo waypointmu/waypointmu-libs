@@ -3,7 +3,6 @@ title: /charset
 topics: /charset
 section: Commands
 order: 100
-only: gui
 ---
 # /charset
 

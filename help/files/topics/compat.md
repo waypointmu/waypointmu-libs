@@ -51,8 +51,11 @@ number, damaged text, a crash or a hang.
 
 * **The default keys are modern** ([[keys]]). `/require kb-tf.tf` gives TinyFugue's, `kb-emacs.tf` and `kb-bash.tf` others.
 * **Completion is off** until `/completions on`.
-* **Not included:** `rwho.tf`, `finger.tf`, `spell.tf`, `color.tf` and `changes.tf`, `/signal`, `/xtitle`, `/shl`;
-  `savehist.tf` only says it was removed, since keeping history is the client's job.
+* **Not included, with no replacement:** `changes.tf`, `color.tf`, `cylon.tf`, `factoral.tf`, `finger.tf`, `hanoi.tf`,
+  `kb-old.tf`, `kb-os2.tf`, `kb_badterm.tf`, `kbstack.tf`, `local-eg.tf`, `rwho.tf`, `self.tf`, `spc-page.tf`, `spell.tf`
+  and `testcolor.tf`; `/signal`, `/xtitle` and `/shl`. Loading one of those files reports "No such file or directory".
+* `psh.tf` is gone but `/psh` is always there. `savehist.tf` only says it was removed, since keeping history is the client's
+  job.
 * **Small changes:** `/not` with nothing does nothing, `/purgeworld` takes several patterns, `/watch` matches whole names,
   `/randline` picks a random line, `/at` reads a two-digit year as 20xx, and `textencode` handles any alphabet.
 * **Globs ignore letter case in every alphabet.**

@@ -28,8 +28,11 @@ Wait for something to finish (a timer, the game's answer, a web request) without
 | `op_call(language, "module#name", ...)` | a Lua or JavaScript function | its value |
 
 `op_capture` hides the answer from the screen and from triggers. Apart from `op_sleep`, an operation needs the client to do the
-work: `op_capture` and `op_http` work in the WaypointMU Client (the web client has no `op_http`), not yet in wpmu. Where the
+work: `op_capture` and `op_http` work in wpmu and in the WaypointMU Client (the web client has no `op_http`). Where the
 client cannot, the result says so with `ok` 0.
+
+`op_http()` follows no redirect to another host. A plain `http://` address needs `/set cmcp_dev_loopback_http=on`; otherwise
+use `https://`.
 
 ## Examples
 
