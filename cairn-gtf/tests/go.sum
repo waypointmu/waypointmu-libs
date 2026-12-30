@@ -1,0 +1,4 @@
+github.com/waypointmu/go-pcre v0.1.1 h1:4nLQkYCbTA9kjSGFtr8gLm6tSCxYKq4CGIYwgybYr0E=
+github.com/waypointmu/go-pcre v0.1.1/go.mod h1:MZgkU/rIF15sOFDcFOJrb2ZCIBjcV+JEN7Q4Ld/G82A=
+github.com/waypointmu/gtfparser2 v0.1.2 h1:jHItGTKdKQYGUHTcHLkyAFuYQR3woos1CuosTwrWf9I=
+github.com/waypointmu/gtfparser2 v0.1.2/go.mod h1:huUfmNX2YWSnUIa+/iMGUkFxk77TuxrF0gpN9EUswyI=
