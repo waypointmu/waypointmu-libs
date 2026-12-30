@@ -101,7 +101,7 @@ It stops scripts, packages and extensions; your TfScript macros keep running. Se
 
 ## What is checked before code arrives
 
-* **Libraries** (tf-lib, cairn-tf, help, mudlet-lua) are signed releases; their checksums are recorded when they are downloaded and checked at every start. See [[Libraries]].
+* **Libraries** (cairn-gtf, help, mudlet-lua) are signed releases; their checksums are recorded when they are downloaded and checked at every start. See [[Libraries]].
 * **WaypointMU packages** (`.wpk`) install only when the package registry vouches for that exact release.
 * **Mudlet packages** carry no signature, so wpmu shows what one contains and asks before installing it. A package a game offers is ignored unless you change `mudlet_push`. See [[Packages]].
 * **Connections**: TLS certificates are checked by default (TinyFugue does not check them); a self-signed one can be pinned. See [[Connecting to a game]], "Certificates".

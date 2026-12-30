@@ -65,9 +65,8 @@ There are no other windows in the scripting language. Lua's Mudlet windows and t
 | Esc h | half a screenful (`/dokey_hpage`) |
 | Esc Ctrl-N | one more line (`/dokey line`) |
 | Esc j | throw away what is waiting and jump to the newest text (`/dokey flush`) |
-| Ctrl-S | pause now, even with the pager off (`/dokey pause`) |
 
-`/more off` lets everything through again. These keys are bindings you can change: [[Key bindings in scripts]].
+`/more off` lets everything through again. `/dokey pause` pauses now, even with the pager off (Ctrl-S after `/require kb-tf.tf`). These keys are bindings you can change: [[Key bindings in scripts]].
 
 ## Scrolling back
 

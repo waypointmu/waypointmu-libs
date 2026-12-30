@@ -199,11 +199,11 @@ These are set when the client starts. You can read them; changing them is pointl
 | Variable | Holds |
 |---|---|
 | `version` | The client's name and version. |
-| `TFVERSION` | The TinyFugue version the language is compatible with, `5.0 beta 8`. |
-| `TFLIBDIR` | The folder of the TinyFugue library ([[Libraries]]). |
+| `TFVERSION` | The version of the engine, what `/ver` returns. Not a TinyFugue release number. |
+| `TFLIBDIR` | The folder of the standard script library ([[The script library]]). |
 | `HOME` | Your home folder. |
 | `TERM` | The terminal type. |
-| `wpmu_front` | `tui` in wpmu, `gui` in the WaypointMU Client, so one startup file can do different things in each. |
+| `gtf_front` | `tui` in wpmu, `gui` in the WaypointMU Client (also named `wpmu_front`), so one startup file can do different things in each. |
 | `TFPATH` | Accepted; `/load` looks in the current folder and the library folder ([[/load and related]]). |
 | `LANG`, `LC_ALL`, `LC_CTYPE`, `LC_TIME` | Locale settings; wpmu reads `LANG` and `LC_*` when it decides how to draw. |
 | `interactive` | No effect. |

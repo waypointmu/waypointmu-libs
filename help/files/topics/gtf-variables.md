@@ -12,10 +12,11 @@ only: tui
 
 | variable | holds |
 |---|---|
-| `version` | wpmu's version line, for example `WaypointMU version 0.0.2 (wpmu), compatible with TinyFugue 5.0 beta 8` |
-| `TFVERSION` | the TinyFugue release wpmu is compatible with (`5.0 beta 8`); what `/ver` returns |
-| `TFLIBDIR` | the folder of the standard library files (`tf/` in the library) |
+| `version` | wpmu's version line, for example `WaypointMU version 0.5.0 (wpmu)` |
+| `TFVERSION` | the version of the engine; what `/ver` returns |
+| `TFLIBDIR` | the folder of the standard library's files |
 | `GTFLIBDIR` | the folder of wpmu's own scripts and demos |
+| `gtf_front`, `gtf_platform`, `gtf_os` | `tui`, `terminal` and your system; scripts test them |
 | `HOME` | your home folder |
 | `TERM` | your terminal type, from the environment |
 

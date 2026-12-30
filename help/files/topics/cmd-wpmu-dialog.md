@@ -6,7 +6,7 @@ order: 100
 ---
 # /wpmu_dialog
 
-Opens one of the client's own windows by name. cairn-tf's `/addworld` and `/listworlds` use it to open the world form and the
+Opens one of the client's own windows by name. cairn-gtf's `/addworld` and `/listworlds` use it to open the world form and the
 world manager; your own macros can too.
 
 ## Usage
@@ -42,7 +42,7 @@ The variable `wpmu_dialogs` lists the names this client knows (the list differs 
     /@addworld %*
 ```
 
-* That is cairn-tf's own `/addworld` (`cairn-worlds.tf`, loaded after tf-lib and before your startup files). A `/def addworld` of
+* That is cairn-gtf's own `/addworld` (`cairn-worlds.tf`, loaded after the standard library and before your startup files). A `/def addworld` of
   your own in a startup file replaces it; `/@addworld` always runs the built-in command.
 
 * There is no TinyFugue way to build a form of your own: scripts in JavaScript and Lua have `wpmu.dialog.form`, a general form

@@ -16,7 +16,7 @@ and signs it (`make release`).
 
 ## Installing and versions
 
-- **Installed like tf-lib.** The installers place the package beside the program (`share/waypointmu/libs/help`); otherwise each client
+- **Installed like the other libraries.** The installers place the package beside the program (`share/waypointmu/libs/help`); otherwise each client
   offers it at first start with its other start libraries and installs it into the shared libraries folder (`~/.wpmu/libs`). The normal
   library update check updates it. A client without it says one line: `Help is not installed: /lib install help`.
 - **One package for every client version.** Versions are per topic, not per package. A topic may carry `since: wpmu 0.2.0` (the first
@@ -97,7 +97,7 @@ tap the menu button.
 - Write for a player who wants to get something done. Lead with what a command is for, then its syntax, then examples, then details.
 - Our own words, always. WaypointMU's language is **TinyFugue-compatible**: say so where a command behaves exactly like TinyFugue's, and say
   plainly where it differs. Never copy or paraphrase TinyFugue's manual; write from what the program does. Do not credit TinyFugue's
-  authors here: the TinyFugue copyright notice ships with the tf-lib library and `/help copyright` shows it.
+  authors here: `/help copyright` shows the notices.
 - Examples are real: run them and show the output you got.
 - When the clients differ, use a front-end block, or say which client: "wpmu" (the terminal client), "the WaypointMU Client" (the
   desktop app), "the web client" and "the mobile client".
