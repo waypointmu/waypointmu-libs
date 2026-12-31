@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// squatClient internal/app/{edit,edit2,props}_test.go, and what the TypeScript adds around the
+// The edit bindings, and what the TypeScript adds around the
 // capture: the per-call time limit, the queue and the accept expressions.
 
 import { test } from 'node:test';

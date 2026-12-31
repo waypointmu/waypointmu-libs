@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The reference's typed errors with their exact texts (the screen shows them), and the
-// machine-readable codes of squatClient's internal/app/edit.go.
+// machine-readable codes.
 
 import type { EditCode } from './core.ts';
 

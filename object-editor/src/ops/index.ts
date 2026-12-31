@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The object editor's operations: the edit* methods of the client's EngineAPI, over quiet reads
-// of a MUSH (PennMUSH family softcode). Ported from squatClientDaemon pkg/engine/mushobj*.go and
-// squatClient internal/app/{edit,edit2,props}.go. No call rejects: check `ok`.
+// of a MUSH (PennMUSH family softcode).
+// No call rejects: check `ok`.
 
 import { Call, type Deps, type Queues } from '../../../editor-common/ops/capture.ts';
 import { EditError, editCode } from '../../../editor-common/ops/errors.ts';

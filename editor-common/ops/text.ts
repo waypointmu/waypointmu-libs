@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The Go string functions the reference (squatClientDaemon pkg/engine) uses, with Go's meaning:
+// Go's string functions with Go's meaning:
 // Unicode White_Space for trimming (not JavaScript's set), byte lengths, SplitN keeping the rest.
 
 const SPACE = '[\\t\\n\\v\\f\\r \\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]';

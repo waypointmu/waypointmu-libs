@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The scripted MUSH of the reference (squatClientDaemon capture_sim_test.go "sim"), ported, behind a capture that behaves like waypointmu's
+// A scripted MUSH ("sim"), behind a capture that behaves like waypointmu's
 // session.Capturer: marker lines, accept, one at a time, timeout. What the capture does not take
 // is "shown" to the user.
 

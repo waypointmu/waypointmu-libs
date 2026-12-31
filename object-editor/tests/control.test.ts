@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// squatClientDaemon mushobj_ctl_test.go.
+// Object controls.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

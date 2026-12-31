@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The object editor's scripted MUSHes: the reference's "sim" and "pgame" (squatClientDaemon
-// capture_sim_test.go, mushobj_props_game_test.go), ported. The game, the capture it sits behind and
+// The object editor's scripted MUSHes, "sim" and "pgame". The game, the capture it sits behind and
 // "sim" are shared with the offline editor's tests (editor-common/tests/game.ts); this adds the
 // editor to the game and "pgame".
 
