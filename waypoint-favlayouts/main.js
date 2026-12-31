@@ -504,7 +504,7 @@ export async function start() {
   for (const [cap, , needed] of CAPS) {
     if (needed && !got[cap]) {
       cairn.log("warn", "Waypoint Layouts is off: " + cap + " was not allowed. " + (cap === "ui:worlds"
-        ? "It is only for the client's own extensions: use the copy that comes with the client. "
+        ? "It is only for extensions signed by WaypointMU: install this one from the official repository. "
         : "") + "Allow it in Preferences > Security, or restart the client to be asked again.");
       return;
     }

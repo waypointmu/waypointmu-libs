@@ -47,7 +47,7 @@ The client keeps one arrangement per world (`wpmu.ui.arrangement`). The named la
 
 - `main.js`: the extension. Uses `wpmu.ui.arrangement`, `wpmu.worlds`, `wpmu.world.gplus`, `wpmu.ui.menu.section`, `wpmu.screen`, `wpmu.store.kv`.
 - `layouts.html`: the window, a sandboxed package screen with no dependencies.
-- Permissions: `ui:arrangement`, `ui:worlds`, `ui:client`, `ui:screen`, `ui:widgets` (optional: only the widget set needs it), asked once each at start. `ui:worlds` is for the client's own extensions only (signed `c/waypointmu/*` AND shipped with the client or installed for everyone), and a screen needs a `c/waypointmu/*` signature or a folder linked in developer mode. Without `ui:client` the layouts still work but are not in the menus.
+- Permissions: `ui:arrangement`, `ui:worlds`, `ui:client`, `ui:screen`, `ui:widgets` (optional: only the widget set needs it), asked once each at start. `ui:worlds` and a screen are for extensions signed by WaypointMU (`c/waypointmu/*`), from wherever they were installed, or a folder linked in developer mode. Without `ui:client` the layouts still work but are not in the menus.
 
 ## Running and testing
 
