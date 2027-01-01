@@ -18,6 +18,8 @@ A world package in JavaScript: the game's channels in one window, from GMCP `Com
 - On a game the engine detects as a MUSH (`wpmu.session.gameType()` family `mush`: PennMUSH, CobraMUSH, TinyMUX, ...), the
   `tell` channel is labelled **page**. Its id stays `tell`, so saved history and mutes carry over. Other games, and a
   client without the call, keep **tell**. The call needs no permission.
+  TinyMUX and RhostMUSH count too. While the type is not yet known the call is repeated (after 0.5 s, then less often, then
+  every 15 s), and a known type is kept with the world's settings, so the next visit is labelled from the start (0.2.22).
 - **Pages and whispers from text.** On a MUSH-family game (and as an opt-in elsewhere: the **Capture pages from text**
   button on the page tab cycles auto / on / off, kept per world) a trigger reads ordinary game lines and files pages and
   whispers into the same `tell` channel as GMCP tells, labelled **page**. It captures the speaker, the text and the direction

@@ -37,6 +37,7 @@ export function start(api) {
   let howValue = "", talkOverride = "", pageOverride = "";
   let decor = createDecor(null), colourMode = "keep", addMode = false;
   let sayOn = "", sayOpen = false, toList = [], toSug = [], toBad = new Set(), lastSent = [], thThread = ALL, pickerKind = "channels", matchOpen = false;
+  let optsLoaded = false, savedKind = "", kindTimer = null, kindTries = 0;   // the game's kind is kept per world; asked again while unknown
   let family = "", textFamily = "", oobChat = false, probed = new Set(), policySaved = false, autoTimer = null, autoTries = 0, oobData = false, cobra = false, cobraLog = null, redirect = false, noSendLogged = false, cobraAsked = false, cobraTries = 0;                 // the game's family ("mush", "mud" or ""), and whether the game sends chat as OOB
   let table = { families: {} };
   try { table = JSON.parse(api.read("data/chat-families.json")); } catch (e) { api.log("warn", "chat families not read: " + e); }
@@ -140,7 +141,7 @@ export function start(api) {
     for (const m of cobraMessages({ cobra, redirect, change })) sendGmcp(m.name, m.data);
   }
 
-  function saveOpts() { Promise.resolve(cairn.store.set(OPTS_KEY, { colour: colourMode, talk: talkOverride, page: pageOverride, oob: oobData || undefined, redirect: redirect || undefined, ask: policySaved ? probe.policy() : undefined, askChosen: policySaved && probe.policy() === "ask" ? true : undefined, chans: probed.size ? [...probed] : undefined })).catch((e) => api.log("warn", "options not saved: " + e)); }
+  function saveOpts() { Promise.resolve(cairn.store.set(OPTS_KEY, { colour: colourMode, talk: talkOverride, page: pageOverride, oob: oobData || undefined, redirect: redirect || undefined, ask: policySaved ? probe.policy() : undefined, askChosen: policySaved && probe.policy() === "ask" ? true : undefined, chans: probed.size ? [...probed] : undefined, kind: family ? { family, text: textFamily } : undefined })).catch((e) => api.log("warn", "options not saved: " + e)); }
 
   function saveStrip() {
     if (batching) return;
@@ -949,9 +950,10 @@ export function start(api) {
       const got = cairn.session.gameType();
       // the game's own type (detected or set by the player) decides; a type that cannot be told leaves it to the text
       const set = (g) => {
-        if (g && g.family) {
-          // TinyMUX and RhostMUSH are MUSH-family but talk on player-defined comsys aliases
-          const kind = gameKindOf(g);
+        // TinyMUX and RhostMUSH are MUSH-family (they page) with families of their own: they talk on comsys aliases
+        const kind = gameKindOf(g);
+        if (kind.family) {
+          kindTries = 0;
           family = kind.family;
           // the codebase decides how channels look as text: PennMUSH/CobraMUSH angle, TinyMUSH/TinyMUX/Rhost bracket; else unknown
           textFamily = kind.text;
@@ -961,12 +963,25 @@ export function start(api) {
             if (cobraLog === null) cobraLog = cairn.timer.after(30000, () => { if (!oobData) api.log("info", "CobraMUSH world: no Comm.Channel data has arrived 30 s after login"); });
           }
           applyFamily();
-          if (chat.setPage(family === "mush", true)) { paintTabs(); fill(); }
-        }
+          if (chat.setPage(family !== "mud", true)) { paintTabs(); fill(); }
+          keepKind();
+        } else askKindAgain();   // detection (banner, MSSP, the version question, a relay) may settle later, and raises no event here
         syncText();
       };
       if (got && typeof got.then === "function") got.then(set, () => {}); else set(got);
     } catch (e) { /* no gameType: "tell" stays */ }
+  }
+
+  function keepKind() {
+    const now = family + " " + textFamily;
+    if (!optsLoaded || !family || now === savedKind) return;   // never written over options still loading
+    savedKind = now; saveOpts();
+  }
+  // soon at first, then every 15 s, until the type is known
+  function askKindAgain() {
+    if (kindTimer !== null) return;
+    const wait = [500, 1000, 2000, 3000, 5000][kindTries++] || 15000;
+    kindTimer = cairn.timer.after(wait, () => { kindTimer = null; learnKind(); }, (e) => api.log("warn", "game type: " + e));
   }
 
   // what the player types: "+pub hello", then a Public line carrying "hello", makes "+pub" the channel's alias (a suggestion they can edit)
@@ -993,6 +1008,8 @@ export function start(api) {
   onYieldChange("chat", render);
   api.on("connect", () => {
     dismissed = false;
+    kindTries = 0;
+    if (kindTimer !== null) { try { cairn.timer.cancel(kindTimer); } catch (e) { /* ignore */ } kindTimer = null; }
     learnKind();
     detectOob();
     autoTries = 0; scheduleAuto(4000);
@@ -1011,7 +1028,7 @@ export function start(api) {
     (e) => api.log("warn", "text matching not available: " + e));
 
   got(DECOR_KEY).then((saved) => { decor = createDecor(saved); fill(); }, () => {});
-  got(OPTS_KEY).then((saved) => { if (saved && COLOUR_MODES.includes(saved.colour)) colourMode = saved.colour; if (saved) { const sp = startPolicy(textFamily, family, saved); probe.setPolicy(sp.policy); policySaved = sp.chosen; if (saved.ask === "ask" && saved.askChosen === true) policySaved = true; } if (saved && saved.redirect === true) redirect = true; if (saved && Array.isArray(saved.chans)) probed = new Set(saved.chans.filter((n) => typeof n === "string" && n)); if (saved && typeof saved.talk === "string") talkOverride = saved.talk; if (saved && typeof saved.page === "string") pageOverride = saved.page; if (saved && saved.oob === true) { oobData = true; if (!oobChat) { oobChat = true; syncText(); } } applyFamily(); fill(); }, () => {});
+  got(OPTS_KEY).then((saved) => { if (saved && COLOUR_MODES.includes(saved.colour)) colourMode = saved.colour; if (saved) { const sp = startPolicy(textFamily, family, saved); probe.setPolicy(sp.policy); policySaved = sp.chosen; if (saved.ask === "ask" && saved.askChosen === true) policySaved = true; } if (saved && saved.redirect === true) redirect = true; if (saved && Array.isArray(saved.chans)) probed = new Set(saved.chans.filter((n) => typeof n === "string" && n)); if (saved && typeof saved.talk === "string") talkOverride = saved.talk; if (saved && typeof saved.page === "string") pageOverride = saved.page; if (saved && saved.oob === true) { oobData = true; if (!oobChat) { oobChat = true; syncText(); } } const kept = saved && saved.kind; if (kept && ["mush", "mux", "rhost", "mud"].includes(kept.family)) { savedKind = kept.family + " " + String(kept.text || ""); if (!family) { family = kept.family; textFamily = String(kept.text || ""); if (chat.setPage(family !== "mud", true)) paintTabs(); syncText(); } } optsLoaded = true; keepKind(); applyFamily(); fill(); }, () => { optsLoaded = true; });
   got(STRIP_KEY).then((saved) => { strip.restore(saved); if (ui) { ui.tabKey = ""; paintTabs(); fill(); } }, () => {});
   got(THREADS_KEY).then((saved) => { if (forgotten) return; th.restore(saved); if (saved && saved.strip) tstrip.restore(saved.strip); if (ui) { ui.thKey = ""; paintTabs(); fill(); } }, () => {});
 
