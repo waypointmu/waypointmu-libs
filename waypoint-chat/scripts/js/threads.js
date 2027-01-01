@@ -17,7 +17,7 @@ export function createThreads() {
   /** One person: an alias becomes the name it was seen with; "Name (Nv)" teaches it. */
   function person(raw) {
     let s = clean(raw);
-    const m = /^(.+?) \(([^)]{1,20})\)$/.exec(s);
+    const m = /^(.+?) ?\(([^()]{1,20})\)$/.exec(s);
     if (m) { aliases.set(lc(m[2]), clean(m[1])); s = clean(m[1]); }
     return aliases.get(lc(s)) || s;
   }

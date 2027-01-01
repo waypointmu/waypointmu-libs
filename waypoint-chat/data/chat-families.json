@@ -17,6 +17,21 @@
      "note": "[Public] Bob says, \"hi\" (TinyMUX, TinyMUSH, RhostMUSH)"
     },
     {
+     "id": "tiny-join",
+     "kind": "channel",
+     "re": "^\\[(?<channel>[^\\[\\]]{1,40})\\] (?<sender>{{NAME}}) has (?<event>joined|left) this channel\\.?$",
+     "known": true,
+     "event": true
+    },
+    {
+     "id": "tiny-connect",
+     "kind": "channel",
+     "re": "^\\[(?<channel>[^\\[\\]]{1,40})\\] (?<sender>{{NAME}}) has (?<event>connected|disconnected|reconnected)\\.$",
+     "known": true,
+     "event": true,
+     "note": "TinyMUX, TinyMUSH, Rhost comsys"
+    },
+    {
      "id": "tiny-pose",
      "kind": "channel",
      "re": "^\\[(?<channel>[^\\[\\]]{1,40})\\] (?<sender>\\S+) (?<text>.+)$",
@@ -33,15 +48,47 @@
      "note": "@cemit output: [Public] The bell rings."
     },
     {
+     "id": "page-in-tolist",
+     "kind": "page-in",
+     "re": "^\\(To: (?<others>(?:[^()]|\\([^()]{0,30}\\)){1,200}?)\\) (?<sender>{{NAME}})(?: ?\\((?<alias>[^)]{1,20})\\))? pages: (?<text>.*)$",
+     "note": "RhostMUSH multi-page: (To: Ann(a) and Bob) Cy(c) pages: hi"
+    },
+    {
+     "id": "page-in-tocomma",
+     "kind": "page-in",
+     "re": "^To \\((?<others>[^()]{1,200})\\), (?<sender>{{NAME}}) pages: (?<text>.*)$",
+     "note": "TinyMUX, TinyMUSH multi-page: To (Ann, Bob), Cy pages: hi"
+    },
+    {
+     "id": "page-in-pose-tolist",
+     "kind": "page-in",
+     "re": "^\\(To: (?<others>(?:[^()]|\\([^()]{0,30}\\)){1,200}?)\\) From afar, (?<sender>[^\\s(\\']+)(?: ?\\((?<alias>[^)]{1,20})\\))?(?<gap> ?)(?<text>.*)$",
+     "form": "pose",
+     "note": "RhostMUSH multi pose page: (To: Ann and Bob) From afar, Cy(c) waves."
+    },
+    {
+     "id": "page-in-pose-tocolon",
+     "kind": "page-in",
+     "re": "^From afar, to \\((?<others>[^()]{1,200})\\): (?<sender>[^\\s(\\']+)(?: ?\\((?<alias>[^)]{1,20})\\))?(?<gap> ?)(?<text>.*)$",
+     "form": "pose",
+     "note": "TinyMUX, TinyMUSH multi pose page: From afar, to (Ann, Bob): Cy waves."
+    },
+    {
      "id": "page-in",
      "kind": "page-in",
-     "re": "^(?:From afar, )?(?<sender>{{NAME}})(?: \\((?<alias>[^)]{1,20})\\))? pages(?: (?<others>[^:\"]{1,80}))?: (?<text>.*)$",
-     "note": "Nveid (Nv) pages: hi / Bob pages you and Ann: hi / From afar, Bob pages: hi"
+     "re": "^(?:From afar, )?(?<sender>{{NAME}})(?: ?\\((?<alias>[^)]{1,20})\\))? pages(?: (?<others>[^:\"]{1,80}))?: (?<text>.*)$",
+     "note": "Nveid (Nv) pages: hi / Bob pages you and Ann: hi / From afar, Bob pages: hi / Rhost: Bob(b) pages: hi"
+    },
+    {
+     "id": "page-in-looking",
+     "kind": "page-in",
+     "re": "^(?:\\(To: (?<others>(?:[^()]|\\([^()]{0,30}\\)){1,200}?)\\) )?You sense that (?<sender>{{NAME}})(?: ?\\((?<alias>[^)]{1,20})\\))? is looking for you in (?<text>.*)$",
+     "note": "RhostMUSH page with no message"
     },
     {
      "id": "page-in-pose",
      "kind": "page-in",
-     "re": "^From afar(?: \\(to (?<others>[^)]+)\\))?, (?<sender>[^\\s(\\']+)(?: \\((?<alias>[^)]{1,20})\\))?(?<gap> ?)(?<text>.*)$",
+     "re": "^From afar(?: \\(to (?<others>[^)]+)\\))?, (?<sender>[^\\s(\\']+)(?: ?\\((?<alias>[^)]{1,20})\\))?(?<gap> ?)(?<text>.*)$",
      "form": "pose",
      "note": "From afar, Bob waves."
     },
@@ -55,13 +102,13 @@
     {
      "id": "page-out",
      "kind": "page-out",
-     "re": "^You paged (?:\\(blind\\) )?(?<recipient>.+?) with '(?<text>.*)'\\.?$",
-     "note": "You paged A, B with 'hi'"
+     "re": "^You paged (?:\\(blind\\) )?\\(?(?<recipient>.+?)\\)? with ['‘](?<text>.*)['’]\\.?$",
+     "note": "TinyMUX uses curly quotes and (A, B) for several"
     },
     {
      "id": "page-out-ld",
      "kind": "page-out",
-     "re": "^Long distance to (?:\\(blind\\) )?(?<recipient>[^:]+): (?<text>.*)$",
+     "re": "^Long distance to (?:\\(blind\\) )?\\(?(?<recipient>[^:]+?)\\)?: (?<text>.*)$",
      "form": "pose",
      "note": "Long distance to Bob: You wave."
     },
@@ -80,6 +127,20 @@
      "note": "Bob whispers, \"hi\""
     },
     {
+     "id": "whisper-in-curly",
+     "kind": "page-in",
+     "re": "^(?<sender>{{NAME}}) whispers “(?<text>.*)”$",
+     "form": "whisper",
+     "note": "TinyMUX. The straight-quote form of Rhost and TinyMUSH is also an ordinary pose, so it is left out"
+    },
+    {
+     "id": "whisper-in-sense",
+     "kind": "page-in",
+     "re": "^You sense: (?<sender>[^\\s\\']+)(?<gap> ?)(?<text>.*)$",
+     "form": "whisper",
+     "note": "PennMUSH, SharpMUSH whisper pose"
+    },
+    {
      "id": "whisper-out",
      "kind": "page-out",
      "re": "^You whisper, \"(?<text>.*)\"(?: to (?<recipient>.+?))?\\.$",
@@ -89,7 +150,7 @@
     {
      "id": "whisper-out-to",
      "kind": "page-out",
-     "re": "^You whisper \"(?<text>.*)\" to (?<recipient>.+?)\\.?$",
+     "re": "^You whisper [\\\"“](?<text>.*)[\\\"”] to (?<recipient>.+?)\\.?$",
      "form": "whisper",
      "note": "You whisper \"hi\" to Bob"
     },
@@ -121,7 +182,7 @@
     {
      "id": "note-awaymsg",
      "kind": "page-note",
-     "re": "^(?:Away|Idle) message from (?<recipient>{{NAME}}): (?<text>.*)$",
+     "re": "^(?:Away|Idle|Reject|Haven) message from (?<recipient>{{NAME}}): (?<text>.*)$",
      "note": "Away message from Bob: at lunch"
     },
     {
@@ -219,7 +280,7 @@
     {
      "id": "penn-connect",
      "kind": "channel",
-     "re": "^<(?<channel>[^<>]{1,40})> (?<sender>{{NAME}}) has (?<event>connected|disconnected)\\.$",
+     "re": "^<(?<channel>[^<>]{1,40})> (?<sender>{{NAME}}) has (?<event>connected|disconnected|reconnected|partially disconnected)\\.$",
      "note": "<Chan> Name has connected|disconnected. | Penn chat_player_announce extchat.c:3171 with bsd.c:5951,6148 (message is \"has connected.\"); Cobra bsd.c:3002,3117,3203 (\"%s has connected.\") through format_channel_broadcast. A combined line lists channels as <A | B> (Penn extchat.c:3240) and is not handled.",
      "event": true,
      "known": true

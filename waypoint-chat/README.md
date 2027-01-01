@@ -29,6 +29,11 @@ A world package in JavaScript: the game's channels in one window, from GMCP `Com
   200 characters and 12 patterns, no back references or nested repeats; only lines with a page/whisper word are tried,
   lines over 1,000 characters are skipped and at most 40 lines a second are matched. A page that also arrives over GMCP
   within two seconds is kept once. Pattern settings are kept per world in `wpmu.store.kv` (`chat.pages`).
+- **Page forms per server (0.2.21).** The standard rules are in `data/chat-families.json`, taken from each server's
+  source: `Name pages:`, `Name (a) pages:` and RhostMUSH's `Name(a) pages:`; multi-page `Name pages A and B:`,
+  `(To: A and B) Name pages:` (RhostMUSH) and `To (A, B), Name pages:` (TinyMUX, TinyMUSH); the `From afar` pose
+  pages of each; TinyMUX's curly quotes. A whisper shown as `Name whispers "text"` (RhostMUSH, TinyMUSH) is not
+  taken, because a pose can print the same line.
 - **Replying to a page.** On a MUSH the page channel sends `page <name>=<text>` by default (elsewhere it asks how, as for
   any channel; a command containing `<name>` has it replaced). The name is the **To:** box, else the last person who
   paged you. With **Hide from main text** on, a captured line is removed from the main text (it is exactly the line
