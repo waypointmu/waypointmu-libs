@@ -17,6 +17,9 @@ The latest changes to the clients and to this help. [[client]] describes the cli
 * New for scripts: [[Lists, maps and containers]], [[/try]], [[/async and /await]], [[/on and /emit]], [[/foreach]], [[/ref]],
   [[Script security]] (jails and ranks), and breakpoints for TF macros in the Developer Tools.
 * Gone: `/rwho`, `/finger`, `/spell_line`, `/signal`, saved histories by script.
+<!-- tui -->
+* **Coming from wpmu 0.4:** type `/restart`, no need to quit; connections stay open ([[Restarting without dropping connections]]).
+<!-- end -->
 * **Upgrading a script that loads old tf-lib files.** These have no replacement: `changes.tf`, `color.tf`, `cylon.tf`,
   `factoral.tf`, `finger.tf`, `hanoi.tf`, `kb-old.tf`, `kb-os2.tf`, `kb_badterm.tf`, `kbstack.tf`, `local-eg.tf`, `rwho.tf`,
   `self.tf`, `spc-page.tf`, `spell.tf`, `testcolor.tf`. Remove the lines that load them (`color.tf` alone still loads

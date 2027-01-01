@@ -47,7 +47,19 @@ Scripts start afresh: the packages of the carried worlds run again, and so do th
 * A device of the [[Remote relay]] whose connection cannot be carried (TLS 1.2 with a non-AEAD cipher, or one that renegotiated): it reconnects by itself and carries on from the last line it had. `/restart` does not refuse for it.
 * Open pipes and the stack of macros being run.
 * Remote control you turned on with [[/remote]]. What wpmu was started with comes back, less what you had turned off.
-* **Library files are not run again.** The new program's copy of the standard library does not replace macros the old process already loaded. If the new version changed the library, `/load` the file or quit and start wpmu again.
+* **Library files are not run again.** The new program's copy of the standard library does not replace macros the old process already loaded. If a later version changes the library, `/load` the file or run `/restart --full`. Coming from wpmu 0.4 needs neither (below).
+
+## Coming from wpmu 0.4
+
+Type `/restart`. There is no need to quit: the connections and screens stay as they are, and the new library, wpmu's scripts and your startup files load fresh.
+
+What was your own is then defined again on top: macros, variables, worlds, histories, `/log` files, `/repeat` timers and the `/restrict` level. It is also written to `~/.wpmu/upgrade-047.tf`, without passwords; nothing loads that file, so copy what you want to keep into your startup file.
+
+* A stock macro you had removed, or a variable you had unset, comes back.
+* A `/quote` still running is not carried.
+* With a changed copy of `tf-lib`, or a version of it the upgrade does not know, your macros, variables and timers are not loaded; the file still lists them.
+
+If the new program cannot be started, wpmu 0.4 keeps running and says why.
 
 ## If something goes wrong
 
