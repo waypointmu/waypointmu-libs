@@ -200,7 +200,7 @@ Every topic name of TinyFugue's manual (the `tf-help` file in the tf-lib library
 | `/setenv` | /set and /unset | Commands |
 | `/sh` | /sh and /sys | Commands |
 | `/shift` | /shift | Commands |
-| `/signal` | /signal | Commands |
+| `/signal` | (not included) | |
 | `spell` | Spell checking | Library |
 | `spelling` | Spell checking | Library |
 | `/spell_line` | Spell checking | Library |

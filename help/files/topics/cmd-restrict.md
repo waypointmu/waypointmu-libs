@@ -19,7 +19,7 @@ Lock away parts of the program so that scripts, and anyone typing at your keyboa
 | Level | What stops working |
 |---|---|
 | `none` | Nothing (the starting level). |
-| `shell` | Running programs: `/sh`, `/sys`, `/quote !`, `/signal`, and opening a pipe with `tfopen()`. |
+| `shell` | Running programs: `/sh`, `/sys`, `/quote !`, and opening a pipe with `tfopen()`. |
 | `file` | Everything `shell` stops, plus reading and writing files and changing folder: `/load`, `/save` and the other save commands, `/log`, `/quote '`, `tfopen()` on files, `/lcd`. |
 | `world` | Everything `file` stops, plus defining or reaching new worlds: `/addworld`, and `/connect` to a host and port that is not a defined world. |
 

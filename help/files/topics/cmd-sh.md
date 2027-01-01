@@ -52,4 +52,4 @@ Count the files in a folder and keep the answer:
 
 ## See also
 
-[[/quote]], [[/restrict]], [[/lcd, /cd and /pwd]], [[/signal]], [[Security and permissions]]
+[[/quote]], [[/restrict]], [[/lcd, /cd and /pwd]], [[Security and permissions]]

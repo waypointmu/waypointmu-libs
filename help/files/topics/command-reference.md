@@ -107,7 +107,6 @@ Type `/help` and a command's name, such as `/help /def`, to go straight to its p
 * [[/quote]]: send a file, a command's output or a program's output to a game
 * [[/sh and /sys]]: run a shell command
 * [[/time and /runtime]]: show the time; time a command
-* [[/signal]]: send a signal to the client
 * [[/suspend]]: suspend the client
 * [[/quit]]: leave the client
 * [[/restrict]]: switch off dangerous features for the rest of the session

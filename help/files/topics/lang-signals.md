@@ -49,10 +49,6 @@ cleanly, as `/quit` does.
 The hook events `SIGHUP`, `SIGTERM`, `SIGUSR1` and `SIGUSR2` exist so that scripts which define them still load, but neither client fires
 them: you cannot catch these signals from a script.
 
-## Sending a signal
-
-TinyFugue's `/signal` is not included in the script library ([[/signal]]).
-
 ## The WaypointMU Client
 
 The desktop app has no terminal, so interrupt, suspend and hangup do not apply. Closing its window or quitting from the menu is the way to
@@ -66,4 +62,4 @@ as in TinyFugue.
 
 ## See also
 
-[[Hooks]], [[/suspend]], [[/quit]], [[/signal]], [[Key bindings in scripts]], [[Screen and status functions]]
+[[Hooks]], [[/suspend]], [[/quit]], [[Key bindings in scripts]], [[Screen and status functions]]
