@@ -38,7 +38,9 @@ The first form declares a map for a role. `kind` is the kind of source: `rest` (
 
 ## The roles
 
-The relay looks things up in `accounts`, `policy`, `worlds`, `groups`, `limits`, `moderation` and `commands`, and sends to `results`, `heartbeat`, `history`, `audit`, `notices` and `events`: declare those with `-w`, and the others without. A `rest` map the relay sends to needs `-b`, the body to send (the `history` map needs none). Each role has its own fields; `accounts`, for one, has `sub` (who), `may_connect`, `reason`, `enabled`, `expires`, `group`, `max_sessions`, `per_device` and the like. `-t` shows which fields a map filled.
+The relay looks things up in `accounts`, `policy`, `worlds`, `groups`, `limits`, `moderation` and `commands`, and sends to `results`, `heartbeat`, `history`, `audit`, `notices`, `events`, `claim` and `games`: declare those with `-w`, and the others without. A `rest` map the relay sends to needs `-b`, the body to send (the `history` map needs none). Each role has its own fields; `accounts`, for one, has `sub` (who), `may_connect`, `reason`, `enabled`, `expires`, `group`, `max_sessions`, `per_device` and the like. `-t` shows which fields a map filled.
+
+`claim` and `games` are for several relays that serve the same players. `games` is sent the whole list of signed-in players' games, a second after one opens or ends and with every heartbeat. `claim` is asked before a player's new game is dialed, and answers `ok`, or `reason` when it may not open; that is how a limit counts over every relay. If it cannot answer, the relay's own limits decide.
 
 ## Details
 
