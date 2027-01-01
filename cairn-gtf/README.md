@@ -1,32 +1,33 @@
 # cairn-gtf
 
-WaypointMU's script library for clients on the gtfparser2 engine. It holds what is WaypointMU's: the start-up, `/lconnect` and
-`/rconnect`, `/addworld` and `/listworlds` opening the world windows, the terminal's panel keys and the keyboard style of the other
-front ends. The standard library itself is `gtflib/stdlib.tf`, which comes from gtfparser2 and works alone in any application.
+The standard library of the WaypointMU clients on the gtfparser2 engine, as one package: all of gtfparser2's `gtflib`
+(`stdlib.tf` and what it loads) together with WaypointMU's parts over it (start-up, `/lconnect` and `/rconnect`, the world
+windows, the terminal's panel keys, the other front ends' keyboard style). No client carries TF script inside its program:
+it loads this library from where libraries are installed, so a fix here reaches users without a new client release.
 
 | | |
 |---|---|
-| Contents | `files/*.tf`; the entry point is `cairn-gtf.tf` |
-| Needs | gtfparser2 and its `gtflib` folder (`stdlib.tf`) |
+| Contents | `files/*.tf` (WaypointMU's) and gtfparser2's `gtflib/*.tf` at the release named in `ENGINE`; the entry point is `cairn-gtf.tf` |
+| Needs | an engine of the same major version as `ENGINE` |
 | Specs | `spec/` |
-| Our version | none released yet (`owner.json`) |
-| Licence | MIT |
+| Licence | MIT (`LICENCE`; gtflib's is `LICENSE.gtflib` in the package) |
 
-A release is one packed script file, `cairn-gtf.gtfx` (the sources, not compiled), with the licence. It is built and published from
-the package sources (`cairn-gtf/recipe.json` there), which run, in a copy of the pinned commit's `cairn-gtf` folder:
+## Building a release
 
-```
-go run github.com/waypointmu/gtfparser2/cmd/gtfx@v0.1.2 pack -name cairn-gtf -version x.y.z -entry cairn-gtf.tf -o dist/cairn-gtf.gtfx files
-```
+`sh build.sh x.y.z` writes `dist/`: `cairn-gtf.gtfx` (the whole library, compiled) and every `.tf` source beside it. A client
+whose engine runs another instruction set than the bundle's loads `cairn-gtf.tf` from the sources instead. The package
+sources (`cairn-gtf/recipe.json` there) run it in a copy of the pinned commit. To take a newer standard library, change
+`ENGINE` and release. Releases are never edited: a fix is a new version.
 
-Releases are never edited: a fix is a new version.
+Compatibility: 0.2.x is for engine 2 (`gtfparser2/v2`); clients ask for `^0.2.0`. A library that needs a newer client says so
+in the release's `targets`.
 
 ## Loading
 
-A client puts two folders in the engine's library directories, the neutral library's and this one, and loads `cairn-gtf.tf` by name.
+A client puts the package's folder in the engine's library directories (`%TFLIBDIR`) and loads `cairn-gtf.gtfx`, or `cairn-gtf.tf`.
 
 - Every file is loaded by name. Some names are also in TinyFugue's library (`tf-lib`), so no folder of that library may come before
-  these two, and it is not to be loaded first: what it defines would stand over the neutral library's definitions.
+  this one, and it is not to be loaded first: what it defines would stand over the neutral library's definitions.
 - The front end is `%gtf_front` (`tui` or `gui`), set before loading; without it `%gtf_platform` `terminal` is the tui.
 - The client's part of start-up is the commands and functions under "Host interface" in `spec/50-cairn-boot.md`. A step it does not
   supply is passed over.
